@@ -1,0 +1,182 @@
+// C# port of engine.js (Golden Dragon V10). Same rules, same pixel coordinate space
+// (1280 x 720, origin top-left, y down). No UnityEngine dependency, so it can be unit tested.
+using System;
+using System.Collections.Generic;
+
+namespace GoldenDragon {
+    public sealed class FishType {
+        public readonly string Name, Key;
+        public readonly float Size;
+        public readonly int Hp, Points;
+        public readonly bool Special;
+        public FishType(string name, string key, float size, int hp, int points, bool special = false) {
+            Name = name; Key = key; Size = size; Hp = hp; Points = points; Special = special;
+        }
+    }
+
+    public sealed class Fish {
+        public int Id, TypeIndex, School;
+        public FishType Type;
+        public float X, Y, Dir, Speed, Phase, Health, Age, SchoolBaseY, SchoolPhase;
+        public float Size => Type.Size;
+        public bool Special => Type.Special;
+    }
+
+    public sealed class Shot { public float X, Y, Vx, Vy, Life, Damage; public int Owner; }
+
+    public sealed class Effect {
+        public string Kind; // "hit", "burst", "beam"
+        public float X, Y, Ex, Ey, Life, Max;
+        public int Owner, Points, TargetId;
+    }
+
+    public sealed class Cannon { public float X, Y, Angle; public int Power = 1; public float Last = -10f; }
+
+    public sealed class GDEngine {
+        public const float W = 1280f, H = 720f;
+
+        // Order matches engine.js; the Key is the animation atlas name used by game.js.
+        public static readonly FishType[] Types = {
+            new FishType("Koi", "koi", 23, 2, 20),
+            new FishType("Azure ray", "ray", 38, 4, 50),
+            new FishType("Striped fish", "striped", 26, 3, 30),
+            new FishType("Silver shark", "silver", 55, 10, 120),
+            new FishType("Purple fish", "purple", 34, 4, 50),
+            new FishType("Golden shark", "golden", 75, 18, 250, true),
+            new FishType("Rose guardian", "rose", 63, 14, 180, true),
+            new FishType("Jade turtle", "turtle", 39, 7, 80),
+            new FishType("Dark armored shark", "dark", 57, 10, 120),
+            new FishType("Golden puffer", "puffer", 29, 3, 30),
+            new FishType("Pink octopus", "octopus", 37, 4, 50),
+            new FishType("Pink round fish", "pink_round", 34, 4, 50),
+            new FishType("Cyan school fish", "cyan", 20, 3, 30),
+        };
+        static readonly int[] Regular = { 0, 1, 2, 3, 4, 7, 8, 9, 10, 11 };
+
+        readonly Func<float> random;
+        public int Room;
+        public float Time, FreezeUntil;
+        int next, schoolSerial;
+        float specialAt, schoolAt;
+        public readonly List<Fish> FishList = new List<Fish>();
+        public readonly List<Shot> Shots = new List<Shot>();
+        public readonly List<Effect> Effects = new List<Effect>();
+        public int[] Score = new int[4];
+        public Cannon[] Cannons;
+
+        /// kind ("shot","laser","impact","reward","entrance","school","freeze"), owner seat, special
+        public event Action<string, int, bool> OnEvent;
+
+        public GDEngine(Func<float> random = null) {
+            var r = new Random();
+            this.random = random ?? (() => (float)r.NextDouble());
+            Reset(0);
+        }
+
+        public void Reset(int room = 0) {
+            Room = room; Time = 0; next = 0; specialAt = 9; schoolAt = 4; schoolSerial = 0;
+            FishList.Clear(); Shots.Clear(); Effects.Clear(); FreezeUntil = 0; Score = new int[4];
+            const float down = (float)(Math.PI / 2), up = -(float)(Math.PI / 2);
+            Cannons = new[] {
+                new Cannon { X = 428, Y = 94, Angle = down }, new Cannon { X = 858, Y = 94, Angle = down },
+                new Cannon { X = 428, Y = 655, Angle = up }, new Cannon { X = 858, Y = 655, Angle = up },
+            };
+            for (int i = 0; i < 18; i++) Spawn(Regular[i % Regular.Length], 100 + i * 62);
+        }
+
+        void Emit(string kind, int owner = -1, bool special = false) { OnEvent?.Invoke(kind, owner, special); }
+
+        public Fish Spawn(int type, float? x = null) {
+            var t = Types[type];
+            float dir = random() < .5f ? 1 : -1;
+            var f = new Fish {
+                Id = ++next, TypeIndex = type, Type = t, Dir = dir,
+                X = x ?? (dir == 1 ? -t.Size * 2 : W + t.Size * 2),
+                Y = 145 + random() * 420,
+                Speed = (36 + random() * 55) * (t.Special ? .65f : 1f),
+                Phase = random() * 6.28f, Health = t.Hp, Age = 0,
+            };
+            FishList.Add(f);
+            return f;
+        }
+
+        public int SpawnSchool() {
+            float dir = random() < .5f ? 1 : -1, y = 210 + random() * 280, speed = 75 + random() * 25;
+            int id = ++schoolSerial; float phase = random() * 6.28f;
+            int[,] offsets = { { 0, 0 }, { -35, -25 }, { -35, 25 }, { -70, -46 }, { -70, 0 }, { -70, 46 }, { -105, -22 }, { -105, 22 } };
+            for (int i = 0; i < offsets.GetLength(0); i++) {
+                var f = Spawn(12, dir == 1 ? -30 : W + 30);
+                f.X += offsets[i, 0] * dir; f.Y = y + offsets[i, 1]; f.Dir = dir; f.Speed = speed; f.Phase = phase;
+                f.School = id; f.SchoolBaseY = y + offsets[i, 1]; f.SchoolPhase = phase;
+            }
+            Emit("school");
+            return id;
+        }
+
+        static float Dist(float ax, float ay, float bx, float by) { float dx = ax - bx, dy = ay - by; return (float)Math.Sqrt(dx * dx + dy * dy); }
+
+        public Fish Nearest(float x, float y) {
+            Fish best = null; float bd = float.MaxValue;
+            foreach (var f in FishList) { float d = Dist(f.X, f.Y, x, y); if (d < bd) { bd = d; best = f; } }
+            return best;
+        }
+
+        public bool Fire(int i, float x, float y, bool laser = false) {
+            var c = Cannons[i];
+            if (Time - c.Last < (laser ? .17f : .21f)) return false;
+            c.Last = Time;
+            Emit(laser ? "laser" : "shot", i);
+            c.Angle = (float)Math.Atan2(y - c.Y, x - c.X);
+            float dx = (float)Math.Cos(c.Angle), dy = (float)Math.Sin(c.Angle);
+            if (laser) {
+                var target = Nearest(x, y);
+                float ex = target != null ? target.X : x, ey = target != null ? target.Y : y;
+                Effects.Add(new Effect { Kind = "beam", Owner = i, TargetId = target?.Id ?? 0, X = c.X + dx * 46, Y = c.Y + dy * 46, Ex = ex, Ey = ey, Life = .18f, Max = .18f });
+                if (target != null && Dist(target.X, target.Y, x, y) < 100) Hit(target, i, c.Power + 1);
+            } else {
+                Shots.Add(new Shot { X = c.X + dx * 46, Y = c.Y + dy * 46, Vx = dx * 690, Vy = dy * 690, Owner = i, Damage = c.Power, Life = 2 });
+            }
+            return true;
+        }
+
+        public void Hit(Fish f, int i, float damage) {
+            if (!FishList.Contains(f)) return;
+            f.Health -= damage;
+            Emit("impact", i);
+            Effects.Add(new Effect { Kind = "hit", X = f.X, Y = f.Y, Life = .25f, Max = .25f });
+            if (f.Health <= 0) {
+                FishList.Remove(f);
+                Score[i] += f.Type.Points;
+                Emit("reward", i, f.Special);
+                Effects.Add(new Effect { Kind = "burst", X = f.X, Y = f.Y, Life = .85f, Max = .85f, Points = f.Type.Points, Owner = i });
+            }
+        }
+
+        public void Freeze() { FreezeUntil = Time + 3; Emit("freeze"); }
+        public bool Frozen => Time < FreezeUntil;
+
+        public void Step(float dt) {
+            dt = Math.Max(0, Math.Min(dt, .05f));
+            Time += dt;
+            if (Time >= specialAt) { Spawn(random() < .5f ? 5 : 6); specialAt = Time + 12; Emit("entrance"); }
+            if (Time >= schoolAt && Time >= FreezeUntil) { SpawnSchool(); schoolAt = Time + 13; }
+            while (FishList.Count < 18) Spawn(Regular[Math.Min(Regular.Length - 1, (int)Math.Floor(random() * Regular.Length))]);
+            foreach (var f in FishList) {
+                if (Time >= FreezeUntil) {
+                    f.Age += dt; f.X += f.Dir * f.Speed * dt;
+                    if (f.School != 0) f.Y = f.SchoolBaseY + (float)Math.Sin(f.Age * 1.65f + f.SchoolPhase) * 24;
+                    else f.Y += (float)Math.Sin(f.Age * 2 + f.Phase) * 12 * dt;
+                }
+            }
+            FishList.RemoveAll(f => { float m = f.School != 0 ? 180 : f.Size * 3; return !(f.X > -m && f.X < W + m); });
+            foreach (var s in Shots) {
+                s.X += s.Vx * dt; s.Y += s.Vy * dt; s.Life -= dt;
+                var hitFish = FishList.Find(f => Dist(f.X, f.Y, s.X, s.Y) < f.Size * .68f);
+                if (hitFish != null) { s.Life = 0; Hit(hitFish, s.Owner, s.Damage); }
+            }
+            Shots.RemoveAll(s => !(s.Life > 0 && s.X > 0 && s.X < W && s.Y > 0 && s.Y < H));
+            foreach (var e in Effects) e.Life -= dt;
+            Effects.RemoveAll(e => e.Life <= 0);
+        }
+    }
+}
