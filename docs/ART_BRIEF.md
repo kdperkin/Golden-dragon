@@ -8,6 +8,8 @@ This brief lists every image and sound needed to replace Golden Dragon's provisi
 
 **Game:** a free-play fish table. Players aim cannons at fish swimming across a 1280×720 table. Points have no cash value.
 
+> **Owner decisions (27 Dec 2026, art drops still coming):** keep the top-down glowing fish. Only the two mummy bosses were removed; the walking mummy stays. The cartoon pharaoh with two green jet cannons (`_reference_cartoon_sheet_a.png`) will become the Relic Cannon look. Its cartoon sheets are saved in `assets/source/v11/` and will be built in after the owner says go.
+
 ---
 
 ## 1. Delivery rules (all character art)
