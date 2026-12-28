@@ -46,8 +46,15 @@ namespace GoldenDragon.EditorTools {
             Debug.Log("Golden Dragon: scene saved to " + ScenePath + " and set as the first build scene");
         }
 
+        [MenuItem("Golden Dragon/3. Allow HTTP Test Server in Development")]
+        public static void AllowDevelopmentHttp() {
+            // The local V10 server runs on http://localhost:8080. Release builds still require HTTPS.
+            PlayerSettings.insecureHttpOption = InsecureHttpOption.DevelopmentOnly;
+            Debug.Log("Golden Dragon: HTTP allowed in the Editor and development builds only");
+        }
+
         [MenuItem("Golden Dragon/Set Up Everything")]
-        public static void SetUpEverything() { ApplyTextureSettings(); BuildScene(); }
+        public static void SetUpEverything() { ApplyTextureSettings(); AllowDevelopmentHttp(); BuildScene(); }
     }
 }
 #endif

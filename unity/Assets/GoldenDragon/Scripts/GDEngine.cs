@@ -53,6 +53,12 @@ namespace GoldenDragon {
         };
         static readonly int[] Regular = { 0, 1, 2, 3, 4, 7, 8, 9, 10, 11 };
 
+        /// Finds a fish type by its display name (the server sends names in snapshots).
+        public static bool TryType(string name, out int index) {
+            for (int i = 0; i < Types.Length; i++) if (Types[i].Name == name) { index = i; return true; }
+            index = -1; return false;
+        }
+
         readonly Func<float> random;
         public int Room;
         public float Time, FreezeUntil;
