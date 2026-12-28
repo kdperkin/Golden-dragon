@@ -14,7 +14,7 @@ const GDPixi={active:false,layers:null};
 let app,P,W,H,opt,L,waterFilter,edgeFilter,world,edgeSprite,bgSprite,tint,waterDisp,edgeDisp,caus1,caus2,rays=[],motes=[],bubbles=[],vignette;
 let quality='high',frameTimes=[],qualityLocked=false;
 let tex={},atlasCache={},fishViews=new Map(),fxSeen=new Map(),sparks=[],rings=[];
-const SPARK_MAX=420;
+const SPARK_MAX=700;
 
 function canvasTex(w,h,paint){const cv=document.createElement('canvas');cv.width=w;cv.height=h;paint(cv.getContext('2d'),w,h);return P.Texture.from(cv);}
 function radial(size,stops){return canvasTex(size,size,(g,w)=>{const r=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);for(const [o,c] of stops)r.addColorStop(o,c);g.fillStyle=r;g.fillRect(0,0,w,w);});}
@@ -83,6 +83,7 @@ function build(){
  tex.glow=radial(128,[[0,'rgba(255,255,255,.95)'],[.35,'rgba(255,255,255,.45)'],[1,'rgba(255,255,255,0)']]);
  tex.shadow=radial(128,[[0,'rgba(0,0,12,.85)'],[.6,'rgba(0,0,12,.35)'],[1,'rgba(0,0,12,0)']]);
  tex.spark=radial(32,[[0,'rgba(255,255,255,1)'],[.35,'rgba(255,230,150,.8)'],[1,'rgba(255,200,80,0)']]);
+ tex.flame=radial(64,[[0,'rgba(255,255,255,1)'],[.3,'rgba(255,220,140,.85)'],[.65,'rgba(255,120,30,.35)'],[1,'rgba(255,60,0,0)']]);tex.ray=rt;
  tex.ring=canvasTex(256,256,(g,w)=>{g.strokeStyle='rgba(255,255,255,1)';g.lineWidth=10;g.shadowColor='#fff';g.shadowBlur=18;g.beginPath();g.arc(w/2,w/2,w/2-20,0,Math.PI*2);g.stroke();});
  GDPixi.layers=L;
  const q=(location.search.match(/[?&]quality=(high|low)/)||[])[1];if(q){qualityLocked=true;setQuality(q)}else setQuality('high');
@@ -109,24 +110,55 @@ function animateMonk(m,t){const R=m.__rest,D=m.__buf.data,W0=m.__w,H0=m.__h,ex=.
   const wt=Math.pow(clamp01((.30-u)/.30),1.5);y+=Math.sin(t*5.5+u*7)*H0*.055*wt;x+=Math.sin(t*5.5)*W0*.012*wt;          // tail sweep
   if(v>.5)y+=Math.sin(t*3+u*5)*H0*.008;                                                                                 // body ripple
   const wf=clamp01((v-.80)/.15)*bump(u,.28,.68);y+=Math.sin(t*7+u*4)*H0*.03*wf;x+=Math.cos(t*7)*W0*.01*wf;               // fins flap
-  const wm=clamp01((.56-v)/.56)*bump(u,.12,.92);y-=Math.abs(Math.sin(t*3.2))*H0*.022*wm;x+=Math.sin(t*1.6)*W0*.01*wm;    // rider bounce + lean
-  const d=Math.hypot(u-.33,v-.08),wh=Math.pow(clamp01(1-d/.18),1.2);if(wh>0){const a=Math.sin(t*6)*.24*wh,cx=x-ex,cy=y-ey;x=ex+cx*Math.cos(a)-cy*Math.sin(a);y=ey+cx*Math.sin(a)+cy*Math.cos(a);} // waving hand
+  const wm=clamp01((.56-v)/.56)*bump(u,.12,.92);y-=Math.abs(Math.sin(t*2.4))*H0*.012*wm;x+=Math.sin(t*1.2)*W0*.006*wm;    // rider breathing + sway
+  const d=Math.hypot(u-.30,v-.10),wh=Math.pow(clamp01(1-d/.2),1.2);if(wh>0){const a=Math.sin(t*4.5)*.12*wh,cx=x-ex,cy=y-ey;x=ex+cx*Math.cos(a)-cy*Math.sin(a);y=ey+cx*Math.sin(a)+cy*Math.cos(a);} // waving hand
   D[i]=x;D[i+1]=y;}
  m.__buf.update();}
+// ---- Phoenix that leads the Lucky Monk jackpot: flapping mesh + fire halo, sunburst, aura and flame trail ----
+// Art faces right. Body line v≈.48; upper wing v<.44, lower wing v>.56 (u .30–.86); tail u<.42; head u>.82.
+function meshFrom(img,n){const t=texOf(img);if(!t||!P.MeshPlane)return null;const m=new P.MeshPlane({texture:t,verticesX:n,verticesY:n});
+ const buf=m.geometry.getBuffer?m.geometry.getBuffer('aPosition'):m.geometry.attributes.aPosition.buffer;m.__buf=buf;m.__rest=Float32Array.from(buf.data);m.__w=t.width;m.__h=t.height;m.pivot.set(t.width/2,t.height/2);return m;}
+function animatePhoenix(m,t){const R=m.__rest,D=m.__buf.data,W0=m.__w,H0=m.__h,cy=.48*H0,flap=.5+.5*Math.sin(t*4.2);
+ for(let i=0;i<R.length;i+=2){const x0=R[i],y0=R[i+1],u=x0/W0,v=y0/H0;let x=x0,y=y0;
+  const wu=clamp01((.44-v)/.44)*bump(u,.30,.86),wl=clamp01((v-.56)/.44)*bump(u,.30,.86);
+  y+=(cy-y)*(.42*wu+.36*wl)*flap;x+=(wu+wl)*flap*W0*.025;                                   // wings beat toward the body
+  const wt=Math.pow(clamp01((.42-u)/.42),1.3);y+=Math.sin(t*4.2-u*6)*H0*.05*wt;x-=wt*W0*.01*Math.cos(t*4.2); // tail streams
+  y+=Math.sin(t*4.2+1)*H0*.015*clamp01((u-.82)/.18);                                          // head bob
+  D[i]=x;D[i+1]=y;}
+ m.__buf.update();}
+function phoenixRig(){const mesh=meshFrom(opt.art.phoenixJp,28);if(!mesh)return null;const g=new P.Container(),rays=new P.Container();
+ for(let i=0;i<12;i++){const r=new P.Sprite(tex.ray);r.anchor.set(.5,0);r.rotation=i*Math.PI/6;r.blendMode='add';r.tint=i%2?0xffb347:0xff6a1a;r.alpha=.22;r.width=150;r.height=420;rays.addChild(r);}
+ const aura=new P.Sprite(tex.glow),core=new P.Sprite(tex.glow),ring=new P.Sprite(tex.ring),ring2=new P.Sprite(tex.ring),shadow=new P.Sprite(tex.shadow);
+ for(const x of [aura,core,ring,ring2,shadow])x.anchor.set(.5);for(const x of [aura,core,ring,ring2])x.blendMode='add';
+ aura.tint=0xff4a00;core.tint=0xffd27a;ring.tint=0xffa030;ring2.tint=0xff5a1a;
+ const halo=new P.Mesh({geometry:mesh.geometry,texture:mesh.texture});halo.pivot.copyFrom(mesh.pivot);halo.blendMode='add';halo.tint=0xff7a00;halo.alpha=.55;
+ g.addChild(shadow,rays,aura,ring,ring2,core,halo,mesh);return {g,rays,aura,core,ring,ring2,halo,mesh,shadow};}
+function flames(f,ph,game){// fire shed from the tail and both wing tips
+ if(sparks.length>=SPARK_MAX-8)return;const n=quality==='low'?2:4,pw=ph.mesh.__w*Math.abs(ph.mesh.scale.y),phh=ph.mesh.__h*Math.abs(ph.mesh.scale.y),gx=f.x+ph.g.x,gy=f.y+ph.g.y;
+ const spots=[[.04,.55],[.12,.62],[.55,.06],[.55,.95],[.25,.5]];
+ for(let i=0;i<n;i++){const [u,v]=spots[(Math.random()*spots.length)|0],s=new P.Sprite(tex.flame);s.anchor.set(.5);s.blendMode='add';s.tint=[0xffe08a,0xffa030,0xff5a14,0xff3a0a][(Math.random()*4)|0];
+  s.x=gx+f.dir*(u-.5)*pw+(Math.random()-.5)*20;s.y=gy+(v-.5)*phh+(Math.random()-.5)*20;s.vx=-f.dir*(50+Math.random()*90)-f.dir*f.speed*.3;s.vy=-25-Math.random()*55;s.life=s.max=.6+Math.random()*.7;s.size=.35+Math.random()*.55;s.flame=true;L.fx.addChild(s);sparks.push(s);}
+ if(Math.random()<.5){const e=new P.Sprite(tex.spark);e.anchor.set(.5);e.blendMode='add';e.tint=0xfff3c0;e.x=gx+(Math.random()-.5)*pw*.8;e.y=gy+(Math.random()-.5)*phh*.8;e.vx=(Math.random()-.5)*60;e.vy=-40-Math.random()*50;e.life=e.max=.9;e.size=.3+Math.random()*.3;L.fx.addChild(e);sparks.push(e);}}
 let trailAcc=0;
 function fishView(f){let v=fishViews.get(f.id);if(v)return v;
  const t=v={id:f.id,root:new P.Container(),shadow:new P.Sprite(tex.shadow),glow:new P.Sprite(tex.glow),body:new P.Sprite(),ring:null,ring2:null};
  for(const s of [t.shadow,t.glow,t.body])s.anchor.set(.5);
  t.glow.blendMode='add';t.glow.tint=hexColor(f.color);
- if(f.monk){const m=monkMesh();if(m){t.body.destroy();t.body=m;t.mesh=true;}}
+ if(f.monk){const m=monkMesh();if(m){t.body.destroy();t.body=m;t.mesh=true;t.phx=phoenixRig();}}
  if(f.special&&!f.giant&&!f.monk){t.ring=new P.Graphics();const s=f.size;t.ring.circle(0,0,s*1.02).stroke({width:3,color:0xff7be7,alpha:.75}).circle(0,0,s*1.18).stroke({width:3,color:0xff7be7,alpha:.75});
   const pts=[];for(let i=0;i<=6;i++){const a=i*Math.PI/3;pts.push(Math.cos(a)*s*1.18,Math.sin(a)*s*1.18)}t.ring.poly(pts).stroke({width:2.5,color:0xffa6f1,alpha:.7});
   t.ring2=new P.Sprite(tex.ring);t.ring2.anchor.set(.5);t.ring2.blendMode='add';t.ring2.tint=0xff59de;t.ring2.width=t.ring2.height=s*2.7;t.ring.blendMode='add';}
- if(t.ring){t.root.addChild(t.ring2,t.ring)}t.root.addChild(t.shadow,t.glow,t.body);L.fish.addChild(t.root);fishViews.set(f.id,t);return t;}
+ if(t.ring){t.root.addChild(t.ring2,t.ring)}t.root.addChild(t.shadow,t.glow,t.body);if(t.phx)t.root.addChild(t.phx.g);L.fish.addChild(t.root);fishViews.set(f.id,t);return t;}
 
 function drawFish(game){const seen=new Set();
  for(const f of game.fish){const key=opt.fishArt[f.name],p=opt.profiles[key],fr=key&&frames(key);if(!fr){continue}seen.add(f.id);const v=fishView(f),s=f.size,disp=s*2.45,scale=disp/p.baseWidth;
-  if(v.mesh){const k=s*2.45*1.15/(v.body.__w*.97);animateMonk(v.body,game.time+f.phase);v.body.scale.set(f.dir*k,k);v.body.y=Math.sin(game.time*2+f.phase)*6;trail(f,game);}
+  if(v.mesh){const k=s*2.45*1.15/(v.body.__w*.97);animateMonk(v.body,game.time+f.phase);v.body.scale.set(f.dir*k,k);v.body.y=Math.sin(game.time*2+f.phase)*6;trail(f,game);
+   const ph=v.phx;if(ph){const tt=game.time+f.phase,pw=s*2.45*1.104,pk=pw/ph.mesh.__w,pulse=.5+.5*Math.sin(tt*3);animatePhoenix(ph.mesh,tt);
+    ph.mesh.scale.set(f.dir*pk,pk);ph.halo.scale.set(f.dir*pk*1.07,pk*1.07);ph.halo.alpha=.38+.25*pulse;ph.g.position.set(f.dir*s*2.3,-s*.15+Math.sin(tt*2.1)*10);
+    ph.rays.rotation=tt*.35;ph.rays.alpha=.75+.25*pulse;ph.rays.scale.set(1+.08*pulse);
+    ph.aura.width=pw*1.9;ph.aura.height=pw*1.5;ph.aura.alpha=.5+.25*pulse;ph.core.width=ph.core.height=pw*.75;ph.core.alpha=.55+.3*pulse;
+    ph.ring.width=ph.ring.height=pw*(1.05+.08*pulse);ph.ring.rotation=tt*.8;ph.ring.alpha=.45+.3*pulse;ph.ring2.width=ph.ring2.height=pw*1.35;ph.ring2.rotation=-tt*.5;ph.ring2.alpha=.25+.2*(1-pulse);
+    ph.shadow.position.set(s*.3,s*.9);ph.shadow.width=pw*.8;ph.shadow.height=pw*.25;ph.shadow.alpha=.22;flames(f,ph,game);}}
   else{const i=opt.frameAt(f.age,f.phase,p);v.body.texture=fr[i];v.body.scale.set(f.dir*scale,scale);}
   const tilt=Math.atan2(f.vy??Math.sin(f.age*2+f.phase)*12,f.speed)*.75;v.root.position.set(f.x,f.y);
   v.body.rotation=tilt;v.glow.rotation=tilt;v.shadow.rotation=tilt;
@@ -147,9 +179,10 @@ function burst(x,y,points,color,big){const n=Math.min(big?60:26,SPARK_MAX-sparks
 
 function effects(game,dt){const now=performance.now();
  for(const e of game.effects){if(e.kind!=='burst'&&e.kind!=='hit')continue;const k=e.kind+(e.x|0)+','+(e.y|0)+','+(e.points||0);if(fxSeen.has(k))continue;fxSeen.set(k,now+4000);
+  if(e.kind==='burst'&&(e.points||0)>=1000){burst(e.x,e.y,e.points,0xff7a1a,true);burst(e.x,e.y,e.points,0xffd04a,true);}
   if(e.kind==='burst')burst(e.x,e.y,e.points,(e.points||0)>=150?0xffd04a:0xffe9a0,(e.points||0)>=150);else if(sparks.length<SPARK_MAX-40)burst(e.x,e.y,0,0x9fe6ff,false);}
  for(const [k,t] of fxSeen)if(t<now)fxSeen.delete(k);
- for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.life-=dt;if(s.life<=0){s.destroy();sparks.splice(i,1);continue}s.vx*=.96;s.vy=s.vy*.96+220*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;const u=s.life/s.max;s.alpha=u;s.scale.set(s.size*(.4+u*.6));}
+ for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.life-=dt;if(s.life<=0){s.destroy();sparks.splice(i,1);continue}s.vx*=.96;s.vy=s.vy*.96+220*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;const u=s.life/s.max;s.alpha=s.flame?u*.9:u;s.scale.set(s.flame?s.size*(.5+(1-u)*1.6):s.size*(.4+u*.6));}
  for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.life-=dt;if(r.life<=0){r.destroy();rings.splice(i,1);continue}const u=1-r.life/r.max;r.width=r.height=20+r.grow*u;r.alpha=(r.flash?.9:.8)*(1-u);}}
 
 let lastT=0;

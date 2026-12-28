@@ -1,6 +1,6 @@
 'use strict';
 const {Engine,W,H}=GDEngine, game=new Engine(), canvas=document.querySelector('#field'), c=canvas.getContext('2d'), $=id=>document.getElementById(id);
-const art={}; for(const [key,path] of Object.entries({temple:'temple.webp',koi:'sprites/koi.png',ray:'sprites/ray.png',striped:'sprites/striped.png',silver:'sprites/silver.png',purple:'sprites/purple.png',golden:'sprites/golden.png',rose:'sprites/rose.png',turtle:'sprites/turtle.png',cannon:'sprites/cannon.png',cannon_blue:'sprites/cannon_blue.png',mummy:'sprites/mummy.png',cat:'sprites/cat.png',dark:'sprites/dark.png',puffer:'sprites/puffer.png',octopus:'sprites/octopus.png',pink_round:'sprites/pink_round.png',cyan:'sprites/cyan.png',mascot:'sprites/mascot_mummy.png',serpent:'sprites/serpent.png',phoenix:'sprites/phoenix.png',monk:'sprites/monk.png',monkBig:'sprites/monk_big.png',monkCarp:'sprites/monk_carp.png'})){let img=new Image();img.src='assets/'+path;art[key]=img;}
+const art={}; for(const [key,path] of Object.entries({temple:'temple.webp',koi:'sprites/koi.png',ray:'sprites/ray.png',striped:'sprites/striped.png',silver:'sprites/silver.png',purple:'sprites/purple.png',golden:'sprites/golden.png',rose:'sprites/rose.png',turtle:'sprites/turtle.png',cannon:'sprites/cannon.png',cannon_blue:'sprites/cannon_blue.png',mummy:'sprites/mummy.png',cat:'sprites/cat.png',dark:'sprites/dark.png',puffer:'sprites/puffer.png',octopus:'sprites/octopus.png',pink_round:'sprites/pink_round.png',cyan:'sprites/cyan.png',mascot:'sprites/mascot_mummy.png',serpent:'sprites/serpent.png',phoenix:'sprites/phoenix.png',monk:'sprites/monk.png',monkBig:'sprites/monk_big.png',monkCarp:'sprites/monk_carp.png',phoenixJp:'sprites/phoenix_jp.png'})){let img=new Image();img.src='assets/'+path;art[key]=img;}
 const animArt={};for(const [key,p] of Object.entries(GDAnimation.profiles)){const img=new Image();img.src='assets/animations/'+p.file;animArt[key]=img;}
 const ready=img=>img&&img.complete&&img.naturalWidth>0;
 function sprite(img,w,h,x=0,y=0){if(!ready(img))return false;h=h??w*img.naturalHeight/img.naturalWidth;c.drawImage(img,x-w/2,y-h/2,w,h);return true;}
@@ -27,7 +27,13 @@ function effects(){for(let s of game.shots){c.fillStyle=grad(s.x,s.y,15,[[0,'#ff
 // ---- V11 gameplay feel: value plaques, coin flights, BIG WIN, mummy bonus, lock reticle ----
 const panelAt=[[105,48],[1175,48],[105,672],[1175,672]],coins=[],seenBursts=new Map();let bigWin=null,bonusShow=null;
 function roundRect(x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
-function plaque(f){const v=(f.pot||f.points).toLocaleString(),y=f.y+f.size*1.35;c.save();c.font='900 17px system-ui';const w=Math.max(70,c.measureText(v).width+30);
+function jackpotPlaque(f){// ornate gold "×N" plaque under the Lucky Monk jackpot, like the reference
+ const v='×'+Math.round(f.pot||f.points).toLocaleString(),x=f.x+f.dir*f.size*.35,y=f.y+f.size*1.0>H-170?f.y-f.size*1.2:f.y+f.size*1.0,pulse=1+.04*Math.sin(game.time*5);c.save();c.translate(x,y);c.scale(pulse,pulse);c.font='900 40px system-ui';const w=Math.max(150,c.measureText(v).width+70),h=56;
+ const tip=(d)=>{c.beginPath();c.moveTo(d*w/2,-h/2+6);c.lineTo(d*(w/2+22),0);c.lineTo(d*w/2,h/2-6);c.closePath();c.fill();c.stroke();};
+ c.shadowColor='#ffb000';c.shadowBlur=22;c.fillStyle='#2a1706';c.strokeStyle='#ffd56a';c.lineWidth=4;roundRect(-w/2,-h/2,w,h,14);c.fill();c.stroke();c.shadowBlur=0;tip(-1);tip(1);
+ c.lineWidth=2;c.strokeStyle='#a86a12';roundRect(-w/2+6,-h/2+6,w-12,h-12,10);c.stroke();
+ const g=c.createLinearGradient(0,-18,0,18);g.addColorStop(0,'#fff6c0');g.addColorStop(.5,'#ffd24a');g.addColorStop(1,'#b8740a');c.textAlign='center';c.textBaseline='middle';c.lineWidth=6;c.strokeStyle='#2a1200';c.strokeText(v,0,2);c.fillStyle=g;c.fillText(v,0,2);c.restore();}
+function plaque(f){if(f.monk){jackpotPlaque(f);return}const v=(f.pot||f.points).toLocaleString(),y=f.y+f.size*1.35;c.save();c.font='900 17px system-ui';const w=Math.max(70,c.measureText(v).width+30);
  c.shadowColor='#000';c.shadowBlur=8;roundRect(f.x-w/2,y-13,w,26,9);c.fillStyle='#4b1d84e8';c.fill();c.lineWidth=2;c.strokeStyle='#f3cd73';c.stroke();
  c.shadowBlur=0;c.fillStyle='#fff3c4';c.textAlign='center';c.textBaseline='middle';c.fillText(v,f.x,y+1);c.restore();}
 function reticle(t){const r=30,spin=game.time*2.2;c.save();c.translate(t.x,t.y);c.strokeStyle='#5dff6a';c.shadowColor='#5dff6a';c.shadowBlur=12;c.lineWidth=3;

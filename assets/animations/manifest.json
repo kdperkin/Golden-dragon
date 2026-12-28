@@ -191,10 +191,10 @@
     "columns": 4,
     "rows": 4,
     "frames": 16,
-    "width": 626,
-    "height": 622,
+    "width": 986,
+    "height": 514,
     "cyclesPerSecond": 0.9,
-    "baseWidth": 453,
+    "baseWidth": 272,
     "kind": "swim"
   },
   "g_golden": {
