@@ -163,38 +163,5 @@
     "cyclesPerSecond": 3.4,
     "baseWidth": 108,
     "kind": "swim"
-  },
-  "anubis": {
-    "file": "anubis.png",
-    "columns": 4,
-    "rows": 4,
-    "frames": 16,
-    "width": 348,
-    "height": 380,
-    "cyclesPerSecond": 0.9,
-    "baseWidth": 290,
-    "kind": "swim"
-  },
-  "bastet": {
-    "file": "bastet.png",
-    "columns": 4,
-    "rows": 4,
-    "frames": 16,
-    "width": 348,
-    "height": 372,
-    "cyclesPerSecond": 0.9,
-    "baseWidth": 290,
-    "kind": "swim"
-  },
-  "falcon": {
-    "file": "falcon.png",
-    "columns": 4,
-    "rows": 4,
-    "frames": 16,
-    "width": 388,
-    "height": 310,
-    "cyclesPerSecond": 0.8,
-    "baseWidth": 323,
-    "kind": "swim"
   }
 }

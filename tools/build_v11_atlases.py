@@ -29,13 +29,9 @@ SPEC = {
   'octopus': (-90, 'pulse',  0.080,  91, 1.15, 1.40),
   'koi':     (-90, 'swim',   0.055,  56, 1.00, 2.70),
   'purple':  (-90, 'swim',   0.055,  83, 1.00, 3.00),
-  # Bosses: upright, facing the player, gently swaying. Display = engine size x 2.45.
-  'anubis':      (0, 'sway', 0.030, 132, 1.00, 0.9),
-  'bastet':      (0, 'sway', 0.030, 132, 1.00, 0.9),
-  'falcon':      (0, 'sway', 0.030, 147, 1.00, 0.8),
 }
-# Stills only (no animation sheet): the pharaoh appears above the relic cannon.
-STILLS = {'pharaoh': 128}
+# Stills only (no animation sheet).
+STILLS = {'mascot_mummy': 150}   # googly-eyed cartoon mummy shown at the top of the table
 FRAMES = 16
 SHARP = 2.2   # source pixels per on-table pixel (keeps art crisp on high-DPI screens)
 

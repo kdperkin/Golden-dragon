@@ -50,12 +50,8 @@ namespace GoldenDragon {
             new FishType("Pink octopus", "octopus", 37, 4, 50),
             new FishType("Pink round fish", "pink_round", 34, 4, 50),
             new FishType("Cyan school fish", "cyan", 20, 3, 30),
-            // V11 bosses (same as engine.js): upright characters, slow, many hits, big points.
-            new FishType("Anubis guardian", "anubis", 54, 26, 400, true, true),
-            new FishType("Cat goddess", "bastet", 54, 26, 400, true, true),
-            new FishType("Golden falcon", "falcon", 60, 32, 500, true, true),
         };
-        public static readonly int[] Bosses = { 13, 14, 15 };
+        public static readonly int[] Bosses = { };   // owner removed the glowing bosses (cartoon direction)
         static readonly int[] Regular = { 0, 1, 2, 3, 4, 7, 8, 9, 10, 11 };
 
         /// Finds a fish type by its display name (the server sends names in snapshots).
@@ -170,7 +166,7 @@ namespace GoldenDragon {
             dt = Math.Max(0, Math.Min(dt, .05f));
             Time += dt;
             if (Time >= specialAt) { Spawn(random() < .5f ? 5 : 6); specialAt = Time + 12; Emit("entrance"); }
-            if (Time >= bossAt) { Spawn(Bosses[Math.Min(Bosses.Length - 1, (int)Math.Floor(random() * Bosses.Length))]); bossAt = Time + 24; Emit("entrance", -1, true); }
+            if (Bosses.Length > 0 && Time >= bossAt) { Spawn(Bosses[Math.Min(Bosses.Length - 1, (int)Math.Floor(random() * Bosses.Length))]); bossAt = Time + 24; Emit("entrance", -1, true); }
             if (Time >= schoolAt && Time >= FreezeUntil) { SpawnSchool(); schoolAt = Time + 13; }
             while (FishList.Count < 18) Spawn(Regular[Math.Min(Regular.Length - 1, (int)Math.Floor(random() * Regular.Length))]);
             foreach (var f in FishList) {
