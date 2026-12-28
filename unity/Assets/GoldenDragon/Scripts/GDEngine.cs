@@ -29,6 +29,7 @@ namespace GoldenDragon {
         public string Kind; // "hit", "burst", "beam"
         public float X, Y, Ex, Ey, Life, Max;
         public int Owner, Points, TargetId, Mult;
+        public List<Effect> Targets;   // laser beam sweep: each fish hit (X, Y, Points)
     }
 
     public sealed class Cannon { public float X, Y, Angle; public int Power = 1; public float Last = -10f; }
@@ -55,6 +56,8 @@ namespace GoldenDragon {
         public static readonly int[] Bosses = { };   // owner removed the glowing bosses (cartoon direction)
         static readonly int[] Regular = { 0, 1, 2, 3, 4, 7, 8, 9, 10, 11 };
         public static readonly int[] BonusMults = { 2, 3, 4, 5 };
+        public static readonly int[] TreasureMults = { 3, 4, 5, 6, 8 };
+        public const int SweepMax = 7;
 
         /// Finds a fish type by its display name (the server sends names in snapshots).
         public static bool TryType(string name, out int index) {
@@ -160,13 +163,35 @@ namespace GoldenDragon {
             if (f.Health <= 0) {
                 FishList.Remove(f);
                 int pts = f.Special ? (f.Pot > 0 ? f.Pot : f.Type.Points) : f.Type.Points, mult = 1;
-                if (f.Type.Name == "Golden shark") mult = BonusMults[Math.Min(BonusMults.Length - 1, (int)Math.Floor(random() * BonusMults.Length))];
+                string feature = null;
+                if (f.Type.Name == "Golden shark") { mult = BonusMults[Math.Min(BonusMults.Length - 1, (int)Math.Floor(random() * BonusMults.Length))]; feature = "bonus"; }
+                else if (f.Type.Name == "Rose guardian") { mult = TreasureMults[Math.Min(TreasureMults.Length - 1, (int)Math.Floor(random() * TreasureMults.Length))]; feature = "treasure"; }
                 pts *= mult;
                 Score[i] += pts;
                 Emit("reward", i, f.Special);
                 Effects.Add(new Effect { Kind = "burst", X = f.X, Y = f.Y, Life = .85f, Max = .85f, Points = pts, Owner = i });
-                if (mult > 1) { Emit("bonus", i, true); Effects.Add(new Effect { Kind = "bonus", X = f.X, Y = f.Y, Life = 3.2f, Max = 3.2f, Points = pts, Mult = mult, Owner = i }); }
+                if (feature != null) { Emit(feature, i, true); float life = feature == "bonus" ? 3.2f : 3.4f; Effects.Add(new Effect { Kind = feature, X = f.X, Y = f.Y, Life = life, Max = life, Points = pts, Mult = mult, Owner = i }); }
+                if (f.Type.Name == "Azure ray") Sweep(i, f);
             }
+        }
+
+        // Laser beam (same as engine.js): the ray's catcher takes out the nearest line of regular fish.
+        void Sweep(int i, Fish ray) {
+            var c = Cannons[i];
+            float dx = ray.X - c.X, dy = ray.Y - c.Y, len = Math.Max(1e-3f, (float)Math.Sqrt(dx * dx + dy * dy)), ux = dx / len, uy = dy / len;
+            Func<Fish, float> rank = f => { float px = f.X - c.X, py = f.Y - c.Y, along = px * ux + py * uy, off = Math.Abs(px * uy - py * ux); return off + Math.Max(0, -along) * 2; };
+            var line = FishList.FindAll(f => !f.Type.Special);
+            line.Sort((a, b) => rank(a).CompareTo(rank(b)));
+            int total = ray.Type.Points;
+            var targets = new List<Effect> { new Effect { X = ray.X, Y = ray.Y, Points = ray.Type.Points } };
+            foreach (var f in line.GetRange(0, Math.Min(SweepMax, line.Count))) {
+                FishList.Remove(f); Score[i] += f.Type.Points; total += f.Type.Points;
+                targets.Add(new Effect { X = f.X, Y = f.Y, Points = f.Type.Points });
+                Emit("reward", i, false);
+                Effects.Add(new Effect { Kind = "burst", X = f.X, Y = f.Y, Life = .85f, Max = .85f, Points = f.Type.Points, Owner = i });
+            }
+            Emit("sweep", i, false);
+            Effects.Add(new Effect { Kind = "sweep", X = c.X, Y = c.Y, Owner = i, Points = total, Targets = targets, Life = 2.2f, Max = 2.2f });
         }
 
         public void Freeze() { FreezeUntil = Time + 3; Emit("freeze"); }

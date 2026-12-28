@@ -21,4 +21,15 @@ assert(b.effects.some(e=>e.kind==='bonus'&&e.mult===ev.mult&&e.owner===2));
 assert(b.effects.some(e=>e.kind==='burst'&&e.owner===2&&e.points===ev.points),'burst carries owner and points');
 // Regular fish pay their listed points, unchanged.
 const c=new Engine(rnd);const koi=c.spawn(0,640);while(c.fish.includes(koi))c.hit(koi,0,1);assert.equal(c.score[0],types[0].points);
-console.log('Gameplay checks passed: curving paths stay on the table, special value grows and pays, golden shark mummy bonus x'+ev.mult+', regular payouts unchanged');
+// Laser beam: catching the ray sweeps a line of regular fish, all credited to the catcher.
+const L=new Engine(rnd);let sw=null;L.onEvent=(k,d)=>{if(k==='sweep')sw=d;};const ray=L.spawn(1,640);const n0=L.fish.length,l0=L.score[3];
+while(L.fish.includes(ray))L.hit(ray,3,1);
+assert(sw&&sw.count>=2&&sw.count<=1+require('./engine.js').sweepMax,'sweep count '+(sw&&sw.count));
+assert.equal(L.score[3]-l0,sw.points,'sweep points go to the catcher');const se=L.effects.find(e=>e.kind==='sweep');assert(se&&se.targets.length===sw.count);
+assert(L.fish.length<=n0-sw.count,'swept fish removed');assert(!se.targets.slice(1).some(t=>t.points>=180),'specials are not swept');
+// Treasure: the rose guardian pays its grown value times a treasure multiplier.
+const T=new Engine(rnd);let tr=null;T.onEvent=(k,d)=>{if(k==='treasure')tr=d;};const rg=T.spawn(6,640);const tp=rg.pot;while(T.fish.includes(rg))T.hit(rg,0,2);
+assert(tr&&require('./engine.js').treasureMults.includes(tr.mult),'treasure multiplier');assert.equal(T.score[0],tr.points);assert(T.effects.some(e=>e.kind==='treasure'&&e.mult===tr.mult));
+// Reward events carry the fish name (missions use it).
+let named=false;const N=new Engine(rnd);N.onEvent=(k,d)=>{if(k==='reward'&&d.name==='Koi')named=true;};const kk=N.spawn(0,640);while(N.fish.includes(kk))N.hit(kk,2,1);assert(named);
+console.log('Gameplay checks passed: laser beam swept '+sw.count+' fish for '+sw.points+', treasure x'+tr.mult+', named rewards, curving paths stay on the table, special value grows and pays, golden shark mummy bonus x'+ev.mult+', regular payouts unchanged');
