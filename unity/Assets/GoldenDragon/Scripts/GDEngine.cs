@@ -17,7 +17,8 @@ namespace GoldenDragon {
     public sealed class Fish {
         public int Id, TypeIndex, School;
         public FishType Type;
-        public float X, Y, Dir, Speed, Phase, Health, Age, SchoolBaseY, SchoolPhase;
+        public float X, Y, Dir, Speed, Phase, Health, Age, SchoolBaseY, SchoolPhase, Vy, VyAmp, VyFreq;
+        public int Pot;
         public float Size => Type.Size;
         public bool Special => Type.Special;
     }
@@ -27,7 +28,7 @@ namespace GoldenDragon {
     public sealed class Effect {
         public string Kind; // "hit", "burst", "beam"
         public float X, Y, Ex, Ey, Life, Max;
-        public int Owner, Points, TargetId;
+        public int Owner, Points, TargetId, Mult;
     }
 
     public sealed class Cannon { public float X, Y, Angle; public int Power = 1; public float Last = -10f; }
@@ -53,6 +54,7 @@ namespace GoldenDragon {
         };
         public static readonly int[] Bosses = { };   // owner removed the glowing bosses (cartoon direction)
         static readonly int[] Regular = { 0, 1, 2, 3, 4, 7, 8, 9, 10, 11 };
+        public static readonly int[] BonusMults = { 2, 3, 4, 5 };
 
         /// Finds a fish type by its display name (the server sends names in snapshots).
         public static bool TryType(string name, out int index) {
@@ -103,6 +105,9 @@ namespace GoldenDragon {
                 Speed = (36 + random() * 55) * (t.Special ? .65f : 1f) * (t.Boss ? .8f : 1f),
                 Phase = random() * 6.28f, Health = t.Hp, Age = 0,
             };
+            // Curving path, derived from the phase like engine.js (no extra random draws).
+            f.VyAmp = 16 + (f.Phase * 9.7f) % 34; f.VyFreq = .28f + (f.Phase * 3.1f) % .42f;
+            if (t.Special) f.Pot = t.Points;
             FishList.Add(f);
             return f;
         }
@@ -149,13 +154,18 @@ namespace GoldenDragon {
         public void Hit(Fish f, int i, float damage) {
             if (!FishList.Contains(f)) return;
             f.Health -= damage;
+            if (f.Special && f.Health > 0) f.Pot = (int)Math.Round((f.Pot > 0 ? f.Pot : f.Type.Points) + f.Type.Points * .04f * damage);
             Emit("impact", i);
             Effects.Add(new Effect { Kind = "hit", X = f.X, Y = f.Y, Life = .25f, Max = .25f });
             if (f.Health <= 0) {
                 FishList.Remove(f);
-                Score[i] += f.Type.Points;
+                int pts = f.Special ? (f.Pot > 0 ? f.Pot : f.Type.Points) : f.Type.Points, mult = 1;
+                if (f.Type.Name == "Golden shark") mult = BonusMults[Math.Min(BonusMults.Length - 1, (int)Math.Floor(random() * BonusMults.Length))];
+                pts *= mult;
+                Score[i] += pts;
                 Emit("reward", i, f.Special);
-                Effects.Add(new Effect { Kind = "burst", X = f.X, Y = f.Y, Life = .85f, Max = .85f, Points = f.Type.Points, Owner = i });
+                Effects.Add(new Effect { Kind = "burst", X = f.X, Y = f.Y, Life = .85f, Max = .85f, Points = pts, Owner = i });
+                if (mult > 1) { Emit("bonus", i, true); Effects.Add(new Effect { Kind = "bonus", X = f.X, Y = f.Y, Life = 3.2f, Max = 3.2f, Points = pts, Mult = mult, Owner = i }); }
             }
         }
 
@@ -173,7 +183,11 @@ namespace GoldenDragon {
                 if (Time >= FreezeUntil) {
                     f.Age += dt; f.X += f.Dir * f.Speed * dt;
                     if (f.School != 0) f.Y = f.SchoolBaseY + (float)Math.Sin(f.Age * 1.65f + f.SchoolPhase) * 24;
-                    else f.Y += (float)Math.Sin(f.Age * 2 + f.Phase) * 12 * dt;
+                    else {
+                        f.Vy = (float)Math.Sin(f.Age * f.VyFreq + f.Phase) * f.VyAmp + (float)Math.Sin(f.Age * 2 + f.Phase) * 6;
+                        f.Y += f.Vy * dt;
+                        if ((f.Y < 120 && f.Vy < 0) || (f.Y > 610 && f.Vy > 0)) f.Phase += (float)Math.PI;
+                    }
                 }
             }
             FishList.RemoveAll(f => { float m = f.School != 0 ? 180 : f.Size * 3; return !(f.X > -m && f.X < W + m); });

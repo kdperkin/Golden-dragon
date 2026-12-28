@@ -12,6 +12,8 @@ This brief lists every image and sound needed to replace Golden Dragon's provisi
 >
 > **Owner decisions (27 Dec 2026, art drops still coming):** keep the top-down glowing fish. Only the two mummy bosses were removed; the walking mummy stays. The cartoon pharaoh with two green jet cannons (`_reference_cartoon_sheet_a.png`) will become the Relic Cannon look. Its cartoon sheets are saved in `assets/source/v11/` and will be built in after the owner says go.
 
+> **Gameplay feel (27 Dec 2026, from the owner's reference video):** curving swim paths; special fish show a value plaque that grows with every hit and is paid on the kill; the golden shark triggers a MUMMY BONUS multiplier (x2-x5, server-side); coins fly from each kill to the shooter's corner panel; BIG WIN banner for the player's catches of 150+; green rotating lock reticle. Character art, names and branding from the video are not used.
+
 ---
 
 ## 1. Delivery rules (all character art)
