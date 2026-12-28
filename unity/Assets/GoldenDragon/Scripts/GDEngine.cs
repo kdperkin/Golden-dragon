@@ -55,7 +55,7 @@ namespace GoldenDragon {
             new FishType("Cyan school fish", "cyan", 22, 3, 30),
             new FishType("Nile serpent dragon", "serpent", 194, 50, 500, true, false, true),
             new FishType("Golden phoenix", "phoenix", 115, 40, 400, true, false, true),
-            new FishType("Lucky monk", "monk", 149, 30, 300, true, false, false, true),
+            new FishType("Lucky monk", "monk", 185, 30, 300, true, false, false, true),
             // Glowing top-down creatures, back beside the toon pack (28 Dec 2026).
             new FishType("Gold ring shark", "g_golden", 110, 18, 250, true),
             new FishType("Silver glow shark", "g_silver", 83, 10, 120),
@@ -124,7 +124,7 @@ namespace GoldenDragon {
             float dir = random() < .5f ? 1 : -1;
             var f = new Fish {
                 Id = ++next, TypeIndex = type, Type = t, Dir = dir,
-                X = x ?? (dir == 1 ? -t.Size * (t.Giant ? 2.8f : 2f) : W + t.Size * (t.Giant ? 2.8f : 2f)),
+                X = x ?? (dir == 1 ? -t.Size * (t.Giant || t.Monk ? 2.8f : 2f) : W + t.Size * (t.Giant || t.Monk ? 2.8f : 2f)),
                 Y = 145 + random() * 420,
                 Speed = (36 + random() * 55) * (t.Special ? .65f : 1f) * (t.Boss ? .8f : 1f) * (t.Giant ? .75f : 1f) * (t.Monk ? .6f : 1f),
                 Phase = random() * 6.28f, Health = t.Hp, Age = 0,
@@ -256,7 +256,7 @@ namespace GoldenDragon {
             FishList.RemoveAll(f => { float m = f.School != 0 ? 180 : f.Size * 3; return !(f.X > -m && f.X < W + m); });
             foreach (var s in Shots) {
                 s.X += s.Vx * dt; s.Y += s.Vy * dt; s.Life -= dt;
-                var hitFish = FishList.Find(f => Dist(f.X, f.Y, s.X, s.Y) < f.Size * (f.Type.Giant ? 1.05f : .68f));
+                var hitFish = FishList.Find(f => Dist(f.X, f.Y, s.X, s.Y) < f.Size * (f.Type.Giant || f.Type.Monk ? 1.05f : .68f));
                 if (hitFish != null) { s.Life = 0; Hit(hitFish, s.Owner, s.Damage); }
             }
             Shots.RemoveAll(s => !(s.Life > 0 && s.X > 0 && s.X < W && s.Y > 0 && s.Y < H));
