@@ -29,11 +29,15 @@ SPEC = {
   'octopus': (-90, 'pulse',  0.080,  91, 1.15, 1.40),
   'koi':     (-90, 'swim',   0.055,  56, 1.00, 2.70),
   'purple':  (-90, 'swim',   0.055,  83, 1.00, 3.00),
+  # Giant crossing targets (owner art, 27 Dec 2026). Display = engine size x 2.45; factor makes them giant.
+  'serpent': (0,   'swim',   0.045, 220, 2.10, 0.85),
+  'phoenix': (0,   'flap',   0.200, 196, 1.70, 1.10),
 }
 # Stills only (no animation sheet).
 STILLS = {'mascot_mummy': 160}   # googly-eyed cartoon mummy shown at the top of the table
 FRAMES = 16
 SHARP = 2.2   # source pixels per on-table pixel (keeps art crisp on high-DPI screens)
+SHARP_OVERRIDE = {'serpent': 1.45, 'phoenix': 1.45}   # giants: keep sheets under 4096 px and phone-friendly
 
 def turn(img, deg):
     if deg == 0: return img
@@ -83,7 +87,7 @@ def build():
     for name, (deg, motion, amp, display, factor, cps) in SPEC.items():
         img = turn(Image.open(SRC/f'{name}.png').convert('RGBA'), deg)
         body = trim(np.array(img))
-        target = min(body.shape[1], round(display * factor * SHARP))
+        target = min(body.shape[1], round(display * factor * SHARP_OVERRIDE.get(name, SHARP)))
         scale = target / body.shape[1]
         body = np.array(Image.fromarray(body).resize((round(body.shape[1]*scale), round(body.shape[0]*scale)), Image.LANCZOS))
         h, w = body.shape[:2]

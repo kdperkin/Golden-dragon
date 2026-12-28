@@ -8,9 +8,9 @@ namespace GoldenDragon {
         public readonly string Name, Key;
         public readonly float Size;
         public readonly int Hp, Points;
-        public readonly bool Special, Boss;
-        public FishType(string name, string key, float size, int hp, int points, bool special = false, bool boss = false) {
-            Name = name; Key = key; Size = size; Hp = hp; Points = points; Special = special || boss; Boss = boss;
+        public readonly bool Special, Boss, Giant;
+        public FishType(string name, string key, float size, int hp, int points, bool special = false, bool boss = false, bool giant = false) {
+            Name = name; Key = key; Size = size; Hp = hp; Points = points; Special = special || boss || giant; Boss = boss; Giant = giant;
         }
     }
 
@@ -26,7 +26,8 @@ namespace GoldenDragon {
     public sealed class Shot { public float X, Y, Vx, Vy, Life, Damage; public int Owner; }
 
     public sealed class Effect {
-        public string Kind; // "hit", "burst", "beam"
+        public string Kind; // "hit", "burst", "beam", "bonus", "treasure", "giant", "sweep"
+        public string Name;   // feature effects: the creature caught
         public float X, Y, Ex, Ey, Life, Max;
         public int Owner, Points, TargetId, Mult;
         public List<Effect> Targets;   // laser beam sweep: each fish hit (X, Y, Points)
@@ -52,11 +53,15 @@ namespace GoldenDragon {
             new FishType("Pink octopus", "octopus", 37, 4, 50),
             new FishType("Pink round fish", "pink_round", 34, 4, 50),
             new FishType("Cyan school fish", "cyan", 20, 3, 30),
+            new FishType("Nile serpent dragon", "serpent", 90, 50, 500, true, false, true),
+            new FishType("Golden phoenix", "phoenix", 80, 40, 400, true, false, true),
         };
         public static readonly int[] Bosses = { };   // owner removed the glowing bosses (cartoon direction)
         static readonly int[] Regular = { 0, 1, 2, 3, 4, 7, 8, 9, 10, 11 };
         public static readonly int[] BonusMults = { 2, 3, 4, 5 };
         public static readonly int[] TreasureMults = { 3, 4, 5, 6, 8 };
+        public static readonly int[] GiantMults = { 5, 6, 8, 10 };
+        public static readonly int[] Giants = { 13, 14 };
         public const int SweepMax = 7;
 
         /// Finds a fish type by its display name (the server sends names in snapshots).
@@ -69,7 +74,7 @@ namespace GoldenDragon {
         public int Room;
         public float Time, FreezeUntil;
         int next, schoolSerial;
-        float specialAt, schoolAt, bossAt;
+        float specialAt, schoolAt, bossAt, giantAt; int giantSerial;
         public readonly List<Fish> FishList = new List<Fish>();
         public readonly List<Shot> Shots = new List<Shot>();
         public readonly List<Effect> Effects = new List<Effect>();
@@ -86,7 +91,7 @@ namespace GoldenDragon {
         }
 
         public void Reset(int room = 0) {
-            Room = room; Time = 0; next = 0; specialAt = 9; bossAt = 20; schoolAt = 4; schoolSerial = 0;
+            Room = room; Time = 0; next = 0; specialAt = 9; bossAt = 20; giantAt = 30; giantSerial = 0; schoolAt = 4; schoolSerial = 0;
             FishList.Clear(); Shots.Clear(); Effects.Clear(); FreezeUntil = 0; Score = new int[4];
             const float down = (float)(Math.PI / 2), up = -(float)(Math.PI / 2);
             Cannons = new[] {
@@ -105,12 +110,13 @@ namespace GoldenDragon {
                 Id = ++next, TypeIndex = type, Type = t, Dir = dir,
                 X = x ?? (dir == 1 ? -t.Size * 2 : W + t.Size * 2),
                 Y = 145 + random() * 420,
-                Speed = (36 + random() * 55) * (t.Special ? .65f : 1f) * (t.Boss ? .8f : 1f),
+                Speed = (36 + random() * 55) * (t.Special ? .65f : 1f) * (t.Boss ? .8f : 1f) * (t.Giant ? .75f : 1f),
                 Phase = random() * 6.28f, Health = t.Hp, Age = 0,
             };
             // Curving path, derived from the phase like engine.js (no extra random draws).
             f.VyAmp = 16 + (f.Phase * 9.7f) % 34; f.VyFreq = .28f + (f.Phase * 3.1f) % .42f;
             if (t.Special) f.Pot = t.Points;
+            if (t.Giant) f.VyAmp *= .5f;
             FishList.Add(f);
             return f;
         }
@@ -166,11 +172,12 @@ namespace GoldenDragon {
                 string feature = null;
                 if (f.Type.Name == "Golden shark") { mult = BonusMults[Math.Min(BonusMults.Length - 1, (int)Math.Floor(random() * BonusMults.Length))]; feature = "bonus"; }
                 else if (f.Type.Name == "Rose guardian") { mult = TreasureMults[Math.Min(TreasureMults.Length - 1, (int)Math.Floor(random() * TreasureMults.Length))]; feature = "treasure"; }
+                else if (f.Type.Giant) { mult = GiantMults[Math.Min(GiantMults.Length - 1, (int)Math.Floor(random() * GiantMults.Length))]; feature = "giant"; }
                 pts *= mult;
                 Score[i] += pts;
                 Emit("reward", i, f.Special);
                 Effects.Add(new Effect { Kind = "burst", X = f.X, Y = f.Y, Life = .85f, Max = .85f, Points = pts, Owner = i });
-                if (feature != null) { Emit(feature, i, true); float life = feature == "bonus" ? 3.2f : 3.4f; Effects.Add(new Effect { Kind = feature, X = f.X, Y = f.Y, Life = life, Max = life, Points = pts, Mult = mult, Owner = i }); }
+                if (feature != null) { Emit(feature, i, true); float life = feature == "bonus" ? 3.2f : 3.4f; Effects.Add(new Effect { Kind = feature, X = f.X, Y = f.Y, Life = life, Max = life, Points = pts, Mult = mult, Owner = i, Name = f.Type.Name }); }
                 if (f.Type.Name == "Azure ray") Sweep(i, f);
             }
         }
@@ -201,6 +208,7 @@ namespace GoldenDragon {
             dt = Math.Max(0, Math.Min(dt, .05f));
             Time += dt;
             if (Time >= specialAt) { Spawn(random() < .5f ? 5 : 6); specialAt = Time + 12; Emit("entrance"); }
+            if (Time >= giantAt) { Spawn(Giants[giantSerial++ % Giants.Length]); giantAt = Time + 40; Emit("entrance", -1, true); }
             if (Bosses.Length > 0 && Time >= bossAt) { Spawn(Bosses[Math.Min(Bosses.Length - 1, (int)Math.Floor(random() * Bosses.Length))]); bossAt = Time + 24; Emit("entrance", -1, true); }
             if (Time >= schoolAt && Time >= FreezeUntil) { SpawnSchool(); schoolAt = Time + 13; }
             while (FishList.Count < 18) Spawn(Regular[Math.Min(Regular.Length - 1, (int)Math.Floor(random() * Regular.Length))]);
@@ -218,7 +226,7 @@ namespace GoldenDragon {
             FishList.RemoveAll(f => { float m = f.School != 0 ? 180 : f.Size * 3; return !(f.X > -m && f.X < W + m); });
             foreach (var s in Shots) {
                 s.X += s.Vx * dt; s.Y += s.Vy * dt; s.Life -= dt;
-                var hitFish = FishList.Find(f => Dist(f.X, f.Y, s.X, s.Y) < f.Size * .68f);
+                var hitFish = FishList.Find(f => Dist(f.X, f.Y, s.X, s.Y) < f.Size * (f.Type.Giant ? 1.05f : .68f));
                 if (hitFish != null) { s.Life = 0; Hit(hitFish, s.Owner, s.Damage); }
             }
             Shots.RemoveAll(s => !(s.Life > 0 && s.X > 0 && s.X < W && s.Y > 0 && s.Y < H));

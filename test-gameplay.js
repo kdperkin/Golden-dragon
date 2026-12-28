@@ -33,3 +33,10 @@ assert(tr&&require('./engine.js').treasureMults.includes(tr.mult),'treasure mult
 // Reward events carry the fish name (missions use it).
 let named=false;const N=new Engine(rnd);N.onEvent=(k,d)=>{if(k==='reward'&&d.name==='Koi')named=true;};const kk=N.spawn(0,640);while(N.fish.includes(kk))N.hit(kk,2,1);assert(named);
 console.log('Gameplay checks passed: laser beam swept '+sw.count+' fish for '+sw.points+', treasure x'+tr.mult+', named rewards, curving paths stay on the table, special value grows and pays, golden shark mummy bonus x'+ev.mult+', regular payouts unchanged');
+// Giants: the serpent dragon and the phoenix cross the table on a schedule and pay value x a giant multiplier.
+{const {Engine:E2,types:T2,giants,giantMults}=require('./engine.js');assert.deepEqual(giants.map(i=>T2[i].name),['Nile serpent dragon','Golden phoenix']);
+ let q=7;const G=new E2(()=>((q=(q*9301+49297)%233280)/233280));const seen=[];G.onEvent=(k,d)=>{if(k==='entrance'&&d.giant)seen.push(d.name);};
+ for(let i=0;i<20*71;i++)G.step(.05);assert.deepEqual(seen,['Nile serpent dragon','Golden phoenix'],'giants at 30 s and 70 s');
+ const d=G.spawn(13,640);let gv=null;G.onEvent=(k,x)=>{if(k==='giant')gv=x;};const s0=G.score[1];let hits=0;while(G.fish.includes(d)&&hits<200){G.hit(d,1,1);hits++;}
+ assert.equal(hits,T2[13].hp);assert(gv&&giantMults.includes(gv.mult)&&gv.name==='Nile serpent dragon');assert.equal(G.score[1]-s0,gv.points);
+ console.log('Giant checks passed: dragon at 30 s, phoenix at 70 s, '+T2[13].hp+' hits, x'+gv.mult+' = '+gv.points);}

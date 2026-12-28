@@ -105,3 +105,9 @@ Create an ORIGINAL cartoon game sprite: a giant long NILE SERPENT DRAGON for a t
 ```
 Using the same creature exactly, make a 4x4 sprite sheet of 16 frames of a smooth looping flying/swimming cycle, read left-to-right, top-to-bottom, same size and position in every cell, TRANSPARENT background, facing right, top-down view.
 ```
+
+## Update — 27 Dec 2026: giant crossing targets added
+- **Nile serpent dragon** (owner still, `assets/source/v11/serpent.png`): travelling body wave, slow crossing every 80 s (first at 30 s), 50 hits, 500 base value that grows as it's hit, caught = ×5/×6/×8/×10 with a green "SERPENT DRAGON" banner and coin flood.
+- **Golden phoenix** (owner still, `assets/source/v11/phoenix.png`): wing-flap motion, alternates with the dragon (first at 70 s), 40 hits, 400 base value, orange "GOLDEN PHOENIX" banner.
+- A red "GIANT APPROACHING" warning shows when either enters. Both appear in the Lock-on Setting grid and in the `?demo` loop.
+- The messy 3×3 dragon sheet was not used (clean stills animate better).

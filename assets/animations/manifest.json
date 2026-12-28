@@ -163,5 +163,27 @@
     "cyclesPerSecond": 3.4,
     "baseWidth": 108,
     "kind": "swim"
+  },
+  "serpent": {
+    "file": "serpent.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 724,
+    "height": 304,
+    "cyclesPerSecond": 0.85,
+    "baseWidth": 319,
+    "kind": "swim"
+  },
+  "phoenix": {
+    "file": "phoenix.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 522,
+    "height": 724,
+    "cyclesPerSecond": 1.1,
+    "baseWidth": 284,
+    "kind": "swim"
   }
 }
