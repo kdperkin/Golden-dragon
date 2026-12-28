@@ -31,7 +31,7 @@ SPEC = {
   'purple':  (-90, 'swim',   0.055,  83, 1.00, 3.00),
 }
 # Stills only (no animation sheet).
-STILLS = {'mascot_mummy': 150}   # googly-eyed cartoon mummy shown at the top of the table
+STILLS = {'mascot_mummy': 160}   # googly-eyed cartoon mummy shown at the top of the table
 FRAMES = 16
 SHARP = 2.2   # source pixels per on-table pixel (keeps art crisp on high-DPI screens)
 

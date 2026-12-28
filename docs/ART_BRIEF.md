@@ -8,7 +8,7 @@ This brief lists every image and sound needed to replace Golden Dragon's provisi
 
 **Game:** a free-play fish table. Players aim cannons at fish swimming across a 1280×720 table. Points have no cash value.
 
-> **Cartoon direction (27 Dec 2026, later):** the owner removed every glowing-eye character (Anubis, Cat goddess, Golden falcon, the glowing pharaoh) and wants a cartoon style. A googly-eyed cartoon mummy (`assets/sprites/mascot_mummy.png`, made from the owner's cartoon mummy with googly eyes painted on) sits at the top centre with the player's catch count. The walking mummy and cat are still V10 art.
+> **Cartoon direction (27 Dec 2026, later):** the owner removed every glowing-eye character (Anubis, Cat goddess, Golden falcon, the glowing pharaoh) and wants a cartoon style. A googly-eyed cartoon pharaoh mummy supplied by the owner (`assets/sprites/mascot_mummy.png`; the first painted-eyes version is kept as `assets/source/v11/mascot_mummy_googly_v1.png`) sits at the top centre with the player's catch count. The walking mummy and cat are still V10 art.
 >
 > **Owner decisions (27 Dec 2026, art drops still coming):** keep the top-down glowing fish. Only the two mummy bosses were removed; the walking mummy stays. The cartoon pharaoh with two green jet cannons (`_reference_cartoon_sheet_a.png`) will become the Relic Cannon look. Its cartoon sheets are saved in `assets/source/v11/` and will be built in after the owner says go.
 
