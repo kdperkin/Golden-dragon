@@ -169,10 +169,10 @@
     "columns": 4,
     "rows": 4,
     "frames": 16,
-    "width": 732,
-    "height": 308,
+    "width": 1024,
+    "height": 426,
     "cyclesPerSecond": 0.85,
-    "baseWidth": 323,
+    "baseWidth": 451,
     "kind": "swim"
   },
   "phoenix": {

@@ -47,14 +47,14 @@ SPEC = {
   'g_koi':     (-90, 'swim',   0.055,  56, 1.10, 2.70),
   'g_purple':  (-90, 'swim',   0.055,  91, 1.10, 3.00),
   # Sizes match the owner's reference video (28 Dec 2026). Giant crossing targets (owner art, 27 Dec 2026). Display = engine size x 2.45; factor makes them giant.
-  'serpent': (0,   'swim',   0.045, 323, 2.10, 0.85),
+  'serpent': (0,   'swim',   0.045, 475, 2.10, 0.85),
   'phoenix': (0,   'flap',   0.200, 282, 1.70, 1.10),
 }
 # Stills only (no animation sheet).
 STILLS = {'mascot_mummy': 160, 'monk_big': 300}   # googly-eyed cartoon mummy shown at the top of the table
 FRAMES = 16
 SHARP = 2.2   # source pixels per on-table pixel (keeps art crisp on high-DPI screens)
-SHARP_OVERRIDE = {'serpent': 1.0, 'phoenix': 1.0, 'monk': 1.2}   # giants: keep sheets under 4096 px and phone-friendly
+SHARP_OVERRIDE = {'serpent': 0.95, 'phoenix': 1.0, 'monk': 1.2}   # giants: keep sheets under 4096 px and phone-friendly
 
 def turn(img, deg):
     if deg == 0: return img

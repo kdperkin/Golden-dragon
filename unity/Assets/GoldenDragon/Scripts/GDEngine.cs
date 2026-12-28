@@ -53,7 +53,7 @@ namespace GoldenDragon {
             new FishType("Purple octopus", "octopus", 50, 4, 50),
             new FishType("Pink fish", "pink_round", 41, 4, 50),
             new FishType("Cyan school fish", "cyan", 22, 3, 30),
-            new FishType("Nile serpent dragon", "serpent", 132, 50, 500, true, false, true),
+            new FishType("Nile serpent dragon", "serpent", 194, 50, 500, true, false, true),
             new FishType("Golden phoenix", "phoenix", 115, 40, 400, true, false, true),
             new FishType("Lucky monk", "monk", 149, 30, 300, true, false, false, true),
             // Glowing top-down creatures, back beside the toon pack (28 Dec 2026).
@@ -124,7 +124,7 @@ namespace GoldenDragon {
             float dir = random() < .5f ? 1 : -1;
             var f = new Fish {
                 Id = ++next, TypeIndex = type, Type = t, Dir = dir,
-                X = x ?? (dir == 1 ? -t.Size * 2 : W + t.Size * 2),
+                X = x ?? (dir == 1 ? -t.Size * (t.Giant ? 2.8f : 2f) : W + t.Size * (t.Giant ? 2.8f : 2f)),
                 Y = 145 + random() * 420,
                 Speed = (36 + random() * 55) * (t.Special ? .65f : 1f) * (t.Boss ? .8f : 1f) * (t.Giant ? .75f : 1f) * (t.Monk ? .6f : 1f),
                 Phase = random() * 6.28f, Health = t.Hp, Age = 0,
