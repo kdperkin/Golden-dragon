@@ -1,0 +1,593 @@
+{
+  "title": "Golden Dragon web asset pack",
+  "sourceRepository": "kdperkin/Golden-dragon",
+  "sourceCommit": "babb103a846754608c4f20a2a467a3eb9dfe4386",
+  "notes": "Byte-for-byte copies of existing repository artwork; no reference sheets. Original/provisional art per repository audit; review rights before production. Animation source manifest includes additional assets not selected here.",
+  "assets": [
+    {
+      "name": "electric-blue-dragon",
+      "category": "characters",
+      "label": "Hero character source PNGs",
+      "path": "characters/electric-blue-dragon.png",
+      "source": "assets/source/toon/electric_blue_dragon.png",
+      "bytes": 276226,
+      "sha": "7c3431960961a334c4438649b52a186709a433a3"
+    },
+    {
+      "name": "nile-serpent",
+      "category": "characters",
+      "label": "Hero character source PNGs",
+      "path": "characters/nile-serpent.png",
+      "source": "assets/source/v11/serpent.png",
+      "bytes": 2264119,
+      "sha": "7c569a7bbdbc63ed9de687ce5d8779eb05855473"
+    },
+    {
+      "name": "golden-phoenix",
+      "category": "characters",
+      "label": "Hero character source PNGs",
+      "path": "characters/golden-phoenix.png",
+      "source": "assets/source/v11/phoenix.png",
+      "bytes": 1863130,
+      "sha": "2566e09ce54476b994ab5b40b59e75a1e2795f8b"
+    },
+    {
+      "name": "pharaoh",
+      "category": "characters",
+      "label": "Hero character source PNGs",
+      "path": "characters/pharaoh.png",
+      "source": "assets/source/v11/pharaoh.png",
+      "bytes": 427733,
+      "sha": "0c92a5493c2c86e7c95b635e3c9ae76085227963"
+    },
+    {
+      "name": "anubis",
+      "category": "characters",
+      "label": "Hero character source PNGs",
+      "path": "characters/anubis.png",
+      "source": "assets/source/v11/anubis.png",
+      "bytes": 464331,
+      "sha": "7c715e5ff03d727cd346a8099183be4c05128c5f"
+    },
+    {
+      "name": "bastet",
+      "category": "characters",
+      "label": "Hero character source PNGs",
+      "path": "characters/bastet.png",
+      "source": "assets/source/v11/bastet.png",
+      "bytes": 472520,
+      "sha": "3b628936179d89f6341fad0d97a15c592bde787f"
+    },
+    {
+      "name": "mummyking",
+      "category": "characters",
+      "label": "Hero character source PNGs",
+      "path": "characters/mummyking.png",
+      "source": "assets/source/v11/mummyking.png",
+      "bytes": 694035,
+      "sha": "71ff62495179b1d814837e5c27678b88163c7d0d"
+    },
+    {
+      "name": "silvermummy",
+      "category": "characters",
+      "label": "Hero character source PNGs",
+      "path": "characters/silvermummy.png",
+      "source": "assets/source/v11/silvermummy.png",
+      "bytes": 277255,
+      "sha": "c4bfa8d99e79bdc3cd38aac9e56b55c42f84cbba"
+    },
+    {
+      "name": "falcon",
+      "category": "characters",
+      "label": "Hero character source PNGs",
+      "path": "characters/falcon.png",
+      "source": "assets/source/v11/falcon.png",
+      "bytes": 659572,
+      "sha": "5b2ed38333ea84cf296f30f1b23e11dd749c0133"
+    },
+    {
+      "name": "mascot_mummy",
+      "category": "characters",
+      "label": "Hero character source PNGs",
+      "path": "characters/mascot_mummy.png",
+      "source": "assets/source/v11/mascot_mummy.png",
+      "bytes": 2347827,
+      "sha": "5d40762ea2b0ec0a893ce04a89bd0882cf826754"
+    },
+    {
+      "name": "lucky-buddha",
+      "category": "characters",
+      "label": "Hero character source PNGs",
+      "path": "characters/lucky-buddha.png",
+      "source": "assets/source/toon/lucky_buddha.png",
+      "bytes": 148007,
+      "sha": "8fef1568687eb930f734b564fff7e789db9621f5"
+    },
+    {
+      "name": "golden-shark",
+      "category": "characters",
+      "label": "Hero character source PNGs",
+      "path": "characters/golden-shark.png",
+      "source": "assets/source/toon/golden_shark.png",
+      "bytes": 200864,
+      "sha": "fbdf1fac6fce4e2a156387e26a4794fae3034f1d"
+    },
+    {
+      "name": "red-guardian",
+      "category": "characters",
+      "label": "Hero character source PNGs",
+      "path": "characters/red-guardian.png",
+      "source": "assets/source/toon/red_guardian.png",
+      "bytes": 163600,
+      "sha": "27b5d60b3822f416248f3a348ead7c32adc63977"
+    },
+    {
+      "name": "serpent",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/serpent.png",
+      "source": "assets/sprites/serpent.png",
+      "bytes": 504028,
+      "sha": "791a711dcfe8d3ec5223d497a356f92a4a084385"
+    },
+    {
+      "name": "phoenix",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/phoenix.png",
+      "source": "assets/sprites/phoenix.png",
+      "bytes": 332001,
+      "sha": "6566453a5f4f5cadfe8ed12341bade098a61118b"
+    },
+    {
+      "name": "golden",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/golden.png",
+      "source": "assets/sprites/golden.png",
+      "bytes": 210428,
+      "sha": "cb2cb430341e468e2d1ab11a18a3eb2dbdde7dd1"
+    },
+    {
+      "name": "silver",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/silver.png",
+      "source": "assets/sprites/silver.png",
+      "bytes": 137749,
+      "sha": "7d479ddcfe39a01fd9514e95e0cb0264fdcd25bf"
+    },
+    {
+      "name": "koi",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/koi.png",
+      "source": "assets/sprites/koi.png",
+      "bytes": 24838,
+      "sha": "84d0cded046e77a9b76ff41a9e8121bac271d66e"
+    },
+    {
+      "name": "cat",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/cat.png",
+      "source": "assets/sprites/cat.png",
+      "bytes": 141840,
+      "sha": "efe82d4e23ab42c831f19c6fa7acdaa538460ac8"
+    },
+    {
+      "name": "mummy",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/mummy.png",
+      "source": "assets/sprites/mummy.png",
+      "bytes": 114958,
+      "sha": "366171116b9a7866c2b72ac251d0d11d5fb3f614"
+    },
+    {
+      "name": "monk",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/monk.png",
+      "source": "assets/sprites/monk.png",
+      "bytes": 154776,
+      "sha": "293d71adacb898926223fe93e70efd2e1113f2e2"
+    },
+    {
+      "name": "dark",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/dark.png",
+      "source": "assets/sprites/dark.png",
+      "bytes": 151076,
+      "sha": "4d9fc406551d9f4d39a4202f0a7610718072af9c"
+    },
+    {
+      "name": "rose",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/rose.png",
+      "source": "assets/sprites/rose.png",
+      "bytes": 169897,
+      "sha": "6ac8c0f51843abc2323ea150835a26188d032d75"
+    },
+    {
+      "name": "ray",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/ray.png",
+      "source": "assets/sprites/ray.png",
+      "bytes": 117773,
+      "sha": "8a7dc0dd3cc08df59e1b11ebeac15eb32073f424"
+    },
+    {
+      "name": "turtle",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/turtle.png",
+      "source": "assets/sprites/turtle.png",
+      "bytes": 109871,
+      "sha": "fbf76707d89a7efeab3a10427115b758aab97a1c"
+    },
+    {
+      "name": "octopus",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/octopus.png",
+      "source": "assets/sprites/octopus.png",
+      "bytes": 120871,
+      "sha": "45915bd2e271fa0de13c648667f58cfc110c5b31"
+    },
+    {
+      "name": "puffer",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/puffer.png",
+      "source": "assets/sprites/puffer.png",
+      "bytes": 75463,
+      "sha": "bf04dc7b36e496182539031936482aa2ff198737"
+    },
+    {
+      "name": "purple",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/purple.png",
+      "source": "assets/sprites/purple.png",
+      "bytes": 58712,
+      "sha": "f8903892a3ec08803d529ee25302c1ba60217d98"
+    },
+    {
+      "name": "cyan",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/cyan.png",
+      "source": "assets/sprites/cyan.png",
+      "bytes": 21979,
+      "sha": "206fa52b579c2de0c9c06e98bb32541088d3150b"
+    },
+    {
+      "name": "striped",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/striped.png",
+      "source": "assets/sprites/striped.png",
+      "bytes": 105487,
+      "sha": "3172c26afbd16b46e26fe153330058c135db8da9"
+    },
+    {
+      "name": "pink_round",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/pink_round.png",
+      "source": "assets/sprites/pink_round.png",
+      "bytes": 76018,
+      "sha": "dacb6ab97c3434681eee230418c0a4d401ca9013"
+    },
+    {
+      "name": "mascot_mummy",
+      "category": "symbols",
+      "label": "Game-ready single-frame sprites",
+      "path": "symbols/mascot_mummy.png",
+      "source": "assets/sprites/mascot_mummy.png",
+      "bytes": 252173,
+      "sha": "c5ee5faa5aedf090acfe23382e7a5dce8572d96d"
+    },
+    {
+      "name": "golden",
+      "category": "glow",
+      "label": "Glowing creature variants",
+      "path": "glow/golden.png",
+      "source": "assets/sprites/g_golden.png",
+      "bytes": 390123,
+      "sha": "7232ceb2c6a49e7a50ffff1795c2a2d4a8a4354d"
+    },
+    {
+      "name": "silver",
+      "category": "glow",
+      "label": "Glowing creature variants",
+      "path": "glow/silver.png",
+      "source": "assets/sprites/g_silver.png",
+      "bytes": 197801,
+      "sha": "11389893a6271891412a4881ddb53236c7539390"
+    },
+    {
+      "name": "rose",
+      "category": "glow",
+      "label": "Glowing creature variants",
+      "path": "glow/rose.png",
+      "source": "assets/sprites/g_rose.png",
+      "bytes": 225581,
+      "sha": "00fc924f2cf20d213f91d68ff49eed4878d0d78a"
+    },
+    {
+      "name": "dark",
+      "category": "glow",
+      "label": "Glowing creature variants",
+      "path": "glow/dark.png",
+      "source": "assets/sprites/g_dark.png",
+      "bytes": 206643,
+      "sha": "93c830ecb6e362369acc61a7abd32dbcc6b12327"
+    },
+    {
+      "name": "ray",
+      "category": "glow",
+      "label": "Glowing creature variants",
+      "path": "glow/ray.png",
+      "source": "assets/sprites/g_ray.png",
+      "bytes": 195226,
+      "sha": "8cedeea858983c531d9cd7aab8b2ad74a6f270aa"
+    },
+    {
+      "name": "turtle",
+      "category": "glow",
+      "label": "Glowing creature variants",
+      "path": "glow/turtle.png",
+      "source": "assets/sprites/g_turtle.png",
+      "bytes": 196516,
+      "sha": "3a39b525897fa241a9cab15817d7bc3992203fc5"
+    },
+    {
+      "name": "striped",
+      "category": "glow",
+      "label": "Glowing creature variants",
+      "path": "glow/striped.png",
+      "source": "assets/sprites/g_striped.png",
+      "bytes": 174565,
+      "sha": "42ca88daff706b5b495cafa06763eb6d41efef6e"
+    },
+    {
+      "name": "octopus",
+      "category": "glow",
+      "label": "Glowing creature variants",
+      "path": "glow/octopus.png",
+      "source": "assets/sprites/g_octopus.png",
+      "bytes": 175835,
+      "sha": "7f88a601da608852aeac0345e40e0ccb3ecd0590"
+    },
+    {
+      "name": "koi",
+      "category": "glow",
+      "label": "Glowing creature variants",
+      "path": "glow/koi.png",
+      "source": "assets/sprites/g_koi.png",
+      "bytes": 18208,
+      "sha": "ce7f2bbd0faccee32aad3995fbf966fc6cae367c"
+    },
+    {
+      "name": "purple",
+      "category": "glow",
+      "label": "Glowing creature variants",
+      "path": "glow/purple.png",
+      "source": "assets/sprites/g_purple.png",
+      "bytes": 33352,
+      "sha": "e27a4a92b5f0de5303cb3f65b8320b65319152e1"
+    },
+    {
+      "name": "cyan",
+      "category": "glow",
+      "label": "Glowing creature variants",
+      "path": "glow/cyan.png",
+      "source": "assets/sprites/g_cyan.png",
+      "bytes": 15804,
+      "sha": "34bc5f3a42b480ab3f366e0a45c5155314690eb7"
+    },
+    {
+      "name": "serpent",
+      "category": "animations",
+      "label": "Animation sheets",
+      "path": "animations/serpent.png",
+      "source": "assets/animations/serpent.png",
+      "bytes": 8239494,
+      "sha": "557b639abc24f68f8828398c65947d2234828ac5"
+    },
+    {
+      "name": "phoenix",
+      "category": "animations",
+      "label": "Animation sheets",
+      "path": "animations/phoenix.png",
+      "source": "assets/animations/phoenix.png",
+      "bytes": 4931028,
+      "sha": "a7b9b50ebf545dfacc2a0c0897a46285b8eb0f2a"
+    },
+    {
+      "name": "golden",
+      "category": "animations",
+      "label": "Animation sheets",
+      "path": "animations/golden.png",
+      "source": "assets/animations/golden.png",
+      "bytes": 3240889,
+      "sha": "aaa434179244bbfca33c56e7ddc2402d7ba4568b"
+    },
+    {
+      "name": "cat",
+      "category": "animations",
+      "label": "Animation sheets",
+      "path": "animations/cat.png",
+      "source": "assets/animations/cat.png",
+      "bytes": 2250419,
+      "sha": "3c8e83537990cae4e9ba68c95b46824008725a3b"
+    },
+    {
+      "name": "mummy",
+      "category": "animations",
+      "label": "Animation sheets",
+      "path": "animations/mummy.png",
+      "source": "assets/animations/mummy.png",
+      "bytes": 1103971,
+      "sha": "f7a31576ea4fb4d77b484979dbcc9b7380c364de"
+    },
+    {
+      "name": "monk",
+      "category": "animations",
+      "label": "Animation sheets",
+      "path": "animations/monk.png",
+      "source": "assets/animations/monk.png",
+      "bytes": 2410506,
+      "sha": "cb05526027df3f77183338ddb3bea3e1409d6366"
+    },
+    {
+      "name": "koi",
+      "category": "animations",
+      "label": "Animation sheets",
+      "path": "animations/koi.png",
+      "source": "assets/animations/koi.png",
+      "bytes": 393796,
+      "sha": "c68b4ee54d9789be0ecb6d98ebe97d9d7f49c660"
+    },
+    {
+      "name": "turtle",
+      "category": "animations",
+      "label": "Animation sheets",
+      "path": "animations/turtle.png",
+      "source": "assets/animations/turtle.png",
+      "bytes": 1744917,
+      "sha": "abb53e2ebecf6a0068c248f77602c732179d5292"
+    },
+    {
+      "name": "rose",
+      "category": "animations",
+      "label": "Animation sheets",
+      "path": "animations/rose.png",
+      "source": "assets/animations/rose.png",
+      "bytes": 2647601,
+      "sha": "c65d447d6f356bd3f71605bae6626af4effacc06"
+    },
+    {
+      "name": "octopus",
+      "category": "animations",
+      "label": "Animation sheets",
+      "path": "animations/octopus.png",
+      "source": "assets/animations/octopus.png",
+      "bytes": 1900899,
+      "sha": "939466ef227535a6780ee287c61069b35f5df305"
+    },
+    {
+      "name": "g_golden",
+      "category": "animations",
+      "label": "Animation sheets",
+      "path": "animations/g_golden.png",
+      "source": "assets/animations/g_golden.png",
+      "bytes": 5983639,
+      "sha": "dd71d51bfbeddfb070de7fddeb85904bc5c084b5"
+    },
+    {
+      "name": "g_rose",
+      "category": "animations",
+      "label": "Animation sheets",
+      "path": "animations/g_rose.png",
+      "source": "assets/animations/g_rose.png",
+      "bytes": 3847370,
+      "sha": "78b601cb692593efa3964ef3765872ddebd4b465"
+    },
+    {
+      "name": "temple",
+      "category": "environment",
+      "label": "Temple and world backgrounds",
+      "path": "environment/temple.webp",
+      "source": "assets/temple.webp",
+      "bytes": 381954,
+      "sha": "7a5ed9c6e1fd75753d2ff3e30435c2bb20bdc736"
+    },
+    {
+      "name": "temple-png",
+      "category": "environment",
+      "label": "Temple and world backgrounds",
+      "path": "environment/temple-png.png",
+      "source": "unity/Assets/GoldenDragon/Resources/GoldenDragon/temple.png",
+      "bytes": 2457473,
+      "sha": "f0fe6e82cf730472672975ce6f7da057cf51da3c"
+    },
+    {
+      "name": "loading-world",
+      "category": "environment",
+      "label": "Temple and world backgrounds",
+      "path": "environment/loading-world.webp",
+      "source": "assets/loading-world.webp",
+      "bytes": 263166,
+      "sha": "7edd1407c612c8fc5f72b6b507aff60d163a8e99"
+    },
+    {
+      "name": "loading-sky",
+      "category": "environment",
+      "label": "Temple and world backgrounds",
+      "path": "environment/loading-sky.webp",
+      "source": "assets/loading-sky.webp",
+      "bytes": 27082,
+      "sha": "505e8f71274486dd5cb0030c0d37714c6380f73c"
+    },
+    {
+      "name": "lobby-door",
+      "category": "environment",
+      "label": "Temple and world backgrounds",
+      "path": "environment/lobby-door.webp",
+      "source": "assets/lobby-door.webp",
+      "bytes": 32158,
+      "sha": "7b71fe537910fdc6cd2fa2c2734e9cb0955993a3"
+    },
+    {
+      "name": "loading-logo",
+      "category": "branding",
+      "label": "Brand artwork",
+      "path": "branding/loading-logo.png",
+      "source": "assets/loading-logo.png",
+      "bytes": 53666,
+      "sha": "add7b760547e4e6fe215b54eca698d1830231c85"
+    },
+    {
+      "name": "logo",
+      "category": "branding",
+      "label": "Brand artwork",
+      "path": "branding/logo.jpg",
+      "source": "assets/logo.jpg",
+      "bytes": 17751,
+      "sha": "f486bda09759b744c8544cfb96fcb1ae5f43b973"
+    },
+    {
+      "name": "login-header",
+      "category": "branding",
+      "label": "Brand artwork",
+      "path": "branding/login-header.jpg",
+      "source": "assets/login-header.jpg",
+      "bytes": 229713,
+      "sha": "f3ae1055bf205b8a38cf2821323c8b9ddafab1c4"
+    },
+    {
+      "name": "loading-plane",
+      "category": "branding",
+      "label": "Brand artwork",
+      "path": "branding/loading-plane.png",
+      "source": "assets/loading-plane.png",
+      "bytes": 83011,
+      "sha": "8692bb6a8c4fa15ef9a7ab08e85e279ae0cf9c09"
+    },
+    {
+      "name": "splash",
+      "category": "branding",
+      "label": "Brand artwork",
+      "path": "branding/splash.jpg",
+      "source": "assets/splash.jpg",
+      "bytes": 14780,
+      "sha": "0788fe945512f6b7747c4121d78fff74e7710f67"
+    }
+  ]
+}
