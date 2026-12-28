@@ -41,7 +41,7 @@ namespace GoldenDragon {
                 case Creature.Rose: baseWidth = 339; cps = 1.35f; break;
                 case Creature.Ray: baseWidth = 204; cps = 1.65f; break;
                 case Creature.Turtle: baseWidth = 211; cps = 1.05f; break;
-                case Creature.Mummy: baseWidth = 274; cps = 1.05f; break;
+                case Creature.Mummy: baseWidth = 266; cps = 1.0f; break;
                 case Creature.Cat: baseWidth = 300; cps = 1.35f; break;
                 case Creature.Dark: baseWidth = 308; cps = 1.3f; break;
                 case Creature.Puffer: baseWidth = 237; cps = 2.1f; break;

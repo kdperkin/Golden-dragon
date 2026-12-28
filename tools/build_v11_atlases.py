@@ -113,5 +113,33 @@ def build():
     js = re.sub(r'const profiles=\{.*?\};\n', 'const profiles=' + json.dumps(manifest, separators=(',', ':')) + ';\n', js, count=1, flags=re.S)
     (ROOT/'animation.js').write_text(js)
 
+# Owner's animated mummy GIF becomes the walking mummy (and the lobby/fallback still).
+GIFS = {'mummy': ('mascot_mummy_anim.gif', 1.0)}   # name: (source GIF, cycles per second)
+
+def build_gifs():
+    from PIL import ImageSequence
+    manifest = json.loads((ANIM/'manifest.json').read_text())
+    for name, (src, cps) in GIFS.items():
+        frames = [f.convert('RGBA') for f in ImageSequence.Iterator(Image.open(SRC/src))]
+        box = None
+        for f in frames:
+            b = f.getbbox(); box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
+        frames = [f.crop(box) for f in frames]
+        cw, ch = frames[0].size; cw += cw % 2; ch += ch % 2
+        sheet = Image.new('RGBA', (cw*4, ch*4), (0, 0, 0, 0))
+        for i in range(FRAMES):                       # spread the GIF's frames over 16 slots, in order
+            f = frames[min(len(frames)-1, i*len(frames)//FRAMES)]
+            sheet.paste(f, ((i % 4)*cw, (i//4)*ch))
+        sheet.save(ANIM/f'{name}.png'); frames[0].save(SPR/f'{name}.png')
+        body = frames[0].getbbox(); base = body[2] - body[0]
+        manifest[name] = {'file': f'{name}.png', 'columns': 4, 'rows': 4, 'frames': FRAMES, 'width': cw, 'height': ch,
+                          'cyclesPerSecond': cps, 'baseWidth': base, 'kind': 'walk'}
+        print(f'{name:8s} from GIF: {len(frames)} frames -> 16, cell {cw}x{ch}, base {base}')
+    (ANIM/'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+    js = (ROOT/'animation.js').read_text()
+    js = re.sub(r'const profiles=\{.*?\};\n', 'const profiles=' + json.dumps(manifest, separators=(',', ':')) + ';\n', js, count=1, flags=re.S)
+    (ROOT/'animation.js').write_text(js)
+
 if __name__ == '__main__':
     build()
+    build_gifs()

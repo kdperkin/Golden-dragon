@@ -92,10 +92,10 @@
     "columns": 4,
     "rows": 4,
     "frames": 16,
-    "width": 320,
-    "height": 292,
-    "cyclesPerSecond": 1.05,
-    "baseWidth": 274,
+    "width": 340,
+    "height": 384,
+    "cyclesPerSecond": 1.0,
+    "baseWidth": 266,
     "kind": "walk"
   },
   "dark": {
