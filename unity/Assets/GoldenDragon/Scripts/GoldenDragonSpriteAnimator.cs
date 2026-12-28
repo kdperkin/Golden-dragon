@@ -7,7 +7,7 @@ namespace GoldenDragon {
     // so spawning many fish does not create new sprites each time.
     [RequireComponent(typeof(SpriteRenderer))]
     public sealed class GoldenDragonSpriteAnimator : MonoBehaviour {
-        public enum Creature { Koi, Striped, Purple, Silver, Golden, Rose, Ray, Turtle, Mummy, Cat, Dark, Puffer, Octopus, PinkRound, Cyan, Serpent, Phoenix }
+        public enum Creature { Koi, Striped, Purple, Silver, Golden, Rose, Ray, Turtle, Mummy, Cat, Dark, Puffer, Octopus, PinkRound, Cyan, Serpent, Phoenix, Monk }
         public Creature creature = Creature.Koi;
         public float displayWidth = 1f;
         [Range(0, 1)] public float startPhase = 0f;
@@ -37,19 +37,20 @@ namespace GoldenDragon {
                 case Creature.Striped: baseWidth = 141; cps = 3.3f; break;
                 case Creature.Purple: baseWidth = 183; cps = 3.0f; break;
                 case Creature.Silver: baseWidth = 297; cps = 1.45f; break;
-                case Creature.Golden: baseWidth = 405; cps = 1.12f; break;
-                case Creature.Rose: baseWidth = 339; cps = 1.35f; break;
+                case Creature.Golden: baseWidth = 368; cps = 1.12f; break;
+                case Creature.Rose: baseWidth = 312; cps = 1.35f; break;
                 case Creature.Ray: baseWidth = 204; cps = 1.65f; break;
                 case Creature.Turtle: baseWidth = 211; cps = 1.05f; break;
                 case Creature.Mummy: baseWidth = 266; cps = 1.0f; break;
-                case Creature.Cat: baseWidth = 300; cps = 1.35f; break;
+                case Creature.Cat: baseWidth = 330; cps = 1.35f; break;
                 case Creature.Dark: baseWidth = 308; cps = 1.3f; break;
-                case Creature.Puffer: baseWidth = 237; cps = 2.1f; break;
+                case Creature.Puffer: baseWidth = 156; cps = 2.1f; break;
                 case Creature.Octopus: baseWidth = 200; cps = 1.4f; break;
-                case Creature.PinkRound: baseWidth = 228; cps = 1.8f; break;
+                case Creature.PinkRound: baseWidth = 183; cps = 1.8f; break;
                 case Creature.Cyan: baseWidth = 108; cps = 3.4f; break;
                 case Creature.Serpent: baseWidth = 319; cps = 0.85f; break;
                 case Creature.Phoenix: baseWidth = 284; cps = 1.1f; break;
+                case Creature.Monk: baseWidth = 268; cps = 0.9f; break;
                 default: baseWidth = 100; cps = 1f; break;
             }
         }

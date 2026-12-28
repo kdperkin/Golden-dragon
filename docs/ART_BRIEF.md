@@ -111,3 +111,9 @@ Using the same creature exactly, make a 4x4 sprite sheet of 16 frames of a smoot
 - **Golden phoenix** (owner still, `assets/source/v11/phoenix.png`): wing-flap motion, alternates with the dragon (first at 70 s), 40 hits, 400 base value, orange "GOLDEN PHOENIX" banner.
 - A red "GIANT APPROACHING" warning shows when either enters. Both appear in the Lock-on Setting grid and in the `?demo` loop.
 - The messy 3×3 dragon sheet was not used (clean stills animate better).
+
+## Update — 28 Dec 2026: toon pack, JACKPOT banners, Lucky monk, chrome buttons
+- **Toon pack** (`assets/source/toon/`) now drives every table creature. Mapping: koi, ray, striped, cyan, turtle, octopus (purple), golden shark as before; armored blue shark = "Blue shark"; fortune fish = "Fortune fish"; golden fish = "Golden fish"; pink puffer = "Pink puffer"; pink fish = "Pink fish"; red guardian = "Red guardian"; cat walker = toon cat. The top-down V11 art is kept in `assets/source/v11/topdown_backup/`. Not used: clownfish, electric blue dragon, the pack's phoenix and mummy (the owner's serpent dragon, phoenix and walking mummy GIF stay).
+- **Giant banners and warnings** now say **JACKPOT** (the warning reads "INCOMING / JACKPOT").
+- **Lucky monk** (pack's laughing monk): arrives at 50 s, then every 45 s; 30 hits, 300 base value that grows; when caught he fills the screen with gold rays, pulls in up to 10 fish, and pays value ×2–×5 plus their points, with a "LUCKY MONK" title and count-up plaque.
+- **Buttons/theme**: chrome-outlined panels, glossy round blue buttons with white rings, gem-ended jackpot bars, red-and-gold ×N bet plaque — all drawn in CSS, no button pack needed.

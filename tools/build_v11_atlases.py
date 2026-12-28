@@ -18,23 +18,28 @@ SRC, ANIM, SPR = ROOT/'assets/source/v11', ROOT/'assets/animations', ROOT/'asset
 # name: (degrees to turn counter-clockwise so the head points right, motion, amplitude,
 #        display width on the table (engine size x 2.45), on-table length factor, cycles per second)
 SPEC = {
-  'golden':  (90,  'sway',   0.030, 184, 1.30, 1.12),   # owner: make the golden shark larger
-  'silver':  (90,  'swim',   0.060, 135, 1.00, 1.45),
-  'rose':    (90,  'swim',   0.060, 154, 1.00, 1.35),
-  'dark':    (90,  'swim',   0.060, 140, 1.00, 1.30),
-  'ray':     (90,  'flap',   0.150,  93, 1.35, 1.65),
-  'turtle':  (-45, 'paddle', 0.040,  96, 1.15, 1.05),
-  'striped': (0,   'swim',   0.025,  64, 1.00, 3.30),
+  # Toon pack (owner, 28 Dec 2026): side-view art, heads already point right. Top-down V11 art kept in assets/source/v11/topdown_backup/.
+  'golden':  (0,   'swim',   0.030, 184, 1.30, 1.12),   # owner: make the golden shark larger
+  'silver':  (0,   'swim',   0.045, 135, 1.00, 1.45),   # armored blue shark
+  'rose':    (0,   'sway',   0.030, 154, 1.00, 1.35),   # red guardian
+  'dark':    (0,   'swim',   0.045, 140, 1.00, 1.30),   # fortune fish
+  'ray':     (0,   'flap',   0.150,  93, 1.35, 1.65),
+  'turtle':  (0,   'paddle', 0.040,  96, 1.15, 1.05),
+  'striped': (0,   'swim',   0.030,  64, 1.00, 3.30),
   'cyan':    (0,   'swim',   0.030,  49, 1.00, 3.40),
-  'octopus': (-90, 'pulse',  0.080,  91, 1.15, 1.40),
-  'koi':     (-90, 'swim',   0.055,  56, 1.00, 2.70),
-  'purple':  (-90, 'swim',   0.055,  83, 1.00, 3.00),
+  'octopus': (0,   'pulse',  0.080,  91, 1.15, 1.40),
+  'koi':     (0,   'swim',   0.050,  56, 1.00, 2.70),
+  'purple':  (0,   'swim',   0.050,  83, 1.00, 3.00),   # golden fish
+  'puffer':  (0,   'pulse',  0.060,  71, 1.00, 2.10),   # pink puffer
+  'pink_round': (0, 'swim',  0.050,  83, 1.00, 1.80),   # pink fish
+  'cat':     (0,   'paddle', 0.030, 150, 1.00, 1.35),   # walker along the bottom
+  'monk':    (0,   'sway',   0.030, 147, 1.15, 0.90),   # Lucky monk jackpot target
   # Giant crossing targets (owner art, 27 Dec 2026). Display = engine size x 2.45; factor makes them giant.
   'serpent': (0,   'swim',   0.045, 220, 2.10, 0.85),
   'phoenix': (0,   'flap',   0.200, 196, 1.70, 1.10),
 }
 # Stills only (no animation sheet).
-STILLS = {'mascot_mummy': 160}   # googly-eyed cartoon mummy shown at the top of the table
+STILLS = {'mascot_mummy': 160, 'monk_big': 300}   # googly-eyed cartoon mummy shown at the top of the table
 FRAMES = 16
 SHARP = 2.2   # source pixels per on-table pixel (keeps art crisp on high-DPI screens)
 SHARP_OVERRIDE = {'serpent': 1.45, 'phoenix': 1.45}   # giants: keep sheets under 4096 px and phone-friendly

@@ -40,3 +40,11 @@ console.log('Gameplay checks passed: laser beam swept '+sw.count+' fish for '+sw
  const d=G.spawn(13,640);let gv=null;G.onEvent=(k,x)=>{if(k==='giant')gv=x;};const s0=G.score[1];let hits=0;while(G.fish.includes(d)&&hits<200){G.hit(d,1,1);hits++;}
  assert.equal(hits,T2[13].hp);assert(gv&&giantMults.includes(gv.mult)&&gv.name==='Nile serpent dragon');assert.equal(G.score[1]-s0,gv.points);
  console.log('Giant checks passed: dragon at 30 s, phoenix at 70 s, '+T2[13].hp+' hits, x'+gv.mult+' = '+gv.points);}
+// Lucky monk: arrives at 50 s, then every 45 s; catching him pulls in up to 10 regular fish and pays value x multiplier plus their points.
+{const {Engine:E3,types:T3,MONK,monkMults,monkPull}=require('./engine.js');assert.equal(T3[MONK].name,'Lucky monk');
+ let q=11;const G=new E3(()=>((q=(q*9301+49297)%233280)/233280));const seen=[];G.onEvent=(k,d)=>{if(k==='entrance'&&d.monk)seen.push(+G.time.toFixed(1));};
+ for(let i=0;i<20*96;i++)G.step(.05);assert.equal(seen.length,2);assert(Math.abs(seen[0]-50)<.1&&Math.abs(seen[1]-95)<.15);
+ const m=G.spawn(MONK,640);let ev=null;G.onEvent=(k,d)=>{if(k==='monk')ev=d;};const s0=G.score[0],before=G.fish.filter(f=>!f.special).length;let n=0;while(G.fish.includes(m)&&n<300){G.hit(m,0,1);n++;}
+ assert.equal(n,T3[MONK].hp);assert(ev&&monkMults.includes(ev.mult));assert.equal(ev.count,Math.min(monkPull,before));assert.equal(G.score[0]-s0,ev.points);
+ const eff=G.effects.filter(e=>e.kind==='monk');assert.equal(eff.length,1);assert.equal(eff[0].targets.length,ev.count);
+ console.log('Monk checks passed: at 50 s and 95 s, '+n+' hits, x'+ev.mult+', pulled '+ev.count+' fish, total '+ev.points);}
