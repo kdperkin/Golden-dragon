@@ -1,0 +1,30 @@
+{
+  "desktop": {
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "standalone": true,
+    "storage_mocked": true,
+    "splash_login_lobby_load_play_return_logout": true,
+    "cancel_load": true,
+    "profile_storage": true,
+    "game_controls": true,
+    "favorites_and_filter": true,
+    "animated_world": true
+  },
+  "mobile": {
+    "viewport": {
+      "width": 844,
+      "height": 390
+    },
+    "standalone": true,
+    "storage_mocked": true,
+    "splash_login_lobby_load_play_return_logout": true,
+    "cancel_load": true,
+    "profile_storage": true,
+    "game_controls": true,
+    "favorites_and_filter": true,
+    "animated_world": true
+  }
+}

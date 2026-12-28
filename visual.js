@@ -1,0 +1,4 @@
+(function(root){'use strict';
+function recoil(age,power=1){return age<0||age>=.20?0:(6+power*.36)*Math.exp(-age*22)*Math.max(0,Math.cos(age*7));}
+function lightning(x,y,ex,ey,time,seed=0){const dx=ex-x,dy=ey-y,L=Math.hypot(dx,dy)||1,n=Math.max(4,Math.min(32,Math.ceil(L/23))),core=[],branches=[];const jitter=(i,k)=>Math.sin(i*13.7+k*17.1+seed*3.3+Math.floor(time*38)*2.73);for(let i=0;i<=n;i++){const t=i/n,off=(i===0||i===n)?0:jitter(i,1)*12*Math.sin(t*Math.PI)**.55;core.push([x+dx*t-dy/L*off,y+dy*t+dx/L*off]);}for(let i=3;i<n-2;i+=5){let p=core[i],q=core[i+2],sgn=jitter(i,2)>0?1:-1,off=sgn*(13+Math.abs(jitter(i,3))*20);branches.push([p,[(p[0]+q[0])/2-dy/L*off,(p[1]+q[1])/2+dx/L*off],q]);}return {core,branches};}
+root.GDVisual={recoil,lightning};if(typeof module!=='undefined')module.exports=root.GDVisual;})(typeof window!=='undefined'?window:globalThis);

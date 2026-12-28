@@ -1,0 +1,14 @@
+{
+  "two_browser_clients": true,
+  "desktop_and_mobile": true,
+  "shared_seats": true,
+  "shared_cannon_power": true,
+  "shared_laser_event": true,
+  "shared_freeze": true,
+  "client_reconnect_same_seat": true,
+  "leave_updates_other_client": true,
+  "local_practice_regression": true,
+  "auth_gateway": "mock",
+  "transport": "browser requests relayed to actual local Node HTTP server",
+  "page_errors": []
+}

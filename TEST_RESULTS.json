@@ -1,0 +1,24 @@
+{
+  "desktop": {
+    "loaded_assets": 33,
+    "audio_enabled_and_muted": true,
+    "local_audio_play_pause": true,
+    "school_and_relic_render": true,
+    "controls": true,
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "mobile": {
+    "loaded_assets": 33,
+    "audio_enabled_and_muted": true,
+    "local_audio_play_pause": true,
+    "school_and_relic_render": true,
+    "controls": true,
+    "viewport": {
+      "width": 844,
+      "height": 390
+    }
+  }
+}

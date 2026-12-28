@@ -1,0 +1,17 @@
+{
+  "four_clients": true,
+  "room_capacity": true,
+  "invalid_token_rejected": true,
+  "fish_motion": true,
+  "shared_fish": true,
+  "server_owned_score": true,
+  "shared_shots_and_effects": true,
+  "command_replay_rejected": true,
+  "shared_freeze": true,
+  "reconnect_preserves_score_and_seat": true,
+  "old_session_invalidated": true,
+  "seat_reuse": true,
+  "room_isolation": true,
+  "private_server_files_not_served": true,
+  "auth_gateway": "mock"
+}
