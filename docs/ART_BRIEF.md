@@ -88,3 +88,20 @@ Display width is how wide the character appears on the 1280×720 table. Speed is
 ## 7. How to send it
 
 Send the files in this chat, or put them in a folder on your Mac and connect it. I'll swap them in, rebuild the offline `play.html`, run all the tests, push to GitHub and Railway, and send screenshots. Exact sizes help, but they aren't required. I can resize anything that has the same shape.
+
+## Giant crossing creatures: ChatGPT image prompts (27 Dec 2026)
+
+**Golden Phoenix**
+```
+Create an ORIGINAL cartoon game sprite: a giant GOLDEN PHOENIX for a top-down fish-table arcade game set in a purple sunken Egyptian temple. View: straight top-down, bird flying to the RIGHT, wings fully spread. Style: bright glossy casino-arcade cartoon, gold and orange feathers with flame-tipped edges, turquoise and lapis Egyptian jewel accents on the chest and wing joints, a small cobra-crown crest, friendly determined eyes (not scary), soft warm glow rim. One creature only, centered, no text, no background: TRANSPARENT PNG, 2048x2048, wingspan filling about 90% of the width. Do not copy any existing game's phoenix.
+```
+
+**Nile Serpent Dragon**
+```
+Create an ORIGINAL cartoon game sprite: a giant long NILE SERPENT DRAGON for a top-down fish-table arcade game set in a purple sunken Egyptian temple. View: straight top-down, head on the RIGHT, long body curving in a gentle S to the left, small fins, no legs or tiny legs. Style: bright glossy casino-arcade cartoon, jade-green and teal scales with gold bands and hieroglyph-style patterns, a gold pharaoh headdress on the head, turquoise gem on the forehead, playful confident eyes, soft green glow rim. One creature only, no text, no background: TRANSPARENT PNG, 3072x1024 (wide), body filling about 95% of the width. Do not copy any existing game's dragon.
+```
+
+**Optional animation sheet**
+```
+Using the same creature exactly, make a 4x4 sprite sheet of 16 frames of a smooth looping flying/swimming cycle, read left-to-right, top-to-bottom, same size and position in every cell, TRANSPARENT background, facing right, top-down view.
+```
