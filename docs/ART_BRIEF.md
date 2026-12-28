@@ -1,0 +1,82 @@
+# Golden Dragon: art and audio brief
+
+This brief lists every image and sound needed to replace Golden Dragon's provisional art and fill its gaps. You can give it to an artist or use it with an image generator. The art needs to be original or properly licensed, because some current art was made from screenshots and cannot be used for a public launch.
+
+**Theme:** a sunken Egyptian temple underwater. It uses deep purple and teal water, gold and lapis trim, glowing hieroglyphs, and soft caustic light. The style is a bright, polished casino arcade look, close to the current table art.
+
+**Game:** a free-play fish table. Players aim cannons at fish swimming across a 1280×720 table. Points have no cash value.
+
+---
+
+## 1. Delivery rules (all character art)
+
+- **Format:** PNG with a transparent background. No drop shadows baked into the transparent area.
+- **Facing:** every swimmer and walker faces **right**. The game mirrors them for left-moving fish.
+- **Animation sheets:** 16 frames in a **4×4 grid**, read left to right, top to bottom. Every cell is the same size, and the character is centred in each cell at the same scale. The cycle must loop smoothly, so frame 16 flows back into frame 1.
+- **Size:** match the cell size in the table below, or deliver exactly 2× larger and I'll scale it down. Don't crop each frame to the character.
+- **Still image:** also deliver one clean still frame for each character (the size in the "Still" column). The game uses it as a backup and for menus.
+- **Names:** use the file names below exactly. They replace the current files one for one.
+
+## 2. Characters
+
+Display width is how wide the character appears on the 1280×720 table. Speed is how many full animation cycles play per second.
+
+| # | File name | Character | Cell size (px) | Sheet size (px) | Still (px) | Shown at | Speed | Points | Priority |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | `koi.png` | Small golden koi | 181×124 | 724×496 | 133×76 | ~56 px | 2.7 | 20 | Replace |
+| 2 | `striped.png` | Blue and yellow striped fish | 151×112 | 604×448 | 107×68 | ~64 px | 3.3 | 30 | Replace |
+| 3 | `cyan.png` | Small cyan school fish, swims in groups of 8 | 151×112 | 604×448 | 107×68 | ~49 px | 3.4 | 30 | **Needs own art** (currently a recolor) |
+| 4 | `purple.png` | Slender purple fish | 126×77 | 504×308 | 96×47 | ~83 px | 3.0 | 50 | Replace |
+| 5 | `ray.png` | Glowing azure manta ray | 290×227 | 1160×908 | 202×139 | ~93 px | 1.65 | 50 | Replace |
+| 6 | `puffer.png` | Golden pufferfish | 379×330 | 1516×1320 | 237×188 | ~71 px | 2.1 | 30 | Replace |
+| 7 | `octopus.png` | Pink octopus | 365×325 | 1460×1300 | 225×185 | ~91 px | 1.4 | 50 | **Needs proper art** (rough drawing now) |
+| 8 | `pink_round.png` | Round pink fish | 348×277 | 1392×1108 | 228×157 | ~83 px | 1.8 | 50 | **Needs proper art** (rough drawing now) |
+| 9 | `turtle.png` | Jade sea turtle | 327×209 | 1308×836 | 245×127 | ~96 px | 1.05 | 80 | Replace |
+| 10 | `silver.png` | Silver armored shark | 374×200 | 1496×800 | 296×122 | ~135 px | 1.45 | 120 | Replace |
+| 11 | `dark.png` | Dark teal armored shark | 392×218 | 1568×872 | 296×122 | ~140 px | 1.3 | 120 | **Needs own art** (currently a recolor) |
+| 12 | `rose.png` | Rose guardian, a large pink glowing shark (special) | 446×271 | 1784×1084 | 387×188 | ~154 px | 1.35 | 180 | Replace |
+| 13 | `golden.png` | Golden armored shark (special, rarest) | 432×237 | 1728×948 | 471×201 | ~184 px | 1.12 | 250 | Replace |
+| 14 | `mummy.png` | Walking mummy, side view, bandaged with glowing eyes | 320×292 | 1280×1168 | 342×242 | ~142 px | 1.05 | — | **Needs proper walk** |
+| 15 | `cat.png` | Black Egyptian cat with gold collar, four-legged walk | 320×240 | 1280×960 | 231×226 | ~145 px | 1.35 | — | **Needs proper walk** |
+
+**Notes**
+- Specials (12 and 13) get a rotating pink halo from the game, so leave it out of the art.
+- The mummy and cat walk along the temple floor rather than swim. They need a side-view walk cycle with feet that land cleanly.
+- Sheets go in `assets/animations/` and stills in `assets/sprites/`.
+
+## 3. New characters (not in the game yet)
+
+| File name | What it is | Size (px) |
+|---|---|---|
+| `pharaoh_cannon.png` | The green-glowing mummy or pharaoh face that appears at the upper cannon during the "Relic Awakening" scene. Front view, with a green aura. One still plus an optional 16-frame glow loop. | Still 300×300; sheet cells 300×300 |
+| `high_roller_*` | Art for the locked High Roller room if it becomes a real table: a background (same size as the temple) and 2–3 new special fish (sheet rules as above). | See sections 2 and 4 |
+
+## 4. Backgrounds and screens
+
+| File name | Used for | Size (px) | Status |
+|---|---|---|---|
+| `temple.webp` | Main table background, viewed top-down into the temple floor, with Anubis statues by the top cannons and coral and ruins around the edges. Keep the centre open for fish. | 1672×941 (16:9) | Replace |
+| `login-header.jpg` | Banner above the login form, with the logo and characters. A seasonal version is optional. | 1536×490 | **Must replace** (from a screenshot) |
+| `loading-sky.webp` | Loading screen sky (stars, galaxy, sun) | 889×312 or larger, same shape | **Must replace** (from a screenshot) |
+| `loading-world.webp` | Round mini-world that rotates on the loading screen (palace, palms, characters). Transparent around the circle, and it must look right when spun. | 1600×1600, transparent PNG or WebP | **Must replace** (from a screenshot) |
+| `loading-plane.png` | Character flying a small plane, shown bobbing while loading | 219×184 or 2×, transparent | **Must replace** (from a screenshot) |
+| `lobby-door.webp` | Locked High Roller door card in the lobby | 298×442 | Replace |
+| `logo.jpg`, `splash.jpg`, `loading-logo.png` | The Golden Dragon logo | 225×225 now. Please deliver 1024×1024 (PNG, plus one with a transparent background) | Confirm you own it |
+
+## 5. Cannons
+
+| File name | Size (px) | Notes |
+|---|---|---|
+| `cannon.png` | 122×154, transparent | Other players' cannon. Barrel points **up** and the pivot is about 41% from the bottom. |
+| `cannon_blue.png` | 122×154, transparent | Your own cannon, same shape with a blue glow. |
+
+## 6. Audio
+
+| Item | Format | Notes |
+|---|---|---|
+| Background music, 1–3 loops | MP3 or OGG, 2–4 minutes, loops cleanly | Egyptian or underwater feel. The project's suggestion is "Desert City" by Kevin MacLeod (incompetech.com, CC BY 4.0, credit required). Any track you hold rights to works. |
+| Optional sound effects | WAV or MP3, short | Cannon shot, laser, hit, big catch, special entrance, freeze, school arrives. The game makes these sounds itself now, so real recordings are optional. |
+
+## 7. How to send it
+
+Send the files in this chat, or put them in a folder on your Mac and connect it. I'll swap them in, rebuild the offline `play.html`, run all the tests, push to GitHub and Railway, and send screenshots. Exact sizes help, but they aren't required. I can resize anything that has the same shape.
