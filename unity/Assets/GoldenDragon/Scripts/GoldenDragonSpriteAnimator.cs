@@ -7,7 +7,7 @@ namespace GoldenDragon {
     // so spawning many fish does not create new sprites each time.
     [RequireComponent(typeof(SpriteRenderer))]
     public sealed class GoldenDragonSpriteAnimator : MonoBehaviour {
-        public enum Creature { Koi, Striped, Purple, Silver, Golden, Rose, Ray, Turtle, Mummy, Cat, Dark, Puffer, Octopus, PinkRound, Cyan, Serpent, Phoenix, Monk }
+        public enum Creature { Koi, Striped, Purple, Silver, Golden, Rose, Ray, Turtle, Mummy, Cat, Dark, Puffer, Octopus, PinkRound, Cyan, Serpent, Phoenix, Monk, G_Golden, G_Silver, G_Rose, G_Dark, G_Ray, G_Turtle, G_Striped, G_Octopus, G_Koi, G_Purple, G_Cyan }
         public Creature creature = Creature.Koi;
         public float displayWidth = 1f;
         [Range(0, 1)] public float startPhase = 0f;
@@ -51,6 +51,17 @@ namespace GoldenDragon {
                 case Creature.Serpent: baseWidth = 319; cps = 0.85f; break;
                 case Creature.Phoenix: baseWidth = 284; cps = 1.1f; break;
                 case Creature.Monk: baseWidth = 268; cps = 0.9f; break;
+                case Creature.G_Golden: baseWidth = 405; cps = 1.12f; break;
+                case Creature.G_Silver: baseWidth = 297; cps = 1.45f; break;
+                case Creature.G_Rose: baseWidth = 339; cps = 1.35f; break;
+                case Creature.G_Dark: baseWidth = 308; cps = 1.3f; break;
+                case Creature.G_Ray: baseWidth = 205; cps = 1.65f; break;
+                case Creature.G_Turtle: baseWidth = 211; cps = 1.05f; break;
+                case Creature.G_Striped: baseWidth = 141; cps = 3.3f; break;
+                case Creature.G_Octopus: baseWidth = 200; cps = 1.4f; break;
+                case Creature.G_Koi: baseWidth = 124; cps = 2.7f; break;
+                case Creature.G_Purple: baseWidth = 183; cps = 3.0f; break;
+                case Creature.G_Cyan: baseWidth = 108; cps = 3.4f; break;
                 default: baseWidth = 100; cps = 1f; break;
             }
         }

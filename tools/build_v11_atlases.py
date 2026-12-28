@@ -34,6 +34,18 @@ SPEC = {
   'pink_round': (0, 'swim',  0.050,  83, 1.00, 1.80),   # pink fish
   'cat':     (0,   'paddle', 0.030, 150, 1.00, 1.35),   # walker along the bottom
   'monk':    (0,   'sway',   0.030, 147, 1.15, 0.90),   # Lucky monk jackpot target
+  # Glowing top-down creatures, back on the table beside the toon pack (owner, 28 Dec 2026). Neon halo added by tools (g_*.png).
+  'g_golden':  (90,  'sway',   0.030, 184, 1.30, 1.12),   # gold shark with the pink magic ring
+  'g_silver':  (90,  'swim',   0.060, 135, 1.10, 1.45),
+  'g_rose':    (90,  'swim',   0.060, 154, 1.10, 1.35),
+  'g_dark':    (90,  'swim',   0.060, 140, 1.10, 1.30),
+  'g_ray':     (90,  'flap',   0.150,  93, 1.45, 1.65),
+  'g_turtle':  (-45, 'paddle', 0.040,  96, 1.25, 1.05),
+  'g_striped': (0,   'swim',   0.025,  64, 1.10, 3.30),
+  'g_cyan':    (0,   'swim',   0.030,  49, 1.10, 3.40),
+  'g_octopus': (-90, 'pulse',  0.080,  91, 1.25, 1.40),
+  'g_koi':     (-90, 'swim',   0.055,  56, 1.10, 2.70),
+  'g_purple':  (-90, 'swim',   0.055,  83, 1.10, 3.00),
   # Giant crossing targets (owner art, 27 Dec 2026). Display = engine size x 2.45; factor makes them giant.
   'serpent': (0,   'swim',   0.045, 220, 2.10, 0.85),
   'phoenix': (0,   'flap',   0.200, 196, 1.70, 1.10),

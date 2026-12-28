@@ -56,9 +56,22 @@ namespace GoldenDragon {
             new FishType("Nile serpent dragon", "serpent", 90, 50, 500, true, false, true),
             new FishType("Golden phoenix", "phoenix", 80, 40, 400, true, false, true),
             new FishType("Lucky monk", "monk", 60, 30, 300, true, false, false, true),
+            // Glowing top-down creatures, back beside the toon pack (28 Dec 2026).
+            new FishType("Gold ring shark", "g_golden", 75, 18, 250, true),
+            new FishType("Silver glow shark", "g_silver", 55, 10, 120),
+            new FishType("Violet shark", "g_rose", 63, 12, 150),
+            new FishType("Abyss shark", "g_dark", 57, 10, 120),
+            new FishType("Glow ray", "g_ray", 38, 4, 50),
+            new FishType("Glow turtle", "g_turtle", 39, 7, 80),
+            new FishType("Glow angelfish", "g_striped", 26, 3, 30),
+            new FishType("Glow octopus", "g_octopus", 37, 4, 50),
+            new FishType("Ember koi", "g_koi", 23, 2, 20),
+            new FishType("Violet fish", "g_purple", 34, 4, 50),
+            new FishType("Glow school fish", "g_cyan", 20, 3, 30),
         };
         public static readonly int[] Bosses = { };   // owner removed the glowing bosses (cartoon direction)
-        static readonly int[] Regular = { 0, 1, 2, 3, 4, 7, 8, 9, 10, 11 };
+        static readonly int[] Regular = { 0, 1, 2, 3, 4, 7, 8, 9, 10, 11, 17, 18, 19, 20, 21, 22, 23, 24, 25 };
+        public static readonly int[] Specials = { 5, 6, 16 };
         public static readonly int[] BonusMults = { 2, 3, 4, 5 };
         public static readonly int[] TreasureMults = { 3, 4, 5, 6, 8 };
         public static readonly int[] GiantMults = { 5, 6, 8, 10 };
@@ -129,7 +142,7 @@ namespace GoldenDragon {
             int id = ++schoolSerial; float phase = random() * 6.28f;
             int[,] offsets = { { 0, 0 }, { -35, -25 }, { -35, 25 }, { -70, -46 }, { -70, 0 }, { -70, 46 }, { -105, -22 }, { -105, 22 } };
             for (int i = 0; i < offsets.GetLength(0); i++) {
-                var f = Spawn(12, dir == 1 ? -30 : W + 30);
+                var f = Spawn(id % 2 == 1 ? 12 : 26, dir == 1 ? -30 : W + 30);
                 f.X += offsets[i, 0] * dir; f.Y = y + offsets[i, 1]; f.Dir = dir; f.Speed = speed; f.Phase = phase;
                 f.School = id; f.SchoolBaseY = y + offsets[i, 1]; f.SchoolPhase = phase;
             }
@@ -173,7 +186,7 @@ namespace GoldenDragon {
                 FishList.Remove(f);
                 int pts = f.Special ? (f.Pot > 0 ? f.Pot : f.Type.Points) : f.Type.Points, mult = 1;
                 string feature = null;
-                if (f.Type.Name == "Golden shark") { mult = BonusMults[Math.Min(BonusMults.Length - 1, (int)Math.Floor(random() * BonusMults.Length))]; feature = "bonus"; }
+                if (f.Type.Name == "Golden shark" || f.Type.Name == "Gold ring shark") { mult = BonusMults[Math.Min(BonusMults.Length - 1, (int)Math.Floor(random() * BonusMults.Length))]; feature = "bonus"; }
                 else if (f.Type.Name == "Red guardian") { mult = TreasureMults[Math.Min(TreasureMults.Length - 1, (int)Math.Floor(random() * TreasureMults.Length))]; feature = "treasure"; }
                 else if (f.Type.Monk) { mult = MonkMults[Math.Min(MonkMults.Length - 1, (int)Math.Floor(random() * MonkMults.Length))]; feature = "monk"; }
                 else if (f.Type.Giant) { mult = GiantMults[Math.Min(GiantMults.Length - 1, (int)Math.Floor(random() * GiantMults.Length))]; feature = "giant"; }
@@ -223,7 +236,7 @@ namespace GoldenDragon {
         public void Step(float dt) {
             dt = Math.Max(0, Math.Min(dt, .05f));
             Time += dt;
-            if (Time >= specialAt) { Spawn(random() < .5f ? 5 : 6); specialAt = Time + 12; Emit("entrance"); }
+            if (Time >= specialAt) { Spawn(Specials[Math.Min(Specials.Length - 1, (int)Math.Floor(random() * Specials.Length))]); specialAt = Time + 12; Emit("entrance"); }
             if (Time >= giantAt) { Spawn(Giants[giantSerial++ % Giants.Length]); giantAt = Time + 40; Emit("entrance", -1, true); }
             if (Time >= monkAt) { Spawn(Monk); monkAt = Time + 45; Emit("entrance", -1, true); }
             if (Bosses.Length > 0 && Time >= bossAt) { Spawn(Bosses[Math.Min(Bosses.Length - 1, (int)Math.Floor(random() * Bosses.Length))]); bossAt = Time + 24; Emit("entrance", -1, true); }

@@ -196,5 +196,126 @@
     "cyclesPerSecond": 0.9,
     "baseWidth": 268,
     "kind": "swim"
+  },
+  "g_golden": {
+    "file": "g_golden.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 632,
+    "height": 452,
+    "cyclesPerSecond": 1.12,
+    "baseWidth": 405,
+    "kind": "swim"
+  },
+  "g_silver": {
+    "file": "g_silver.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 354,
+    "height": 228,
+    "cyclesPerSecond": 1.45,
+    "baseWidth": 297,
+    "kind": "swim"
+  },
+  "g_rose": {
+    "file": "g_rose.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 404,
+    "height": 284,
+    "cyclesPerSecond": 1.35,
+    "baseWidth": 339,
+    "kind": "swim"
+  },
+  "g_dark": {
+    "file": "g_dark.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 368,
+    "height": 250,
+    "cyclesPerSecond": 1.3,
+    "baseWidth": 308,
+    "kind": "swim"
+  },
+  "g_ray": {
+    "file": "g_ray.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 322,
+    "height": 346,
+    "cyclesPerSecond": 1.65,
+    "baseWidth": 205,
+    "kind": "swim"
+  },
+  "g_turtle": {
+    "file": "g_turtle.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 316,
+    "height": 308,
+    "cyclesPerSecond": 1.05,
+    "baseWidth": 211,
+    "kind": "swim"
+  },
+  "g_striped": {
+    "file": "g_striped.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 168,
+    "height": 212,
+    "cyclesPerSecond": 3.3,
+    "baseWidth": 141,
+    "kind": "swim"
+  },
+  "g_cyan": {
+    "file": "g_cyan.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 130,
+    "height": 84,
+    "cyclesPerSecond": 3.4,
+    "baseWidth": 108,
+    "kind": "swim"
+  },
+  "g_octopus": {
+    "file": "g_octopus.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 300,
+    "height": 302,
+    "cyclesPerSecond": 1.4,
+    "baseWidth": 200,
+    "kind": "swim"
+  },
+  "g_koi": {
+    "file": "g_koi.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 146,
+    "height": 96,
+    "cyclesPerSecond": 2.7,
+    "baseWidth": 124,
+    "kind": "swim"
+  },
+  "g_purple": {
+    "file": "g_purple.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 218,
+    "height": 118,
+    "cyclesPerSecond": 3.0,
+    "baseWidth": 183,
+    "kind": "swim"
   }
 }
