@@ -54,7 +54,7 @@ namespace GoldenDragon.EditorTools {
         }
 
         [MenuItem("Golden Dragon/Set Up Everything")]
-        public static void SetUpEverything() { ApplyTextureSettings(); AllowDevelopmentHttp(); BuildScene(); }
+        public static void SetUpEverything() { ApplyTextureSettings(); AllowDevelopmentHttp(); BuildScene(); GDSlotsSetup.BuildScene(); EditorSceneManager.OpenScene(ScenePath); }
     }
 }
 #endif

@@ -381,7 +381,7 @@ namespace GoldenDragon {
         }
 
         void MenuGUI() {
-            float w = 420, h = 430, x = (Screen.width - w) / 2, y = (Screen.height - h) / 2;
+            float w = 420, h = 470, x = (Screen.width - w) / 2, y = (Screen.height - h) / 2;
             GUI.Box(new Rect(x - 10, y - 10, w + 20, h + 20), "");
             var title = new GUIStyle(GUI.skin.label) { fontSize = 26, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             title.normal.textColor = new Color(1f, .85f, .4f);
@@ -390,6 +390,7 @@ namespace GoldenDragon {
             GUILayout.Label("Free play · points have no cash value");
             GUILayout.Space(8);
             if (GUILayout.Button("Local practice (offline, simulated opponents)", GUILayout.Height(34))) StartLocal();
+            if (UnityEngine.Application.CanStreamedLevelBeLoaded(GDSlots.SceneName) && GUILayout.Button("Golden Dragon Slots (free play)", GUILayout.Height(34))) { UnityEngine.SceneManagement.SceneManager.LoadScene(GDSlots.SceneName); GUILayout.EndArea(); return; }
             GUILayout.Space(14);
             GUILayout.Label("Online shared table (up to 4 players)");
             GUILayout.Label("Game server"); serverUrl = GUILayout.TextField(serverUrl);
