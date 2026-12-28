@@ -1,6 +1,6 @@
 # Golden Dragon: art and audio brief
 
-> **Update (V11, 27 Dec 2026):** the owner's top-down reference art now replaces 11 fish: golden, silver, rose (purple shark), dark, ray, turtle, striped, cyan, octopus, koi and purple. The cut-outs are in `assets/source/v11/`, and `tools/build_v11_atlases.py` rebuilds the sheets. Still on the old art: puffer, pink round fish, mummy walk and cat walk. The owner's character sheet (mummy, golden mummy, pharaoh, Anubis, cat goddess, falcon) is saved in `assets/source/v11/` and is not in the game yet.
+> **Update (V11, 27 Dec 2026):** the owner's top-down reference art now replaces 11 fish: golden, silver, rose (purple shark), dark, ray, turtle, striped, cyan, octopus, koi and purple. The cut-outs are in `assets/source/v11/`, and `tools/build_v11_atlases.py` rebuilds the sheets. Still on the old art: puffer, pink round fish, mummy walk and cat walk. The owner's character sheet is in the game: five bosses (Silver mummy 300, Anubis guardian 400, Cat goddess 400, Golden falcon 500, Mummy king 800; the first arrives at 20 s, then one every 24 s), and the pharaoh appears above the relic cannon. The golden shark is drawn 30% larger than in V10, as the owner asked.
 
 This brief lists every image and sound needed to replace Golden Dragon's provisional art and fill its gaps. You can give it to an artist or use it with an image generator. The art needs to be original or properly licensed, because some current art was made from screenshots and cannot be used for a public launch.
 

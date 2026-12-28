@@ -18,7 +18,7 @@ SRC, ANIM, SPR = ROOT/'assets/source/v11', ROOT/'assets/animations', ROOT/'asset
 # name: (degrees to turn counter-clockwise so the head points right, motion, amplitude,
 #        display width on the table (engine size x 2.45), on-table length factor, cycles per second)
 SPEC = {
-  'golden':  (90,  'sway',   0.030, 184, 1.00, 1.12),
+  'golden':  (90,  'sway',   0.030, 184, 1.30, 1.12),   # owner: make the golden shark larger
   'silver':  (90,  'swim',   0.060, 135, 1.00, 1.45),
   'rose':    (90,  'swim',   0.060, 154, 1.00, 1.35),
   'dark':    (90,  'swim',   0.060, 140, 1.00, 1.30),
@@ -29,7 +29,15 @@ SPEC = {
   'octopus': (-90, 'pulse',  0.080,  91, 1.15, 1.40),
   'koi':     (-90, 'swim',   0.055,  56, 1.00, 2.70),
   'purple':  (-90, 'swim',   0.055,  83, 1.00, 3.00),
+  # Bosses: upright, facing the player, gently swaying. Display = engine size x 2.45.
+  'silvermummy': (0, 'sway', 0.030, 122, 1.00, 0.9),
+  'anubis':      (0, 'sway', 0.030, 132, 1.00, 0.9),
+  'bastet':      (0, 'sway', 0.030, 132, 1.00, 0.9),
+  'falcon':      (0, 'sway', 0.030, 147, 1.00, 0.8),
+  'mummyking':   (0, 'sway', 0.030, 162, 1.00, 0.7),
 }
+# Stills only (no animation sheet): the pharaoh appears above the relic cannon.
+STILLS = {'pharaoh': 128}
 FRAMES = 16
 SHARP = 2.2   # source pixels per on-table pixel (keeps art crisp on high-DPI screens)
 
@@ -100,6 +108,11 @@ def build():
         manifest[name] = {'file': f'{name}.png', 'columns': 4, 'rows': 4, 'frames': FRAMES,
                           'width': cw, 'height': ch, 'cyclesPerSecond': cps, 'baseWidth': base, 'kind': kind}
         print(f'{name:8s} cell {cw}x{ch}  sheet {cw*4}x{ch*4}  base {base}  ({motion})')
+    for name, width in STILLS.items():
+        body = trim(np.array(Image.open(SRC/f'{name}.png').convert('RGBA')))
+        target = min(body.shape[1], round(width * SHARP)); sc = target / body.shape[1]
+        Image.fromarray(body).resize((round(body.shape[1]*sc), round(body.shape[0]*sc)), Image.LANCZOS).save(SPR/f'{name}.png')
+        print(f'{name:8s} still {target}px wide')
     (ANIM/'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     # Keep animation.js in step with the manifest (it carries an inline copy of the profiles).
     js = (ROOT/'animation.js').read_text()

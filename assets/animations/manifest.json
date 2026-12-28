@@ -48,8 +48,8 @@
     "columns": 4,
     "rows": 4,
     "frames": 16,
-    "width": 486,
-    "height": 322,
+    "width": 632,
+    "height": 418,
     "cyclesPerSecond": 1.12,
     "baseWidth": 405,
     "kind": "swim"
@@ -162,6 +162,61 @@
     "height": 68,
     "cyclesPerSecond": 3.4,
     "baseWidth": 108,
+    "kind": "swim"
+  },
+  "silvermummy": {
+    "file": "silvermummy.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 322,
+    "height": 314,
+    "cyclesPerSecond": 0.9,
+    "baseWidth": 268,
+    "kind": "swim"
+  },
+  "anubis": {
+    "file": "anubis.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 348,
+    "height": 380,
+    "cyclesPerSecond": 0.9,
+    "baseWidth": 290,
+    "kind": "swim"
+  },
+  "bastet": {
+    "file": "bastet.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 348,
+    "height": 372,
+    "cyclesPerSecond": 0.9,
+    "baseWidth": 290,
+    "kind": "swim"
+  },
+  "falcon": {
+    "file": "falcon.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 388,
+    "height": 310,
+    "cyclesPerSecond": 0.8,
+    "baseWidth": 323,
+    "kind": "swim"
+  },
+  "mummyking": {
+    "file": "mummyking.png",
+    "columns": 4,
+    "rows": 4,
+    "frames": 16,
+    "width": 428,
+    "height": 342,
+    "cyclesPerSecond": 0.7,
+    "baseWidth": 356,
     "kind": "swim"
   }
 }

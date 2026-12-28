@@ -8,9 +8,9 @@ namespace GoldenDragon {
         public readonly string Name, Key;
         public readonly float Size;
         public readonly int Hp, Points;
-        public readonly bool Special;
-        public FishType(string name, string key, float size, int hp, int points, bool special = false) {
-            Name = name; Key = key; Size = size; Hp = hp; Points = points; Special = special;
+        public readonly bool Special, Boss;
+        public FishType(string name, string key, float size, int hp, int points, bool special = false, bool boss = false) {
+            Name = name; Key = key; Size = size; Hp = hp; Points = points; Special = special || boss; Boss = boss;
         }
     }
 
@@ -50,7 +50,14 @@ namespace GoldenDragon {
             new FishType("Pink octopus", "octopus", 37, 4, 50),
             new FishType("Pink round fish", "pink_round", 34, 4, 50),
             new FishType("Cyan school fish", "cyan", 20, 3, 30),
+            // V11 bosses (same as engine.js): upright characters, slow, many hits, big points.
+            new FishType("Silver mummy", "silvermummy", 50, 20, 300, true, true),
+            new FishType("Anubis guardian", "anubis", 54, 26, 400, true, true),
+            new FishType("Cat goddess", "bastet", 54, 26, 400, true, true),
+            new FishType("Golden falcon", "falcon", 60, 32, 500, true, true),
+            new FishType("Mummy king", "mummyking", 66, 45, 800, true, true),
         };
+        public static readonly int[] Bosses = { 13, 14, 15, 16, 17 };
         static readonly int[] Regular = { 0, 1, 2, 3, 4, 7, 8, 9, 10, 11 };
 
         /// Finds a fish type by its display name (the server sends names in snapshots).
@@ -63,7 +70,7 @@ namespace GoldenDragon {
         public int Room;
         public float Time, FreezeUntil;
         int next, schoolSerial;
-        float specialAt, schoolAt;
+        float specialAt, schoolAt, bossAt;
         public readonly List<Fish> FishList = new List<Fish>();
         public readonly List<Shot> Shots = new List<Shot>();
         public readonly List<Effect> Effects = new List<Effect>();
@@ -80,7 +87,7 @@ namespace GoldenDragon {
         }
 
         public void Reset(int room = 0) {
-            Room = room; Time = 0; next = 0; specialAt = 9; schoolAt = 4; schoolSerial = 0;
+            Room = room; Time = 0; next = 0; specialAt = 9; bossAt = 20; schoolAt = 4; schoolSerial = 0;
             FishList.Clear(); Shots.Clear(); Effects.Clear(); FreezeUntil = 0; Score = new int[4];
             const float down = (float)(Math.PI / 2), up = -(float)(Math.PI / 2);
             Cannons = new[] {
@@ -99,7 +106,7 @@ namespace GoldenDragon {
                 Id = ++next, TypeIndex = type, Type = t, Dir = dir,
                 X = x ?? (dir == 1 ? -t.Size * 2 : W + t.Size * 2),
                 Y = 145 + random() * 420,
-                Speed = (36 + random() * 55) * (t.Special ? .65f : 1f),
+                Speed = (36 + random() * 55) * (t.Special ? .65f : 1f) * (t.Boss ? .8f : 1f),
                 Phase = random() * 6.28f, Health = t.Hp, Age = 0,
             };
             FishList.Add(f);
@@ -165,6 +172,7 @@ namespace GoldenDragon {
             dt = Math.Max(0, Math.Min(dt, .05f));
             Time += dt;
             if (Time >= specialAt) { Spawn(random() < .5f ? 5 : 6); specialAt = Time + 12; Emit("entrance"); }
+            if (Time >= bossAt) { Spawn(Bosses[Math.Min(Bosses.Length - 1, (int)Math.Floor(random() * Bosses.Length))]); bossAt = Time + 24; Emit("entrance", -1, true); }
             if (Time >= schoolAt && Time >= FreezeUntil) { SpawnSchool(); schoolAt = Time + 13; }
             while (FishList.Count < 18) Spawn(Regular[Math.Min(Regular.Length - 1, (int)Math.Floor(random() * Regular.Length))]);
             foreach (var f in FishList) {
