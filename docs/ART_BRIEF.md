@@ -1,5 +1,7 @@
 # Golden Dragon: art and audio brief
 
+> **Update (V11, 27 Dec 2026):** the owner's top-down reference art now replaces 11 fish: golden, silver, rose (purple shark), dark, ray, turtle, striped, cyan, octopus, koi and purple. The cut-outs are in `assets/source/v11/`, and `tools/build_v11_atlases.py` rebuilds the sheets. Still on the old art: puffer, pink round fish, mummy walk and cat walk. The owner's character sheet (mummy, golden mummy, pharaoh, Anubis, cat goddess, falcon) is saved in `assets/source/v11/` and is not in the game yet.
+
 This brief lists every image and sound needed to replace Golden Dragon's provisional art and fill its gaps. You can give it to an artist or use it with an image generator. The art needs to be original or properly licensed, because some current art was made from screenshots and cannot be used for a public launch.
 
 **Theme:** a sunken Egyptian temple underwater. It uses deep purple and teal water, gold and lapis trim, glowing hieroglyphs, and soft caustic light. The style is a bright, polished casino arcade look, close to the current table art.

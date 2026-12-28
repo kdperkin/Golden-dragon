@@ -33,21 +33,21 @@ namespace GoldenDragon {
 
         static void Profile(Creature c, out int baseWidth, out float cps) {
             switch (c) {
-                case Creature.Koi: baseWidth = 133; cps = 2.7f; break;
-                case Creature.Striped: baseWidth = 107; cps = 3.3f; break;
-                case Creature.Purple: baseWidth = 96; cps = 3.0f; break;
-                case Creature.Silver: baseWidth = 296; cps = 1.45f; break;
-                case Creature.Golden: baseWidth = 340; cps = 1.12f; break;
-                case Creature.Rose: baseWidth = 340; cps = 1.35f; break;
-                case Creature.Ray: baseWidth = 202; cps = 1.65f; break;
-                case Creature.Turtle: baseWidth = 245; cps = 1.05f; break;
+                case Creature.Koi: baseWidth = 123; cps = 2.7f; break;
+                case Creature.Striped: baseWidth = 141; cps = 3.3f; break;
+                case Creature.Purple: baseWidth = 183; cps = 3.0f; break;
+                case Creature.Silver: baseWidth = 297; cps = 1.45f; break;
+                case Creature.Golden: baseWidth = 405; cps = 1.12f; break;
+                case Creature.Rose: baseWidth = 339; cps = 1.35f; break;
+                case Creature.Ray: baseWidth = 204; cps = 1.65f; break;
+                case Creature.Turtle: baseWidth = 211; cps = 1.05f; break;
                 case Creature.Mummy: baseWidth = 274; cps = 1.05f; break;
                 case Creature.Cat: baseWidth = 300; cps = 1.35f; break;
-                case Creature.Dark: baseWidth = 296; cps = 1.3f; break;
+                case Creature.Dark: baseWidth = 308; cps = 1.3f; break;
                 case Creature.Puffer: baseWidth = 237; cps = 2.1f; break;
-                case Creature.Octopus: baseWidth = 225; cps = 1.4f; break;
+                case Creature.Octopus: baseWidth = 200; cps = 1.4f; break;
                 case Creature.PinkRound: baseWidth = 228; cps = 1.8f; break;
-                case Creature.Cyan: baseWidth = 107; cps = 3.4f; break;
+                case Creature.Cyan: baseWidth = 108; cps = 3.4f; break;
                 default: baseWidth = 100; cps = 1f; break;
             }
         }
