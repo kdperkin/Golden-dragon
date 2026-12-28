@@ -164,17 +164,6 @@
     "baseWidth": 108,
     "kind": "swim"
   },
-  "silvermummy": {
-    "file": "silvermummy.png",
-    "columns": 4,
-    "rows": 4,
-    "frames": 16,
-    "width": 322,
-    "height": 314,
-    "cyclesPerSecond": 0.9,
-    "baseWidth": 268,
-    "kind": "swim"
-  },
   "anubis": {
     "file": "anubis.png",
     "columns": 4,
@@ -206,17 +195,6 @@
     "height": 310,
     "cyclesPerSecond": 0.8,
     "baseWidth": 323,
-    "kind": "swim"
-  },
-  "mummyking": {
-    "file": "mummyking.png",
-    "columns": 4,
-    "rows": 4,
-    "frames": 16,
-    "width": 428,
-    "height": 342,
-    "cyclesPerSecond": 0.7,
-    "baseWidth": 356,
     "kind": "swim"
   }
 }

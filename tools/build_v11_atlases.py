@@ -30,11 +30,9 @@ SPEC = {
   'koi':     (-90, 'swim',   0.055,  56, 1.00, 2.70),
   'purple':  (-90, 'swim',   0.055,  83, 1.00, 3.00),
   # Bosses: upright, facing the player, gently swaying. Display = engine size x 2.45.
-  'silvermummy': (0, 'sway', 0.030, 122, 1.00, 0.9),
   'anubis':      (0, 'sway', 0.030, 132, 1.00, 0.9),
   'bastet':      (0, 'sway', 0.030, 132, 1.00, 0.9),
   'falcon':      (0, 'sway', 0.030, 147, 1.00, 0.8),
-  'mummyking':   (0, 'sway', 0.030, 162, 1.00, 0.7),
 }
 # Stills only (no animation sheet): the pharaoh appears above the relic cannon.
 STILLS = {'pharaoh': 128}

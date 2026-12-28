@@ -51,13 +51,11 @@ namespace GoldenDragon {
             new FishType("Pink round fish", "pink_round", 34, 4, 50),
             new FishType("Cyan school fish", "cyan", 20, 3, 30),
             // V11 bosses (same as engine.js): upright characters, slow, many hits, big points.
-            new FishType("Silver mummy", "silvermummy", 50, 20, 300, true, true),
             new FishType("Anubis guardian", "anubis", 54, 26, 400, true, true),
             new FishType("Cat goddess", "bastet", 54, 26, 400, true, true),
             new FishType("Golden falcon", "falcon", 60, 32, 500, true, true),
-            new FishType("Mummy king", "mummyking", 66, 45, 800, true, true),
         };
-        public static readonly int[] Bosses = { 13, 14, 15, 16, 17 };
+        public static readonly int[] Bosses = { 13, 14, 15 };
         static readonly int[] Regular = { 0, 1, 2, 3, 4, 7, 8, 9, 10, 11 };
 
         /// Finds a fish type by its display name (the server sends names in snapshots).
