@@ -1,0 +1,159 @@
+// Golden Dragon — PixiJS / WebGL layered renderer (28 Dec 2026).
+// Draws the table in the owner's six-layer plan. Gameplay, multiplayer and the HTML HUD are unchanged:
+//   Layer 1  Ocean background      temple art, room tint, slow breathing
+//   Layer 2  Coral & scenery       swaying edge coral (its own water warp) + rising bubbles
+//   Layer 3  Water & lighting      moving water warp, two scrolling caustic sheets, god rays, light motes, vignette
+//   Layer 4  Animated fish/bosses  16-frame atlases, soft depth shadow, colour glow, rotating magic ring on specials
+//   Layer 5  Cannons & explosions  catch sparks, shockwaves and flashes here; cannons, shots, laser, banners stay on
+//                                  the 2D canvas (#field) that sits directly above this one
+//   Layer 6  Player interface      the existing HTML HUD on top of everything
+// If PixiJS or WebGL is missing, or the URL has ?classic, the game keeps its original 2D renderer.
+(function(root){
+'use strict';
+const GDPixi={active:false,layers:null};
+let app,P,W,H,opt,L,waterFilter,edgeFilter,world,edgeSprite,bgSprite,tint,waterDisp,edgeDisp,caus1,caus2,rays=[],motes=[],bubbles=[],vignette;
+let quality='high',frameTimes=[],qualityLocked=false;
+let tex={},atlasCache={},fishViews=new Map(),fxSeen=new Map(),sparks=[],rings=[];
+const SPARK_MAX=420;
+
+function canvasTex(w,h,paint){const cv=document.createElement('canvas');cv.width=w;cv.height=h;paint(cv.getContext('2d'),w,h);return P.Texture.from(cv);}
+function radial(size,stops){return canvasTex(size,size,(g,w)=>{const r=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);for(const [o,c] of stops)r.addColorStop(o,c);g.fillStyle=r;g.fillRect(0,0,w,w);});}
+function smoothNoise(size,seed){// tileable value noise, used to warp the water
+ return canvasTex(size,size,(g,w,h)=>{const img=g.createImageData(w,h),grid=8,v=[];let s=seed;const rnd=()=>((s=(s*16807)%2147483647)/2147483647);
+  for(let i=0;i<grid*grid;i++)v.push(rnd());const at=(x,y)=>v[((y%grid+grid)%grid)*grid+((x%grid+grid)%grid)];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const fx=x/w*grid,fy=y/h*grid,ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);
+   const a=at(ix,iy)+(at(ix+1,iy)-at(ix,iy))*sx,b=at(ix,iy+1)+(at(ix+1,iy+1)-at(ix,iy+1))*sx,n=a+(b-a)*sy,
+         a2=at(ix+3,iy+5)+(at(ix+4,iy+5)-at(ix+3,iy+5))*sy,b2=at(ix+3,iy+6)+(at(ix+4,iy+6)-at(ix+3,iy+6))*sy,n2=a2+(b2-a2)*sx,o=(y*w+x)*4;
+   img.data[o]=n*255;img.data[o+1]=n2*255;img.data[o+2]=128;img.data[o+3]=255;}
+  g.putImageData(img,0,0);});}
+function causticTex(size){// bright web of light, tileable
+ return canvasTex(size,size,(g,w,h)=>{const img=g.createImageData(w,h),T=Math.PI*2;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=x/w*T,v=y/h*T;let c=0;
+   c+=Math.sin(u*3+Math.sin(v*2)*1.6)+Math.sin(v*3+Math.sin(u*2)*1.6)+Math.sin((u+v)*2+Math.sin(u*4-v)*.9)+Math.sin((u-v)*3+Math.cos(v*2+u)*1.1);
+   let k=1-Math.min(1,Math.abs(c)/1.25);k=Math.pow(k,5);const o=(y*w+x)*4;img.data[o]=255;img.data[o+1]=250;img.data[o+2]=220;img.data[o+3]=k*255;}
+  g.putImageData(img,0,0);});}
+function rayTex(){return canvasTex(128,512,(g,w,h)=>{const lg=g.createLinearGradient(0,0,0,h);lg.addColorStop(0,'rgba(255,240,200,.9)');lg.addColorStop(1,'rgba(255,240,200,0)');g.fillStyle=lg;g.beginPath();g.moveTo(w*.38,0);g.lineTo(w*.62,0);g.lineTo(w,h);g.lineTo(0,h);g.fill();});}
+function edgeMaskTex(){// coral band: bottom and lower corners of the background
+ return canvasTex(W/4,H/4,(g,w,h)=>{const lg=g.createLinearGradient(0,h*.58,0,h);lg.addColorStop(0,'rgba(255,255,255,0)');lg.addColorStop(1,'rgba(255,255,255,1)');g.fillStyle=lg;g.fillRect(0,0,w,h);
+  for(const x of [0,w]){const r=g.createRadialGradient(x,h,0,x,h,w*.32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,h);}});}
+function ready(img){return img&&img.complete&&img.naturalWidth>0}
+function texOf(img){if(!ready(img))return null;if(!img.__pixiTex)img.__pixiTex=P.Texture.from(img);return img.__pixiTex}
+function frames(key){if(atlasCache[key])return atlasCache[key];const img=opt.animArt[key],p=opt.profiles[key],base=texOf(img);if(!base||!p)return null;const out=[];
+ for(let i=0;i<p.frames;i++)out.push(new P.Texture({source:base.source,frame:new P.Rectangle((i%p.columns)*p.width,Math.floor(i/p.columns)*p.height,p.width,p.height)}));return atlasCache[key]=out;}
+function hexColor(s){return parseInt(String(s||'#ffffff').replace('#',''),16)}
+
+async function init(o){
+ opt=o;P=root.PIXI;W=o.W;H=o.H;
+ if(!P||/[?&]classic\b/.test(location.search))return false;
+ const cv=document.createElement('canvas');cv.id='pixiField';cv.setAttribute('aria-hidden','true');
+ cv.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0';
+ o.field.style.position='relative';o.field.parentNode.insertBefore(cv,o.field);
+ try{app=new P.Application();await app.init({canvas:cv,width:W,height:H,background:'#140726',antialias:true,resolution:Math.min(2,root.devicePixelRatio||1),autoDensity:false,preference:'webgl',autoStart:false,sharedTicker:false});}
+ catch(e){cv.remove();app=null;return false}
+ build();GDPixi.active=true;return true;
+}
+
+function build(){
+ const stage=app.stage;L={};
+ for(const n of ['ocean','scenery','water','fish','fx'])L[n]=new P.Container({label:'layer-'+n});
+ world=new P.Container({label:'world'});world.addChild(L.ocean,L.scenery);stage.addChild(world,L.water,L.fish,L.fx);
+ // Layer 1 — ocean background
+ bgSprite=new P.Sprite();bgSprite.anchor.set(.5);bgSprite.position.set(W/2,H/2);L.ocean.addChild(bgSprite);
+ tint=new P.Graphics();L.ocean.addChild(tint);
+ // Layer 2 — coral & scenery: the background's coral edges on their own layer, swaying, plus bubbles
+ edgeSprite=new P.Sprite();edgeSprite.anchor.set(.5);edgeSprite.position.set(W/2,H/2);
+ const edgeMask=new P.Sprite(edgeMaskTex());edgeMask.width=W;edgeMask.height=H;edgeSprite.mask=edgeMask;L.scenery.addChild(edgeMask,edgeSprite);
+ const n2=smoothNoise(256,77);n2.source.addressMode='repeat';edgeDisp=new P.Sprite(n2);edgeDisp.renderable=false;edgeDisp.scale.set(2.2);L.scenery.addChild(edgeDisp);
+ edgeFilter=new P.DisplacementFilter({sprite:edgeDisp,scale:{x:14,y:6}});edgeSprite.filters=[edgeFilter];
+ const bubble=radial(32,[[0,'rgba(255,255,255,.0)'],[.55,'rgba(210,240,255,.15)'],[.8,'rgba(230,250,255,.85)'],[1,'rgba(255,255,255,0)']]);
+ for(let i=0;i<46;i++){const b=new P.Sprite(bubble);b.anchor.set(.5);b.blendMode='add';resetBubble(b,true);bubbles.push(b);L.scenery.addChild(b);}
+ // Layer 3 — water & lighting
+ const n1=smoothNoise(256,19);n1.source.addressMode='repeat';waterDisp=new P.Sprite(n1);waterDisp.renderable=false;waterDisp.scale.set(3);stage.addChild(waterDisp);
+ waterFilter=new P.DisplacementFilter({sprite:waterDisp,scale:{x:9,y:7}});world.filters=[waterFilter];
+ const ct=causticTex(256);ct.source.addressMode='repeat';
+ caus1=new P.TilingSprite({texture:ct,width:W,height:H});caus1.tileScale.set(1.6);caus1.alpha=.16;caus1.blendMode='add';
+ caus2=new P.TilingSprite({texture:ct,width:W,height:H});caus2.tileScale.set(2.3);caus2.alpha=.11;caus2.blendMode='add';caus2.tint=0xbfe8ff;
+ L.water.addChild(caus1,caus2);
+ const rt=rayTex();for(let i=0;i<6;i++){const r=new P.Sprite(rt);r.anchor.set(.5,0);r.blendMode='add';r.alpha=.09;r.x=140+i*205;r.y=-30;r.width=170+(i%3)*60;r.height=H*1.05;r.rotation=-.18+i*.03;rays.push(r);L.water.addChild(r);}
+ const mote=radial(32,[[0,'rgba(255,245,210,1)'],[.4,'rgba(255,235,170,.35)'],[1,'rgba(255,235,170,0)']]);
+ for(let i=0;i<60;i++){const m=new P.Sprite(mote);m.anchor.set(.5);m.blendMode='add';m.x=Math.random()*W;m.y=Math.random()*H;m.scale.set(.15+Math.random()*.35);m.alpha=.25+Math.random()*.4;m.vx=(Math.random()-.5)*8;m.vy=-4-Math.random()*10;m.ph=Math.random()*7;motes.push(m);L.water.addChild(m);}
+ vignette=new P.Sprite(canvasTex(512,288,(g,w,h)=>{const r=g.createRadialGradient(w/2,h/2,h*.35,w/2,h/2,w*.62);r.addColorStop(0,'rgba(10,0,25,0)');r.addColorStop(1,'rgba(10,0,25,.62)');g.fillStyle=r;g.fillRect(0,0,w,h);}));
+ vignette.width=W;vignette.height=H;L.water.addChild(vignette);
+ // shared textures for layers 4 and 5
+ tex.glow=radial(128,[[0,'rgba(255,255,255,.95)'],[.35,'rgba(255,255,255,.45)'],[1,'rgba(255,255,255,0)']]);
+ tex.shadow=radial(128,[[0,'rgba(0,0,12,.85)'],[.6,'rgba(0,0,12,.35)'],[1,'rgba(0,0,12,0)']]);
+ tex.spark=radial(32,[[0,'rgba(255,255,255,1)'],[.35,'rgba(255,230,150,.8)'],[1,'rgba(255,200,80,0)']]);
+ tex.ring=canvasTex(256,256,(g,w)=>{g.strokeStyle='rgba(255,255,255,1)';g.lineWidth=10;g.shadowColor='#fff';g.shadowBlur=18;g.beginPath();g.arc(w/2,w/2,w/2-20,0,Math.PI*2);g.stroke();});
+ GDPixi.layers=L;
+ const q=(location.search.match(/[?&]quality=(high|low)/)||[])[1];if(q){qualityLocked=true;setQuality(q)}else setQuality('high');
+}
+
+// Quality: 'high' = full water warp + swaying coral layer; 'low' = same layers without the two full-screen warp passes.
+// The renderer measures itself for the first few seconds and steps down on slow devices (?quality=high|low forces it).
+function setQuality(q){quality=q==='low'?'low':'high';const hi=quality==='high';world.filters=hi?[waterFilter]:null;edgeSprite.filters=hi?[edgeFilter]:null;edgeSprite.visible=hi;
+ bubbles.forEach((b,i)=>b.visible=hi||i%2===0);motes.forEach((m,i)=>m.visible=hi||i%2===0);GDPixi.quality=quality;}
+let lowChecks=0;
+function trackQuality(ms){if(qualityLocked)return;frameTimes.push(ms);if(frameTimes.length<90)return;const sorted=frameTimes.slice().sort((a,b)=>a-b),med=sorted[sorted.length>>1];frameTimes=[];
+ if(quality==='high'){if(med>26)setQuality('low');else if(++lowChecks>=3)qualityLocked=true;return}
+ // still too slow on the lighter setting: hand the table back to the classic 2D renderer
+ if(med>40){GDPixi.active=false;app.canvas.style.display='none';GDPixi.fellBack=true;qualityLocked=true;}else qualityLocked=true;}
+function resetBubble(b,anywhere){b.x=Math.random()*W;b.y=anywhere?Math.random()*H:H+20+Math.random()*80;const s=.18+Math.random()*.5;b.scale.set(s);b.vy=-(18+Math.random()*40);b.ph=Math.random()*7;b.alpha=.35+Math.random()*.45;}
+
+function fishView(f){let v=fishViews.get(f.id);if(v)return v;
+ const t=v={id:f.id,root:new P.Container(),shadow:new P.Sprite(tex.shadow),glow:new P.Sprite(tex.glow),body:new P.Sprite(),ring:null,ring2:null};
+ for(const s of [t.shadow,t.glow,t.body])s.anchor.set(.5);
+ t.glow.blendMode='add';t.glow.tint=hexColor(f.color);
+ if(f.special&&!f.giant){t.ring=new P.Graphics();const s=f.size;t.ring.circle(0,0,s*1.02).stroke({width:3,color:0xff7be7,alpha:.75}).circle(0,0,s*1.18).stroke({width:3,color:0xff7be7,alpha:.75});
+  const pts=[];for(let i=0;i<=6;i++){const a=i*Math.PI/3;pts.push(Math.cos(a)*s*1.18,Math.sin(a)*s*1.18)}t.ring.poly(pts).stroke({width:2.5,color:0xffa6f1,alpha:.7});
+  t.ring2=new P.Sprite(tex.ring);t.ring2.anchor.set(.5);t.ring2.blendMode='add';t.ring2.tint=0xff59de;t.ring2.width=t.ring2.height=s*2.7;t.ring.blendMode='add';}
+ if(t.ring){t.root.addChild(t.ring2,t.ring)}t.root.addChild(t.shadow,t.glow,t.body);L.fish.addChild(t.root);fishViews.set(f.id,t);return t;}
+
+function drawFish(game){const seen=new Set();
+ for(const f of game.fish){const key=opt.fishArt[f.name],p=opt.profiles[key],fr=key&&frames(key);if(!fr){continue}seen.add(f.id);const v=fishView(f),s=f.size,disp=s*2.45,scale=disp/p.baseWidth;
+  const i=opt.frameAt(f.age,f.phase,p);v.body.texture=fr[i];v.body.scale.set(f.dir*scale,scale);
+  const tilt=Math.atan2(f.vy??Math.sin(f.age*2+f.phase)*12,f.speed)*.75;v.root.position.set(f.x,f.y);
+  v.body.rotation=tilt;v.glow.rotation=tilt;v.shadow.rotation=tilt;
+  const bw=p.width*scale,bh=p.height*scale;v.shadow.position.set(s*.22,s*.34);v.shadow.width=bw*.9;v.shadow.height=bh*.55;v.shadow.alpha=f.giant?.28:.38;
+  const pulse=.5+.5*Math.sin(game.time*3+f.phase);v.glow.width=bw*(f.special?1.35:1.12);v.glow.height=bh*(f.special?1.35:1.05);v.glow.alpha=f.special?.30+.18*pulse:.12+.05*pulse;
+  if(v.ring){v.ring.rotation=game.time*.8;v.ring2.rotation=-game.time*.5;v.ring2.alpha=.55+.25*pulse;}
+  v.root.zIndex=f.giant?1:f.special?3:2;}
+ L.fish.sortableChildren=true;
+ for(const [id,v] of fishViews)if(!seen.has(id)){v.root.destroy({children:true});fishViews.delete(id);}}
+
+function burst(x,y,points,color,big){const n=Math.min(big?60:26,SPARK_MAX-sparks.length);for(let i=0;i<n;i++){const s=new P.Sprite(tex.spark);s.anchor.set(.5);s.blendMode='add';s.tint=i%3?color:0xffffff;const a=Math.random()*Math.PI*2,sp=(big?260:150)*(.35+Math.random());
+  s.x=x;s.y=y;s.vx=Math.cos(a)*sp;s.vy=Math.sin(a)*sp-40;s.life=s.max=.55+Math.random()*(big?.7:.4);s.size=(big?.9:.6)*(.5+Math.random());L.fx.addChild(s);sparks.push(s);}
+ const r=new P.Sprite(tex.ring);r.anchor.set(.5);r.blendMode='add';r.tint=color;r.x=x;r.y=y;r.life=r.max=big?.8:.45;r.grow=big?520:240;L.fx.addChild(r);rings.push(r);
+ const fl=new P.Sprite(tex.glow);fl.anchor.set(.5);fl.blendMode='add';fl.tint=0xfff2c0;fl.x=x;fl.y=y;fl.life=fl.max=.3;fl.grow=big?420:200;fl.flash=true;L.fx.addChild(fl);rings.push(fl);}
+
+function effects(game,dt){const now=performance.now();
+ for(const e of game.effects){if(e.kind!=='burst'&&e.kind!=='hit')continue;const k=e.kind+(e.x|0)+','+(e.y|0)+','+(e.points||0);if(fxSeen.has(k))continue;fxSeen.set(k,now+4000);
+  if(e.kind==='burst')burst(e.x,e.y,e.points,(e.points||0)>=150?0xffd04a:0xffe9a0,(e.points||0)>=150);else if(sparks.length<SPARK_MAX-40)burst(e.x,e.y,0,0x9fe6ff,false);}
+ for(const [k,t] of fxSeen)if(t<now)fxSeen.delete(k);
+ for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.life-=dt;if(s.life<=0){s.destroy();sparks.splice(i,1);continue}s.vx*=.96;s.vy=s.vy*.96+220*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;const u=s.life/s.max;s.alpha=u;s.scale.set(s.size*(.4+u*.6));}
+ for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.life-=dt;if(r.life<=0){r.destroy();rings.splice(i,1);continue}const u=1-r.life/r.max;r.width=r.height=20+r.grow*u;r.alpha=(r.flash?.9:.8)*(1-u);}}
+
+let lastT=0;
+function render(game){if(!GDPixi.active)return;const now=performance.now()/1000,raw=lastT?now-lastT:.016,dt=Math.min(.05,raw);lastT=now;if(document.visibilityState==='visible')trackQuality(raw*1000);const frozen=game.time<game.freezeUntil;
+ // Layer 1
+ const bt=texOf(opt.art.temple);if(bt&&bgSprite.texture!==bt){bgSprite.texture=bt;edgeSprite.texture=bt;}
+ const br=1.015+.008*Math.sin(now*.25);bgSprite.width=W*br;bgSprite.height=H*br;edgeSprite.width=W*br;edgeSprite.height=H*br;
+ tint.clear().rect(0,0,W,H).fill({color:[0x240c28,0x421075,0x724c12][game.room]??0x240c28,alpha:[.15,.26,.19][game.room]??.15});
+ // Layer 2
+ edgeDisp.x=(now*14)%512;edgeDisp.y=Math.sin(now*.6)*30;
+ for(const b of bubbles){b.y+=b.vy*dt;b.x+=Math.sin(now*1.7+b.ph)*12*dt;if(b.y<-30)resetBubble(b,false);}
+ // Layer 3
+ waterDisp.x=(now*22)%768;waterDisp.y=(now*15)%768;
+ caus1.tilePosition.set(now*18,now*11);caus2.tilePosition.set(-now*13,now*16);
+ const ice=frozen?.6:0;caus1.tint=frozen?0x9fdcff:0xffffff;
+ rays.forEach((r,i)=>{r.alpha=.06+.05*(.5+.5*Math.sin(now*.5+i*1.3));r.rotation=-.18+i*.03+Math.sin(now*.2+i)*.04;});
+ for(const m of motes){m.x+=m.vx*dt;m.y+=m.vy*dt;m.alpha=.15+.3*(.5+.5*Math.sin(now*1.3+m.ph));if(m.y<-10){m.y=H+10;m.x=Math.random()*W}if(m.x<-10)m.x=W+10;if(m.x>W+10)m.x=-10;}
+ waterFilter.scale.x=frozen?2:9;waterFilter.scale.y=frozen?1.5:7;vignette.tint=ice?0xbfe6ff:0xffffff;
+ // Layer 4
+ drawFish(game);
+ // Layer 5
+ effects(game,dt);
+ app.render();}
+
+GDPixi.init=init;GDPixi.setQuality=q=>{qualityLocked=true;setQuality(q)};GDPixi.render=render;GDPixi.counts=()=>({fish:fishViews.size,sparks:sparks.length,rings:rings.length,layers:L?Object.keys(L):[]});
+root.GDPixi=GDPixi;
+})(typeof window!=='undefined'?window:globalThis);
