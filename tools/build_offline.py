@@ -2,6 +2,12 @@ from pathlib import Path
 import base64,mimetypes,re
 root=Path(__file__).resolve().parents[1]
 def data(path):
+ # PNGs are embedded as high-quality WebP (alpha kept) so play.html stays well under GitHub's 100 MB file limit.
+ if str(path).endswith('.png'):
+  import io
+  from PIL import Image
+  buf=io.BytesIO();Image.open(path).save(buf,'WEBP',quality=90,method=4)
+  return 'data:image/webp;base64,'+base64.b64encode(buf.getvalue()).decode()
  return 'data:'+mimetypes.guess_type(str(path))[0]+';base64,'+base64.b64encode(path.read_bytes()).decode()
 s=(root/'index.html').read_text();s=re.sub(r'src="(assets/[\w./-]+)"',lambda m:'src="'+data(root/m[1])+'"',s)
 for name in ['engine.js','animation.js','visual.js','audio.js','cinematic.js','game.js','account-config.js','accounts.js','multiplayer.js','shell.js']:

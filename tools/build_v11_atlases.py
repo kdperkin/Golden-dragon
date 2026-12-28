@@ -19,42 +19,42 @@ SRC, ANIM, SPR = ROOT/'assets/source/v11', ROOT/'assets/animations', ROOT/'asset
 #        display width on the table (engine size x 2.45), on-table length factor, cycles per second)
 SPEC = {
   # Toon pack (owner, 28 Dec 2026): side-view art, heads already point right. Top-down V11 art kept in assets/source/v11/topdown_backup/.
-  'golden':  (0,   'swim',   0.030, 184, 1.30, 1.12),   # owner: make the golden shark larger
-  'silver':  (0,   'swim',   0.045, 135, 1.00, 1.45),   # armored blue shark
-  'rose':    (0,   'sway',   0.030, 154, 1.00, 1.35),   # red guardian
-  'dark':    (0,   'swim',   0.045, 140, 1.00, 1.30),   # fortune fish
-  'ray':     (0,   'flap',   0.150,  93, 1.35, 1.65),
-  'turtle':  (0,   'paddle', 0.040,  96, 1.15, 1.05),
-  'striped': (0,   'swim',   0.030,  64, 1.00, 3.30),
-  'cyan':    (0,   'swim',   0.030,  49, 1.00, 3.40),
-  'octopus': (0,   'pulse',  0.080,  91, 1.15, 1.40),
-  'koi':     (0,   'swim',   0.050,  56, 1.00, 2.70),
-  'purple':  (0,   'swim',   0.050,  83, 1.00, 3.00),   # golden fish
-  'puffer':  (0,   'pulse',  0.060,  71, 1.00, 2.10),   # pink puffer
-  'pink_round': (0, 'swim',  0.050,  83, 1.00, 1.80),   # pink fish
+  'golden':  (0,   'swim',   0.030, 270, 1.30, 1.12),   # owner: make the golden shark larger
+  'silver':  (0,   'swim',   0.045, 225, 1.00, 1.45),   # armored blue shark
+  'rose':    (0,   'sway',   0.030, 211, 1.00, 1.35),   # red guardian
+  'dark':    (0,   'swim',   0.045, 149, 1.00, 1.30),   # fortune fish
+  'ray':     (0,   'flap',   0.150,  147, 1.35, 1.65),
+  'turtle':  (0,   'paddle', 0.040,  130, 1.15, 1.05),
+  'striped': (0,   'swim',   0.030,  140, 1.00, 3.30),
+  'cyan':    (0,   'swim',   0.030,  54, 1.00, 3.40),
+  'octopus': (0,   'pulse',  0.080,  123, 1.15, 1.40),
+  'koi':     (0,   'swim',   0.050,  61, 1.00, 2.70),
+  'purple':  (0,   'swim',   0.050,  100, 1.00, 3.00),   # golden fish
+  'puffer':  (0,   'pulse',  0.060,  100, 1.00, 2.10),   # pink puffer
+  'pink_round': (0, 'swim',  0.050,  100, 1.00, 1.80),   # pink fish
   'cat':     (0,   'paddle', 0.030, 150, 1.00, 1.35),   # walker along the bottom
-  'monk':    (0,   'sway',   0.030, 147, 1.15, 0.90),   # Lucky monk jackpot target
+  'monk':    (0,   'sway',   0.030, 365, 1.15, 0.90),   # Lucky monk jackpot target
   # Glowing top-down creatures, back on the table beside the toon pack (owner, 28 Dec 2026). Neon halo added by tools (g_*.png).
-  'g_golden':  (90,  'sway',   0.030, 184, 1.30, 1.12),   # gold shark with the pink magic ring
-  'g_silver':  (90,  'swim',   0.060, 135, 1.10, 1.45),
-  'g_rose':    (90,  'swim',   0.060, 154, 1.10, 1.35),
-  'g_dark':    (90,  'swim',   0.060, 140, 1.10, 1.30),
-  'g_ray':     (90,  'flap',   0.150,  93, 1.45, 1.65),
-  'g_turtle':  (-45, 'paddle', 0.040,  96, 1.25, 1.05),
-  'g_striped': (0,   'swim',   0.025,  64, 1.10, 3.30),
+  'g_golden':  (90,  'sway',   0.030, 270, 1.30, 1.12),   # gold shark with the pink magic ring
+  'g_silver':  (90,  'swim',   0.060, 203, 1.10, 1.45),
+  'g_rose':    (90,  'swim',   0.060, 213, 1.10, 1.35),
+  'g_dark':    (90,  'swim',   0.060, 203, 1.10, 1.30),
+  'g_ray':     (90,  'flap',   0.150,  137, 1.45, 1.65),
+  'g_turtle':  (-45, 'paddle', 0.040,  120, 1.25, 1.05),
+  'g_striped': (0,   'swim',   0.025,  127, 1.10, 3.30),
   'g_cyan':    (0,   'swim',   0.030,  49, 1.10, 3.40),
-  'g_octopus': (-90, 'pulse',  0.080,  91, 1.25, 1.40),
+  'g_octopus': (-90, 'pulse',  0.080,  113, 1.25, 1.40),
   'g_koi':     (-90, 'swim',   0.055,  56, 1.10, 2.70),
-  'g_purple':  (-90, 'swim',   0.055,  83, 1.10, 3.00),
-  # Giant crossing targets (owner art, 27 Dec 2026). Display = engine size x 2.45; factor makes them giant.
-  'serpent': (0,   'swim',   0.045, 220, 2.10, 0.85),
-  'phoenix': (0,   'flap',   0.200, 196, 1.70, 1.10),
+  'g_purple':  (-90, 'swim',   0.055,  91, 1.10, 3.00),
+  # Sizes match the owner's reference video (28 Dec 2026). Giant crossing targets (owner art, 27 Dec 2026). Display = engine size x 2.45; factor makes them giant.
+  'serpent': (0,   'swim',   0.045, 323, 2.10, 0.85),
+  'phoenix': (0,   'flap',   0.200, 282, 1.70, 1.10),
 }
 # Stills only (no animation sheet).
 STILLS = {'mascot_mummy': 160, 'monk_big': 300}   # googly-eyed cartoon mummy shown at the top of the table
 FRAMES = 16
 SHARP = 2.2   # source pixels per on-table pixel (keeps art crisp on high-DPI screens)
-SHARP_OVERRIDE = {'serpent': 1.45, 'phoenix': 1.45}   # giants: keep sheets under 4096 px and phone-friendly
+SHARP_OVERRIDE = {'serpent': 1.0, 'phoenix': 1.0, 'monk': 1.2}   # giants: keep sheets under 4096 px and phone-friendly
 
 def turn(img, deg):
     if deg == 0: return img

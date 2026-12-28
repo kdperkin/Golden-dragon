@@ -33,34 +33,34 @@ namespace GoldenDragon {
 
         static void Profile(Creature c, out int baseWidth, out float cps) {
             switch (c) {
-                case Creature.Koi: baseWidth = 123; cps = 2.7f; break;
-                case Creature.Striped: baseWidth = 141; cps = 3.3f; break;
-                case Creature.Purple: baseWidth = 183; cps = 3.0f; break;
-                case Creature.Silver: baseWidth = 297; cps = 1.45f; break;
+                case Creature.Koi: baseWidth = 134; cps = 2.7f; break;
+                case Creature.Striped: baseWidth = 279; cps = 3.3f; break;
+                case Creature.Purple: baseWidth = 220; cps = 3.0f; break;
+                case Creature.Silver: baseWidth = 358; cps = 1.45f; break;
                 case Creature.Golden: baseWidth = 368; cps = 1.12f; break;
                 case Creature.Rose: baseWidth = 312; cps = 1.35f; break;
-                case Creature.Ray: baseWidth = 204; cps = 1.65f; break;
-                case Creature.Turtle: baseWidth = 211; cps = 1.05f; break;
+                case Creature.Ray: baseWidth = 324; cps = 1.65f; break;
+                case Creature.Turtle: baseWidth = 286; cps = 1.05f; break;
                 case Creature.Mummy: baseWidth = 266; cps = 1.0f; break;
                 case Creature.Cat: baseWidth = 330; cps = 1.35f; break;
-                case Creature.Dark: baseWidth = 308; cps = 1.3f; break;
-                case Creature.Puffer: baseWidth = 156; cps = 2.1f; break;
-                case Creature.Octopus: baseWidth = 200; cps = 1.4f; break;
-                case Creature.PinkRound: baseWidth = 183; cps = 1.8f; break;
-                case Creature.Cyan: baseWidth = 108; cps = 3.4f; break;
-                case Creature.Serpent: baseWidth = 319; cps = 0.85f; break;
-                case Creature.Phoenix: baseWidth = 284; cps = 1.1f; break;
+                case Creature.Dark: baseWidth = 328; cps = 1.3f; break;
+                case Creature.Puffer: baseWidth = 220; cps = 2.1f; break;
+                case Creature.Octopus: baseWidth = 270; cps = 1.4f; break;
+                case Creature.PinkRound: baseWidth = 220; cps = 1.8f; break;
+                case Creature.Cyan: baseWidth = 119; cps = 3.4f; break;
+                case Creature.Serpent: baseWidth = 323; cps = 0.85f; break;
+                case Creature.Phoenix: baseWidth = 282; cps = 1.1f; break;
                 case Creature.Monk: baseWidth = 268; cps = 0.9f; break;
-                case Creature.G_Golden: baseWidth = 405; cps = 1.12f; break;
-                case Creature.G_Silver: baseWidth = 297; cps = 1.45f; break;
-                case Creature.G_Rose: baseWidth = 339; cps = 1.35f; break;
-                case Creature.G_Dark: baseWidth = 308; cps = 1.3f; break;
-                case Creature.G_Ray: baseWidth = 205; cps = 1.65f; break;
-                case Creature.G_Turtle: baseWidth = 211; cps = 1.05f; break;
-                case Creature.G_Striped: baseWidth = 141; cps = 3.3f; break;
-                case Creature.G_Octopus: baseWidth = 200; cps = 1.4f; break;
+                case Creature.G_Golden: baseWidth = 461; cps = 1.12f; break;
+                case Creature.G_Silver: baseWidth = 446; cps = 1.45f; break;
+                case Creature.G_Rose: baseWidth = 468; cps = 1.35f; break;
+                case Creature.G_Dark: baseWidth = 446; cps = 1.3f; break;
+                case Creature.G_Ray: baseWidth = 301; cps = 1.65f; break;
+                case Creature.G_Turtle: baseWidth = 264; cps = 1.05f; break;
+                case Creature.G_Striped: baseWidth = 279; cps = 3.3f; break;
+                case Creature.G_Octopus: baseWidth = 249; cps = 1.4f; break;
                 case Creature.G_Koi: baseWidth = 124; cps = 2.7f; break;
-                case Creature.G_Purple: baseWidth = 183; cps = 3.0f; break;
+                case Creature.G_Purple: baseWidth = 200; cps = 3.0f; break;
                 case Creature.G_Cyan: baseWidth = 108; cps = 3.4f; break;
                 default: baseWidth = 100; cps = 1f; break;
             }
