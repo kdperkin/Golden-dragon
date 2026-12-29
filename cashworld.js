@@ -298,10 +298,10 @@
     window.GDCashBalance = () => CW.balance;
     game.cannons[2].power = 1;
     GDShell.setPlayer(CW.username);
-    await GDShell.enter(0);
-    // single player: the other three seats are empty (the table setup names them after computer players)
-    for (const n of [1, 2, 4]) { const sm = document.querySelector('.s' + n + ' small'); if (sm) sm.textContent = 'OPEN SEAT'; }
-    setInterval(refreshBalance, 5000);
+    // Open the game lobby first; the player picks a game. (Tables are entered from the lobby tiles.)
+    GDShell.lobby();
+    setInterval(refreshBalance, 15000);   // fallback; the live stream below updates the balance at once
+    window.CWLive && CWLive.open(API, token, b => { if (CW.inflight === 0) CW.balance = b; });
   }
   window.addEventListener('load', boot);
 })();

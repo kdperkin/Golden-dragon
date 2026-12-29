@@ -191,7 +191,8 @@
     CWF.ready = true;
     buildFunds();
     activate();
-    setInterval(refresh, 5000);
+    setInterval(refresh, 15000);   // fallback; the live stream updates the balance at once
+    window.CWLive && CWLive.open(API, token, b => { if (!CWF.busy) setBalance(b); });
   }
 
   $('betUp').onclick = () => { if (!CWF.busy) { CWF.betIdx = Math.min(CWF.ladder.length - 1, CWF.betIdx + 1); updateBet(); } };
