@@ -194,7 +194,7 @@ let trailAcc=0;
 function fishView(f){let v=fishViews.get(f.id);if(v)return v;
  const t=v={id:f.id,root:new P.Container(),under:new P.Container(),shadow:new P.Sprite(tex.shadow),glow:new P.Sprite(tex.glow),body:new P.Sprite(),flash:new P.Sprite(),ring:null,ring2:null,hp:f.health,flashT:0,legend:!!(f.special||f.giant||f.monk)};
  for(const s of [t.shadow,t.glow,t.body,t.flash])s.anchor.set(.5);t.flash.blendMode='add';t.flash.alpha=0;
- t.glow.blendMode='add';t.glow.tint=hexColor(f.color);
+ t.glow.blendMode='add';t.glow.tint=/toad/i.test(f.name)?0xffb020:hexColor(f.color);
  if(f.monk){const m=meshFrom(f.phoenix?opt.art.monkCarp:opt.art.monkGold,26);if(m){t.body.destroy();t.body=m;t.mesh=true;t.style=f.phoenix?'recline':'wave';if(f.phoenix)t.phx=phoenixRig();}}
  if(/electric/i.test(f.name)){t.zap=new P.Graphics();t.zap.blendMode='add';t.zapAt=0;t.eaura=new P.Sprite(tex.glow);t.eaura.anchor.set(.5);t.eaura.blendMode='add';t.eaura.tint=0x3fa8ff;}
  if(f.special&&!f.giant&&!f.monk){t.ring=new P.Graphics();const s=f.size;t.ring.circle(0,0,s*1.02).stroke({width:3,color:0xff7be7,alpha:.75}).circle(0,0,s*1.18).stroke({width:3,color:0xff7be7,alpha:.75});
@@ -212,7 +212,8 @@ function drawFish(game){const seen=new Set();
     ph.aura.width=pw*1.9;ph.aura.height=pw*1.5;ph.aura.alpha=.5+.25*pulse;ph.core.width=ph.core.height=pw*.75;ph.core.alpha=.55+.3*pulse;
     ph.ring.width=ph.ring.height=pw*(1.05+.08*pulse);ph.ring.rotation=tt*.8;ph.ring.alpha=.45+.3*pulse;ph.ring2.width=ph.ring2.height=pw*1.35;ph.ring2.rotation=-tt*.5;ph.ring2.alpha=.25+.2*(1-pulse);
     ph.shadow.position.set(s*.3,s*.9);ph.shadow.width=pw*.8;ph.shadow.height=pw*.25;ph.shadow.alpha=.22;flames(f,ph,game);}}
-  else{const i=opt.frameAt(f.age,f.phase,p);v.body.texture=fr[i];v.body.scale.set(f.dir*scale,scale);v.flash.texture=fr[i];v.flash.scale.copyFrom(v.body.scale);}
+  else{const i=opt.frameAt(f.age,f.phase,p);v.body.texture=fr[i];v.body.scale.set(f.dir*scale,scale);v.flash.texture=fr[i];v.flash.scale.copyFrom(v.body.scale);
+   if(/toad/i.test(f.name)){const br=1+.025*Math.sin(game.time*3+f.phase);v.body.scale.set(f.dir*scale*br,scale*br);v.flash.scale.copyFrom(v.body.scale);}}
   if(f.health<v.hp)v.flashT=.12;v.hp=f.health;v.flashT=Math.max(0,v.flashT-1/60);
   const tilt=Math.atan2(f.vy??Math.sin(f.age*2+f.phase)*12,f.speed)*.75;v.root.position.set(f.x,f.y);v.under.position.set(f.x,f.y);
   v.body.rotation=tilt;v.flash.rotation=tilt;v.flash.alpha=v.flashT/.12*.85;v.glow.rotation=tilt;v.shadow.rotation=tilt;

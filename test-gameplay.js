@@ -49,7 +49,7 @@ console.log('Gameplay checks passed: laser beam swept '+sw.count+' fish for '+sw
  const eff=G.effects.filter(e=>e.kind==='monk');assert.equal(eff.length,1);assert.equal(eff[0].targets.length,ev.count);
  console.log('Monk checks passed: at 50 s and 95 s, '+n+' hits, x'+ev.mult+', pulled '+ev.count+' fish, total '+ev.points);}
 // Handoff batch (28 Dec 2026): gold and red monks alternate, the electric dragon joins the jackpot rotation, clownfish swim in the regular pool.
-{const {Engine:E4,types:T4,giants:G4,MONK:M4,GOLD_MONK:GM}=require('./engine.js');assert.deepEqual(G4.map(i=>T4[i].name),['Nile serpent dragon','Golden phoenix','Electric blue dragon']);
+{const {Engine:E4,types:T4,giants:G4,MONK:M4,GOLD_MONK:GM}=require('./engine.js');assert.deepEqual(G4.map(i=>T4[i].name),['Nile serpent dragon','Golden phoenix','Electric blue dragon','Golden toad']);
  assert.equal(T4[GM].name,'Golden lucky monk');assert(T4[M4].phoenix&&!T4[GM].phoenix);assert(T4.some(t=>t.name==='Clownfish'));
  let q=5;const G=new E4(()=>((q=(q*9301+49297)%233280)/233280));const monks=[],giantsSeen=[];G.onEvent=(k,d)=>{if(k==='entrance'&&d.monk)monks.push(G.fish.filter(f=>f.monk).map(f=>f.name).pop());if(k==='entrance'&&d.giant)giantsSeen.push(d.name);};
  for(let i=0;i<20*141;i++)G.step(.05);assert.deepEqual(monks.slice(0,2),['Lucky monk','Golden lucky monk']);assert.deepEqual(giantsSeen.slice(0,3),['Nile serpent dragon','Golden phoenix','Electric blue dragon']);

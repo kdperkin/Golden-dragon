@@ -350,5 +350,16 @@
     "cyclesPerSecond": 3.0,
     "baseWidth": 156,
     "kind": "swim"
+  },
+  "toad": {
+    "file": "toad.png",
+    "columns": 1,
+    "rows": 1,
+    "frames": 1,
+    "width": 512,
+    "height": 512,
+    "cyclesPerSecond": 0,
+    "baseWidth": 512,
+    "kind": "still"
   }
 }
