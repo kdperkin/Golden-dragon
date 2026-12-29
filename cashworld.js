@@ -276,5 +276,6 @@
     setInterval(refreshBalance, 15000);   // fallback; the live stream below updates the balance at once
     window.CWLive && CWLive.open(API, token, b => { if (CW.inflight === 0) CW.balance = b; });
   }
-  window.addEventListener('load', boot);
+  // Not 'load': that waits for every piece of game art. The lobby opens first; the art keeps loading behind it.
+  if (document.readyState === 'complete') boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();
