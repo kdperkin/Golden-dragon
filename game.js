@@ -145,7 +145,7 @@ function features(now){const me=currentSeat();
  if(congrats){const t=(now-congrats.t0)/2600;if(t>=1)congrats=null;else{const pop=t<.12?.6+.4*t/.12:1;c.save();c.globalAlpha=t>.85?(1-t)/.15:1;c.translate(640,300);c.scale(pop,pop);roundRect(-260,-70,520,140,20);c.fillStyle='#1d0b33ee';c.fill();c.lineWidth=4;c.strokeStyle='#f3cd73';c.stroke();
   banner('CONGRATULATIONS!',-20,44,'#fff6b0','#ffb000','#5a1500');c.font='800 24px system-ui';c.fillStyle='#bff7c4';c.textAlign='center';c.fillText(congrats.text,0,34);c.restore();}}}
 function target(){if(lock){let f=game.fish.find(f=>f.id===lockId);if(f&&lockPick.size&&!lockPick.has(f.name))f=null;if(!f){const pool=lockPick.size?game.fish.filter(x=>lockPick.has(x.name)):game.fish;f=pool.reduce((a,x)=>!a||Math.hypot(x.x-aim.x,x.y-aim.y)<Math.hypot(a.x-aim.x,a.y-aim.y)?x:a,null);lockId=f?f.id:null}if(f)return f}return aim}
-function point(ev){let r=canvas.getBoundingClientRect();aim={x:(ev.clientX-r.left)*W/r.width,y:(ev.clientY-r.top)*H/r.height};if(lock)lockId=game.nearest(aim.x,aim.y)?.id;}
+function point(ev){if(window.GDMobile)aim=GDMobile.toTable(ev,canvas,W,H);else{let r=canvas.getBoundingClientRect();aim={x:(ev.clientX-r.left)*W/r.width,y:(ev.clientY-r.top)*H/r.height};}if(lock)lockId=game.nearest(aim.x,aim.y)?.id;}
 const roomNames=['SUNKEN TEMPLE','AMETHYST DEPTHS','IMPERIAL RUINS'];let hudSeat=-1,hudBoss=null,hudRoom=-1;
 function hud(){const me=currentSeat();for(let i=0;i<4;i++)$('pow'+i).textContent=game.cannons[i].power;$('mini').textContent=game.score[me];
  if(game.room!==hudRoom){hudRoom=game.room;$('roomBanner').textContent=roomNames[game.room]||'GOLDEN DRAGON';}

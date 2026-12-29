@@ -10,7 +10,7 @@ def data(path):
   return 'data:image/webp;base64,'+base64.b64encode(buf.getvalue()).decode()
  return 'data:'+mimetypes.guess_type(str(path))[0]+';base64,'+base64.b64encode(path.read_bytes()).decode()
 s=(root/'index.html').read_text();s=re.sub(r'src="(assets/[\w./-]+)"',lambda m:'src="'+data(root/m[1])+'"',s)
-for name in ['vendor/pixi.min.js','pixi-layers.js','engine.js','animation.js','visual.js','audio.js','cinematic.js','game.js','account-config.js','accounts.js','multiplayer.js','shell.js']:
+for name in ['mobile.js','vendor/pixi.min.js','pixi-layers.js','engine.js','animation.js','visual.js','audio.js','cinematic.js','game.js','account-config.js','accounts.js','multiplayer.js','shell.js']:
  code=(root/name).read_text()
  if name=='game.js':
   code=re.sub(r"'((?:sprites/)?[\w_]+\.(?:png|webp))'",lambda m:"'"+data(root/'assets'/m[1])+"'",code).replace("img.src='assets/'+path","img.src=path")
