@@ -190,7 +190,17 @@
     const labels = { hudBalance: 'BALANCE', hudSpent: 'TOTAL BET', hudCost: 'BET PER SHOT', hudLast: 'LAST WIN', hudWon: 'TOTAL WON' };
     for (const [id, text] of Object.entries(labels)) { const sp = $(id)?.parentElement?.querySelector('span'); if (sp) sp.textContent = text; }
 
-    const st = document.createElement('style'); st.textContent = '#level::before{content:none}'; document.head.appendChild(st);   // bet shows "$3", not "x3"
+    const st = document.createElement('style'); st.textContent = '#level::before{content:none}'; document.head.appendChild(st);
+
+    // Golden Slots in CashWorld mode: the same session carries over (sessionStorage) to slots.html.
+    const icons = document.querySelector('.side-left .icons');
+    if (icons) {
+      const sb = document.createElement('button');
+      sb.className = 'ico-btn'; sb.textContent = '🎰'; sb.title = 'Golden Slots';
+      sb.setAttribute('aria-label', 'Golden Slots');
+      sb.onclick = () => { location.href = 'slots.html'; };
+      icons.append(sb);
+    }   // bet shows "$3", not "x3"
 
     const title = document.querySelector('.hud-title span');
     if (title) title.textContent = 'CASHWORLD ARCADE';

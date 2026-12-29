@@ -103,7 +103,7 @@
       if (result.points >= 25) { const chest = sprite(chestArt, W / 2, RY + CH * 2.45, winBox, {}); fit(chest, 190, 170); }
       for (const h of heroes) { const flare = sprite(burstArt, h.x, h.y, winBox, { blendMode: 'add', alpha: .45 }); fit(flare, 200, 200); spinners.push(flare); }
       if (!reduce) burst(W / 2, RY + CH * 2.2, coin, result.points >= 25 ? 90 : 30, { size: .65, gravity: 700, lift: 330, tint: 0xffffff, blend: 'normal' });
-      banner.text = (result.points >= 60 ? 'MEGA WIN ' : result.points >= 25 ? 'BIG WIN ' : 'MATCH ') + '+' + result.points; banner.visible = true; bannerAt = 0;
+      banner.text = result.label || ((result.points >= 60 ? 'MEGA WIN ' : result.points >= 25 ? 'BIG WIN ' : 'MATCH ') + '+' + result.points); banner.visible = true; bannerAt = 0;
     };
 
     const back = t => { const k = 1.1; t -= 1; return 1 + (k + 1) * t * t * t + k * t * t; };
