@@ -1,0 +1,25 @@
+character,recommended_render_type,recommended_format,layer,camera,components
+Golden shark,2.5D/3D,GLB or Spine,4,overhead,body; fins; tail; armor; aura
+Silver shark,2.5D,PNG atlas,3,overhead,body; fins; tail
+Dark teal shark,2.5D,PNG atlas,3,overhead,body; fins; tail
+Rose guardian shark,2.5D,Spine,4,overhead,body; fins; tail; pink ring
+Blue manta ray,2.5D,Spine or atlas,3,overhead,body; wings; tail
+Striped angelfish,2D,PNG atlas,3,side,body; fins; tail
+Cyan schooling fish,2D,PNG atlas,3,side,body; tail; formation controller
+Purple fish,2D,PNG atlas,3,side,body; tail
+Pink tropical fish,2D,PNG atlas,3,side,body; tail
+Red white koi,2D,PNG atlas,3,side,body; fins; tail
+Clownfish,2D,PNG atlas,3,side,body; fins; tail
+Golden miniature fish,2D,PNG atlas,3,side,body; tail
+Pink pufferfish,2.5D,Spine or atlas,3,elevated side,body; eyes; fins; inflation
+Golden puffer,2.5D,PNG atlas,3,elevated side,body; eyes; fins
+Purple octopus,2.5D,Spine,3,overhead/oblique,head; eyes; eight tentacles
+Jade turtle,2.5D,Spine or GLB,3,overhead,shell; head; four flippers
+Egyptian mummy,3D/2.5D,GLB or FBX,4,three-quarter,head; eyes; mouth; torso; arms; legs; bandages; accessories; aura
+Egyptian black cat,3D/2.5D,GLB or FBX,4,three-quarter upright,head; ears; eyes; body; legs; tail; jewelry; aura
+Golden phoenix,3D/2.5D,GLB or Spine,4,overhead,body; head; eyes; two wings; tail; flame edges; trail; aura
+Electric blue dragon,3D,GLB,4,overhead/oblique,head; jaw; eyes; segmented body; fins; tail; armor; emissive scales; lightning
+Nile serpent dragon,3D/2.5D,GLB or Spine,4,overhead,head; jaw; eyes; body chain; fins; tail; armor; glow
+Lucky Buddha gold fish,3D/2.5D,GLB or Spine,4,elevated side facing left,fish body; tail; fins; rider torso; face; arms; robe; aura; badge
+Lucky Buddha red fish,3D/2.5D,GLB or Spine,4,elevated side facing left,fish body; tail; fins; reclining rider; face; arms; robe; aura; badge
+Red guardian lion,3D,GLB,4,three-quarter,head; jaw; torso; legs; tail; armor; aura

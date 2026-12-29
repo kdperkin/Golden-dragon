@@ -34,6 +34,9 @@ SPEC = {
   'pink_round': (0, 'swim',  0.050,  100, 1.00, 1.80),   # pink fish
   'cat':     (0,   'paddle', 0.030, 150, 1.00, 1.35),   # walker along the bottom
   'monk':    (0,   'sway',   0.025, 453, 3.02, 0.90),   # Lucky Monk on red koi + phoenix (combined, centred on the koi)
+  'monk_gold': (0,  'sway',   0.025, 453, 1.15, 0.90),   # Golden lucky monk (gold carp, waving) — distinct from the red reclining monk
+  'edragon':  (0,   'swim',   0.045, 399, 2.00, 0.95),   # Electric blue dragon jackpot (toon pack)
+  'clownfish': (0,  'swim',   0.050,  71, 1.00, 3.00),
   # Glowing top-down creatures, back on the table beside the toon pack (owner, 28 Dec 2026). Neon halo added by tools (g_*.png).
   'g_golden':  (90,  'sway',   0.030, 270, 1.30, 1.12),   # gold shark with the pink magic ring
   'g_silver':  (90,  'swim',   0.060, 203, 1.10, 1.45),
@@ -51,10 +54,10 @@ SPEC = {
   'phoenix': (0,   'flap',   0.200, 282, 1.70, 1.10),
 }
 # Stills only (no animation sheet).
-STILLS = {'mascot_mummy': 160, 'monk_big': 300}   # googly-eyed cartoon mummy shown at the top of the table
+STILLS = {'mascot_mummy': 160, 'monk_big': 300, 'monk_gold_big': 300}   # googly-eyed cartoon mummy shown at the top of the table
 FRAMES = 16
 SHARP = 2.2   # source pixels per on-table pixel (keeps art crisp on high-DPI screens)
-SHARP_OVERRIDE = {'serpent': 0.95, 'phoenix': 1.0, 'monk': 0.60}   # giants: keep sheets under 4096 px and phone-friendly
+SHARP_OVERRIDE = {'monk_gold': 0.9, 'serpent': 0.95, 'phoenix': 1.0, 'monk': 0.60}   # giants: keep sheets under 4096 px and phone-friendly
 
 def turn(img, deg):
     if deg == 0: return img

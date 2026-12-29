@@ -1,0 +1,2 @@
+# Golden Dragon developer handoff
+Start with CLAUDE_PROMPT.md, then TECHNICAL_BRIEF.md and character_manifest.csv. GAMEPLAY_SEQUENCE.md records prior sampled observations. references/ includes both contact sheets, monk screenshots and earlier audit. assets/ contains existing concept PNGs and nested prior asset packs, not certified production sprites. Full frame archives are intentionally separate to keep this upload manageable. No code or deployment changes are made by this handoff.
