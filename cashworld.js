@@ -19,6 +19,14 @@
     else token = sessionStorage.getItem('cwToken');
   } catch {}
 
+  // Game tiles open each game at its Vercel address. The CashWorld session travels with the link (?token=),
+  // because a different domain does not share this browser's session storage. Local test hosts stay relative.
+  const VERCEL = 'https://golden-dragon-fortune.vercel.app/';
+  window.cwOpenGame = function (page) {
+    const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const t = sessionStorage.getItem('cwToken');
+    location.href = (local ? '' : VERCEL) + page + (t && !local ? '?token=' + encodeURIComponent(t) : '');
+  };
   const CW = window.CW = {
     pending: !!token, active: false, API,
     balance: 0, won: 0, spent: 0, last: 0, lastAt: -1e9,
@@ -331,7 +339,9 @@
     game.cannons[2].power = 1;
     GDShell.setPlayer(CW.username);
     GDShell.lobby();
-    setInterval(refreshBalance, 5000);
+    const showBal = () => { const pm = $('profileMode'); if (pm) pm.textContent = 'CASHWORLD · ' + money(CW.balance); };
+    showBal();
+    setInterval(() => { refreshBalance(); showBal(); }, 5000);
   }
   window.addEventListener('load', boot);
 })();

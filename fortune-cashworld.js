@@ -24,7 +24,8 @@
     balance: 0, username: '', ladder: [1, 2, 3, 5, 10, 15, 20, 30, 50, 100], betIdx: 0,
     request: null,
   };
-  if (!token) return;
+  // No CashWorld session: there is no demo. Go to the sign-in page.
+  if (!token) { location.replace("index.html"); return; }
 
   const $ = id => document.getElementById(id);
   const money = n => '$' + Math.round(n).toLocaleString('en-US');
