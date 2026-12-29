@@ -37,6 +37,10 @@
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, ...(opts.headers || {}) },
     });
     const data = await r.json().catch(() => ({}));
+    if (r.status === 401 && !opts.retried && window.CWAuth) {
+      const fresh = await CWAuth.refresh();   // access tokens are short; get a new one and repeat the call once
+      if (fresh) { token = fresh; return api(path, { ...opts, retried: true }); }
+    }
     if (r.status === 401) { expired(); throw Object.assign(new Error('Signed out'), { code: 'SIGNED_OUT' }); }
     if (!r.ok) throw Object.assign(new Error(data.message || 'Something went wrong. Try again.'), { code: data.error, status: r.status });
     return data;
@@ -63,7 +67,8 @@
   function expired() {
     CW.active = false;
     try { sessionStorage.removeItem('cwToken'); } catch {}
-    blocker('Please sign in again', 'Your CashWorld session ended. Open Golden Dragon again from the arcade.');
+    if (window.CWAuth) CWAuth.showLogin('Your session ended. Please sign in again.');
+    else blocker('Please sign in again', 'Your CashWorld session ended.');
   }
 
   // ---------- Balance ----------
