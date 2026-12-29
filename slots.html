@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10081a"><title>Golden Dragon Slots • Practice</title>
+<style>
+:root{--accent:#ffc242}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(#10081acc,#0b0615f2),url(slots-web/asset-pack/environment/temple.webp) center/cover fixed;color:#fff5e2;font-family:system-ui,sans-serif;text-align:center}
+main{width:min(900px,100%);margin:auto;padding:8px}header{display:flex;justify-content:space-between;align-items:center;gap:8px}header a{color:#ffe49a;text-decoration:none;border:1px solid #9d783e;border-radius:8px;padding:8px 12px;font-size:13px}
+.tag{font-size:11px;font-weight:800;letter-spacing:.1em;color:#9fead5}h1{margin:8px 0;font:900 clamp(22px,5vw,40px) Georgia,serif;color:var(--accent);text-shadow:0 2px 6px #000}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}button{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation}
+nav button{flex:1 0 auto;background:#21112e;border:1px solid #6b4a6f;border-radius:8px;padding:8px 10px;font-size:12px}nav button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:800}button:disabled{opacity:.6}
+.reels{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:5px;padding:8px;border:3px solid var(--accent);border-radius:14px;background:#0b0713e6}
+.cell{border:1px solid #76534b;border-radius:8px;background:radial-gradient(ellipse,#57377c,#140c27 70%)}.cell canvas{display:block;width:100%;aspect-ratio:1}.cell.match{border-color:#ffe597;box-shadow:0 0 14px var(--accent),inset 0 0 14px var(--accent)}
+#result{min-height:28px;margin:8px 0;font-weight:700}.controls{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}.meter{border:1px solid #785a41;border-radius:10px;padding:6px;background:#1d1128}.meter small{display:block;font-size:10px;color:#cba8df}.meter b{font-size:24px;color:#ffe19b}
+#spin{min-height:60px;border:2px solid #ffe8a8;border-radius:12px;background:linear-gradient(#fff2b3,#f5bf56 45%,#9a651d);color:#311b0d;font-weight:900;font-size:22px}
+p{font-size:12px;color:#cbb4d9}@media(orientation:landscape) and (max-height:520px){main{width:min(560px,100%)}h1{display:none}.reels{gap:3px;padding:5px}.cell canvas{aspect-ratio:1.85}nav button{padding:5px 8px}.controls #spin{min-height:48px}#result{margin:3px 0;min-height:20px}main p{display:none}}
+</style></head><body><main>
+<header><a href="index.html">‹ Fish table</a><span class="tag">PRACTICE · NO CASH VALUE</span></header>
+<h1 id="title"></h1><nav id="themes" aria-label="Slot games"></nav>
+<div class="reels" id="reels"></div><div id="result" role="status">Pick a game and spin.</div>
+<div class="controls"><div class="meter"><small>SESSION POINTS</small><b id="total">0</b></div><button id="spin">FREE SPIN</button><div class="meter"><small>LAST MATCH</small><b id="last">0</b></div></div>
+<p>Match 3, 4 or 5 from the left on any of the three rows for 10, 25 or 60 points. Every spin is free. No purchases, wagers or redemption.</p>
+</main>
+<script src="slots-engine.js"></script>
+<script>
+'use strict';
+const S=window.GDSlots,$=id=>document.getElementById(id),images={};
+const cells=[];let theme=S.THEMES[0],board=S.roll(),total=0,busy=false,rolling=[false,false,false,false,false];
+for(let c=0;c<S.COLS;c++){cells[c]=[];for(let r=0;r<S.ROWS;r++){const d=document.createElement('div'),v=document.createElement('canvas');d.className='cell';v.width=v.height=240;v.setAttribute('role','img');d.append(v);$('reels').append(d);cells[c][r]={d,v};}}
+function image(key){if(!images[key]){images[key]=new Image();images[key].src=S.artPath(key);}return images[key];}
+function draw(){const frame=Math.floor(performance.now()/100)%16;cells.forEach((col,c)=>col.forEach((cell,r)=>{
+ const [label,key]=theme.symbols[board[c][r]],img=image(key),g=cell.v.getContext('2d');cell.v.setAttribute('aria-label',label);g.clearRect(0,0,240,240);if(!img.complete||!img.naturalWidth)return;
+ const sheet=key[0]===':',w=sheet?img.naturalWidth/4:img.naturalWidth,h=sheet?img.naturalHeight/4:img.naturalHeight,k=Math.min(228/w,228/h);
+ g.globalAlpha=rolling[c]?.55:1;g.drawImage(img,sheet?(frame%4)*w:0,sheet?Math.floor(frame/4)*h:0,w,h,(240-w*k)/2,(240-h*k)/2,w*k,h*k);g.globalAlpha=1;}));}
+setInterval(draw,80);
+const clearMatches=()=>cells.flat().forEach(c=>c.d.classList.remove('match'));
+function select(t){theme=t;board=S.roll();clearMatches();document.documentElement.style.setProperty('--accent',t.accent);$('title').textContent=t.name;$('result').textContent='Press free spin.';$('last').textContent='0';
+ [...$('themes').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===t.id));t.symbols.forEach(s=>image(s[1]));}
+S.THEMES.forEach(t=>{const b=document.createElement('button');b.dataset.id=t.id;b.textContent=t.name;b.onclick=()=>{if(!busy)select(t);};$('themes').append(b);});
+const sleep=ms=>new Promise(done=>setTimeout(done,ms));
+async function spin(){if(busy)return;busy=true;$('spin').disabled=true;clearMatches();$('result').textContent='Reels spinning…';$('last').textContent='0';
+ const final=S.roll(),stopped=final.map(()=>false);rolling=final.map(()=>true);
+ const shuffle=setInterval(()=>{const next=S.roll();board=board.map((col,c)=>stopped[c]?col:next[c]);},90);
+ for(let c=0;c<S.COLS;c++){await sleep(c?180:600);stopped[c]=true;rolling[c]=false;board[c]=final[c];}
+ clearInterval(shuffle);const win=S.score(board);total+=win.points;$('total').textContent=total;$('last').textContent=win.points;win.matches.forEach(([c,r])=>cells[c][r].d.classList.add('match'));
+ $('result').textContent=win.points?'Match! +'+win.points+' practice points':'No matching row this spin.';busy=false;$('spin').disabled=false;}
+$('spin').onclick=spin;select(theme);
+</script></body></html>
