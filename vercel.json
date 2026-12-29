@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": null,
-  "installCommand": null,
-  "outputDirectory": "."
+  "installCommand": "true",
+  "buildCommand": "rm -rf public && mkdir -p public && cp -R *.html *.js *.webmanifest assets slots-web vendor public/",
+  "outputDirectory": "public"
 }
