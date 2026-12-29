@@ -26,3 +26,50 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
 })();
+
+/* CashWorld mode: the games are live on the CashWorld backend, so practice wording is swapped for live wording.
+   Runs only when a CashWorld session token is present. Text-only; the server decides every spin and shot. */
+(function () {
+  var hasToken = /[?&]token=/.test(location.search) || !!sessionStorage.getItem('cwToken');
+  if (!hasToken) return;
+  var swaps = [
+    ['PRACTICE · NO CASH VALUE', 'CASHWORLD · LIVE'],
+    ['PRACTICE · NO REAL MONEY', 'CASHWORLD · LIVE'],
+    ['DEMO • NO REAL MONEY • NOT REDEEMABLE', 'CASHWORLD · LIVE'],
+    ['Practice table ready', 'Live table ready'],
+    ['Practice points', 'Points'],
+    ['practice points', 'points'],
+    ['PRACTICE POINTS', 'POINTS'],
+    ['SESSION POINTS', 'SESSION POINTS']
+  ];
+  var hideIf = ['Every spin is free', 'Spins are free', 'Every spin is free.'];
+  function clean(root) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    var n;
+    while ((n = walker.nextNode())) {
+      var t = n.nodeValue, o = t;
+      for (var i = 0; i < swaps.length; i++) t = t.split(swaps[i][0]).join(swaps[i][1]);
+      if (t !== o) n.nodeValue = t;
+    }
+    document.querySelectorAll('p, li, td, div, section').forEach(function (el) {
+      if (el.dataset.cwHidden) return;
+      var txt = el.textContent || '';
+      for (var j = 0; j < hideIf.length; j++) {
+        if (txt.indexOf(hideIf[j]) !== -1 && el.children.length <= 2) { el.style.display = 'none'; el.dataset.cwHidden = '1'; break; }
+      }
+    });
+    document.querySelectorAll('table').forEach(function (tb) {
+      if ((tb.textContent || '').indexOf('Practice points') !== -1 && !tb.dataset.cwHidden) { tb.style.display = 'none'; tb.dataset.cwHidden = '1'; }
+    });
+  }
+  var pending = false;
+  function schedule() {
+    if (pending) return; pending = true;
+    setTimeout(function () { pending = false; clean(document.body); }, 150);
+  }
+  function start() {
+    clean(document.body);
+    new MutationObserver(schedule).observe(document.body, { subtree: true, childList: true, characterData: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
