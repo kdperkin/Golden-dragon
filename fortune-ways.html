@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2a0606"><title>Golden Dragon Fortune • Practice</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff5e2;font-family:system-ui,sans-serif;background:#1a0606 url(slots-web/fortune-pack/background.webp) center/cover fixed;text-align:center}
+main{width:min(980px,100%);margin:auto;padding:8px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header a,header button,.bar button{background:#3a0c0c;border:1px solid #d7a24a;border-radius:9px;padding:8px 12px;font:700 12px system-ui;color:#ffe49a;text-decoration:none;cursor:pointer}
+.tag{font-size:10px;font-weight:800;letter-spacing:.1em;color:#ffd98a}
+.cab{position:relative;width:100%;aspect-ratio:981/526;margin:6px auto 0}
+.cab>img.frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.cell{position:absolute;width:11.6%;height:22.5%;overflow:hidden;z-index:1;display:flex;align-items:center;justify-content:center;transition:filter .2s}
+.cell img{width:92%;height:92%;object-fit:contain;filter:drop-shadow(0 4px 4px #000a)}
+.cell.wildstack{height:76%;top:12.4%}
+.cell.wildstack img{height:100%;width:auto}
+.cell.hit{filter:drop-shadow(0 0 8px #ffd35b) brightness(1.15)}
+.dim .cell:not(.hit) img{filter:brightness(.55) drop-shadow(0 4px 4px #000a)}
+.logo{position:absolute;left:-2%;top:-6%;width:24%;z-index:3;filter:drop-shadow(0 0 10px #000)}
+.ways{position:relative;margin:4px auto 0;width:70%;z-index:3}
+.bar{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:10px;align-items:center;margin-top:10px}
+.meter{background:linear-gradient(#24471f,#0f2410);border:2px solid #e3b25b;border-radius:12px;padding:6px;min-height:58px}
+.meter small{display:block;font-size:10px;letter-spacing:.12em;color:#c9e9b5}
+.meter b{font-size:clamp(16px,3vw,26px);color:#ffe19b;font-variant-numeric:tabular-nums}
+#spin{width:100%;background:none;border:0;padding:0;cursor:pointer}
+#spin img{width:100%;max-width:120px;display:block;margin:auto;filter:drop-shadow(0 0 12px #ffd35b)}
+#spin:disabled{opacity:.6}
+#auto.on{border-color:#7dff9b;color:#7dff9b}
+#result{min-height:26px;margin:8px 0 0;font-weight:800;color:#ffe49a}
+p.note{font-size:11px;color:#d8c3a3}
+dialog{width:min(560px,92vw);color:#fff5e2;background:#2a0c0c;border:2px solid #e3b25b;border-radius:14px;text-align:center}
+dialog::backdrop{background:#120404cc}
+dialog table{width:100%;border-collapse:collapse;font-size:13px}dialog td,dialog th{padding:6px;border-bottom:1px solid #5a2a2a}
+dialog img.sym{width:48px;height:48px;object-fit:contain;vertical-align:middle}
+@media(max-width:600px){.bar{grid-template-columns:1fr 1fr 1fr}.logo{width:30%}}
+</style></head><body><main>
+<header><a href="index.html">‹ Game room</a><span class="tag">PRACTICE · NO CASH VALUE</span><button id="info">PAY TABLE</button></header>
+<div class="cab" id="cab">
+  <img class="frame" src="slots-web/fortune-pack/cabinet.webp" alt="">
+  <img class="logo" src="slots-web/fortune-pack/logo.webp" alt="Golden Dragon Fortune">
+</div>
+<img class="ways" src="slots-web/fortune-pack/ways.webp" alt="243 ways to win">
+<div id="result" role="status" aria-live="polite">Press spin. Every spin is free.</div>
+<div class="bar">
+  <div class="meter"><small>SESSION POINTS</small><b id="total">0</b></div>
+  <button id="spin" aria-label="Spin"><img src="slots-web/fortune-pack/spin.webp" alt="" id="spinImg"></button>
+  <div class="meter"><small>LAST WIN</small><b id="last">0</b></div>
+</div>
+<div class="bar" style="grid-template-columns:auto auto 1fr auto;margin-top:8px">
+  <a href="index.html" aria-label="Game room" title="Game room"><img src="slots-web/fortune-pack/home.webp" alt="" style="width:44px;vertical-align:middle"></a>
+  <button id="auto" aria-pressed="false">AUTO</button>
+  <p class="note">Spins are free. Points are session-only and have no cash value.</p>
+  <button id="infoBtn" aria-label="Pay table"><img src="slots-web/fortune-pack/info.webp" alt="" style="width:34px;vertical-align:middle"></button>
+</div>
+</main>
+<dialog id="guide"><h2 style="font-family:Georgia,serif;color:#ffd98a">Golden Dragon Fortune</h2><p>243 ways: match identical symbols on adjacent reels from the left. Each reel with a symbol in a row adds a way. The stacked wild fills a whole reel and stands in for any symbol. Wilds alone do not pay.</p>
+<table id="pays"></table><button id="close" class="secondary" style="margin-top:10px">CLOSE</button></dialog>
+<script src="fortune-ways-engine.js"></script>
+<script>
+'use strict';
+const F=window.FortuneWays,$=id=>document.getElementById(id);
+const NAMES={dragon:'Dragon',phoenix:'Phoenix',monk:'Monk',koi:'Koi',turtle:'Turtle',bell:'Bell',ingot:'Gold Ingot',lantern:'Lantern',scarab:'Scarab',jade:'Jade Coin',A:'A',K:'K',Q:'Q',J:'J',ten:'10'};
+const pos={cols:[21.4,35.4,49.3,63.3,77.3],rows:[28.1,53.2,77.9]};
+const cells=[];let grid=F.roll(),total=0,busy=false,auto=false;
+const cab=$('cab');
+for(let c=0;c<5;c++){cells[c]=[];for(let r=0;r<3;r++){const d=document.createElement('div');d.className='cell';d.style.left=(pos.cols[c]-5.8)+'%';d.style.top=(pos.rows[r]-11.3)+'%';const i=new Image();i.alt='';d.append(i);cab.append(d);cells[c][r]={d,i};}}
+function show(g){g.forEach((reel,c)=>{if(reel[0]===F.WILD&&reel.every(x=>x===F.WILD)){const d=cells[c][0].d;d.className='cell wildstack';d.style.left=(pos.cols[c]-5.8)+'%';d.style.top=(pos.rows[0]-11.3)+'%';d.style.height='76%';cells[c][0].i.src='slots-web/fortune-pack/wild.webp';cells[c][1].d.style.display='none';cells[c][2].d.style.display='none';return;}
+ [1,2].forEach(r=>cells[c][r].d.style.display='');cells[c][0].d.className='cell';cells[c][0].d.style.height='';cells[c][0].d.style.top=(pos.rows[0]-11.3)+'%';
+ reel.forEach((s,r)=>{const v=cells[c][r];v.d.className='cell';v.i.src='slots-web/fortune-pack/'+s+'.webp';});});}
+function shuffle(){return F.roll();}
+function markWins(win){const hit=F.winningCells(grid,win.wins);cab.classList.toggle('dim',hit.size>0);cells.forEach((col,c)=>col.forEach((cell,r)=>{if(hit.has(c+':'+r))cell.d.classList.add('hit');}));}
+function clearWins(){cab.classList.remove('dim');cells.flat().forEach(v=>v.d.classList.remove('hit'));}
+const sleep=ms=>new Promise(k=>setTimeout(k,ms));
+async function spin(){if(busy)return;busy=true;$('spin').disabled=true;clearWins();$('result').textContent='Reels spinning…';$('last').textContent='0';
+ const final=F.roll();const timer=setInterval(()=>show(shuffle()),90);try{
+ for(let c=0;c<5;c++){await sleep(c?170:550);}
+ clearInterval(timer);grid=final;show(grid);const win=F.score(grid);total+=win.points;$("total").textContent=total;$("last").textContent=win.points;
+ if(win.points){markWins(win);$('result').textContent='+'+win.points+' practice points · '+win.wins.map(w=>NAMES[w.symbol]+' ×'+w.ways+' ways').join(' · ');}
+ else $('result').textContent='No winning ways this spin.';
+ }catch(err){clearInterval(timer);$('result').textContent='Spin reset. Try again.';console.error(err);}
+ busy=false;$('spin').disabled=false;if(auto)setTimeout(()=>{if(auto&&!busy)spin();},900);}
+$('spin').onclick=spin;
+$('auto').onclick=()=>{auto=!auto;$('auto').classList.toggle('on',auto);$('auto').setAttribute('aria-pressed',String(auto));if(auto&&!busy)spin();};
+const info=()=>{const t=$('pays');t.innerHTML='<tr><th>Symbol</th><th>3 reels</th><th>4 reels</th><th>5 reels</th></tr>'+F.SYMBOLS.map(s=>'<tr><td><img class="sym" src="slots-web/fortune-pack/'+s+'.webp" alt=""> '+NAMES[s]+'</td>'+F.PAY[s].map(p=>'<td>'+p+' / way</td>').join('')+'</tr>').join('');$('guide').showModal();};
+$('info').onclick=info;$('infoBtn').onclick=info;$('close').onclick=()=>$('guide').close();
+show(grid);
+</script></body></html>
