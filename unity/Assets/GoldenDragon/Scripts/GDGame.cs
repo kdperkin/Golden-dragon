@@ -12,7 +12,7 @@ namespace GoldenDragon {
     public sealed class GDGame : MonoBehaviour {
         public int playerSeat = 2;
         public bool othersAutoFire = true;
-        public bool playerLaser;
+        public bool playerLaser = true;   // tap game: lightning by default (L switches to regular shots)
 
         [Header("Online (V10 server and Golden Dragon Supabase project)")]
         public string serverUrl = "http://localhost:8080";
@@ -262,7 +262,7 @@ namespace GoldenDragon {
                 if (i != playerSeat && !othersAutoFire) continue;
                 var c = engine.Cannons[i];
                 var f = engine.Nearest(c.X, c.Y);
-                if (f != null && engine.Time - c.Last > .65f + i * .14f) engine.Fire(i, f.X, f.Y, i == playerSeat ? playerLaser : i == 1);
+                if (f != null && engine.Time - c.Last > .65f + i * .14f) engine.Fire(i, f.X, f.Y, i == playerSeat ? playerLaser : true);
             }
         }
 
