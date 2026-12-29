@@ -122,9 +122,11 @@
       else if (e.code !== 'SIGNED_OUT') $('result').textContent = e.message;
       return null;
     }
+    $('total').textContent = money(CWS.balance - cost);          // the win shows when the reels stop
+    await window.GDSlotsView.spin(current, r.board);
     CWS.balance = r.balance;
     $('total').textContent = money(CWS.balance);
-    await window.GDSlotsView.spin(current, r.board);
+    if (window.CWLive) CWLive.celebrate(r.jackpots);
     window.GDSlotsView.win({ points: r.multiple, matches: r.matches, label: r.win ? '+' + money(r.win) : '' });
     $('last').textContent = money(r.win);
     if (r.win && r.limitClamped) $('result').textContent = 'Daily win limit reached. Paid ' + money(r.win) + ' this spin.';
@@ -219,6 +221,10 @@
       return;
     }
     CWS.ready = true;
+    if (window.CWLive) {
+      const strip = document.createElement('div'); strip.className = 'cwstrip'; document.querySelector('header').after(strip); CWLive.potsBar(strip);
+      api('/api/arcade/live').then(l => CWLive.setPots(l.pots)).catch(() => {});
+    }
     buildFunds();
     activate();
     setInterval(refresh, 15000);   // fallback; the live stream updates the balance at once

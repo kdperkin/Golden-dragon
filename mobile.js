@@ -7,7 +7,15 @@
 'use strict';
 const root=document.documentElement;
 const touch=()=>matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
-function fit(){const portrait=innerHeight>innerWidth*1.05;root.classList.toggle('touch',touch());root.classList.toggle('rotate',portrait&&touch());}
+// The table is as wide as the screen (16:9 up to 2.4:1), so it fills it without stretching. Fixed when the page loads.
+const phoneW=Math.max(innerWidth,innerHeight),phoneH=Math.min(innerWidth,innerHeight),shape=touch()?phoneW/phoneH:innerWidth/innerHeight;
+window.GD_W=Math.round(720*Math.min(2.4,Math.max(16/9,shape||16/9)));
+let reshape=0;
+function fitShape(){const now=touch()?Math.max(innerWidth,innerHeight)/Math.min(innerWidth,innerHeight):innerWidth/innerHeight,made=window.GD_W/720,want=Math.min(2.4,Math.max(16/9,now));
+ root.style.setProperty('--ar',Math.min(made*1.1,Math.max(made*.9,want)).toFixed(4));
+ clearTimeout(reshape);if(Math.abs(want/made-1)>.1&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||''))reshape=setTimeout(()=>{ // turned the phone or resized the window: rebuild at the new shape, same table
+  if(!window.CW?.active||document.getElementById('cwFunds')?.style.display==='grid')return;try{if(!window.GDFront?.active)sessionStorage.setItem('gdEnter',String(game.room))}catch{}location.reload()},700);}
+function fit(){fitShape();const portrait=innerHeight>innerWidth*1.05;root.classList.toggle('touch',touch());root.classList.toggle('rotate',portrait&&touch());}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,60));if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();
 // Map a screen point into table coordinates, including the 90° turn.
 window.GDMobile={rotated:()=>root.classList.contains('rotate'),

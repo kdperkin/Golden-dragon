@@ -98,8 +98,7 @@
     const spinId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
     try {
       const r = await api('/api/dragon/fortune/spin', { method: 'POST', body: JSON.stringify({ bet: cost, spinId }) });
-      CWF.busy = false;
-      setBalance(r.balance);
+      setBalance(CWF.balance - cost);      // the win shows when the reels stop: the page calls settle()
       return r;
     } catch (e) {
       CWF.busy = false;
@@ -109,6 +108,7 @@
     }
   }
   CWF.request = request;
+  CWF.settle = r => { CWF.busy = false; setBalance(r.balance); if (window.CWLive) CWLive.celebrate(r.jackpots); };
   CWF.busyNow = () => CWF.busy;
 
   // ---------- Add Funds (CashWorld cashier) ----------
@@ -194,6 +194,10 @@
       return;
     }
     CWF.ready = true;
+    if (window.CWLive) {
+      const strip = document.createElement('div'); strip.className = 'cwstrip'; document.querySelector('header').after(strip); CWLive.potsBar(strip);
+      api('/api/arcade/live').then(l => CWLive.setPots(l.pots)).catch(() => {});
+    }
     buildFunds();
     activate();
     setInterval(refresh, 15000);   // fallback; the live stream updates the balance at once

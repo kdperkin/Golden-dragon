@@ -1,0 +1,197 @@
+'use strict';
+// ============================================================
+//  Golden Dragon in CashWorld mode: full-screen table with floating controls, and Game Lobby 2 on the owner's art.
+//  Every number comes from the CashWorld backend (balance stream, GET /api/arcade/live). Every button does something;
+//  controls that did nothing on a real-money table (freeze, power shot, missions, computer seats) are not shown.
+//  Started by cashworld.js once the player's balance has loaded.
+// ============================================================
+(function () {
+  const $ = id => document.getElementById(id);
+  const whole = n => '$' + Math.round(n || 0).toLocaleString('en-US');
+  const W = 1672, H = 941;                                   // size of the lobby art
+  let CW, live = { pots: null, winners: [], biggestToday: 0, me: { wonToday: 0, betToday: 0 } };
+  const put = (id, t) => { const e = $(id); if (e && e.textContent !== t) e.textContent = t; };
+  function el(tag, attrs = {}, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) { if (k === 'onclick') e.onclick = v; else if (v === true) e.setAttribute(k, ''); else if (v !== false && v != null) e.setAttribute(k, v); }
+    e.append(...kids.filter(x => x != null)); return e;
+  }
+
+  const CSS = `
+html.cw body{padding:0}
+html.cw #game{width:min(100vw,calc(100dvh*var(--ar)));aspect-ratio:var(--ar);border:0;box-shadow:none;background:#12061e;--it:env(safe-area-inset-top);--ir:env(safe-area-inset-right);--ib:env(safe-area-inset-bottom);--il:env(safe-area-inset-left)}
+html.cw.rotate #game{width:min(100dvh,calc(100vw*var(--ar)));--it:env(safe-area-inset-right);--ir:env(safe-area-inset-bottom);--ib:env(safe-area-inset-left);--il:env(safe-area-inset-top)}
+html.cw .hud-top,html.cw .hud-bottom,html.cw .side,html.cw .station,html.cw #roomBanner,html.cw #bossPanel,html.cw #mission,html.cw #hint,html.cw #cinematicLabel{display:none!important}
+html.cw #table{left:0;top:0;width:100%;height:100%;box-shadow:none}
+html.cw #notice{top:22%}
+#cwHud{position:absolute;inset:0;z-index:5;pointer-events:none;font-family:system-ui;color:#fff}
+#cwHud>*{position:absolute;pointer-events:auto}
+#game #cwHud button,#game .cwpanel button{min-height:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#game #cwHud .fab{width:52px;height:52px;padding:0;border-radius:50%;border:2px solid #ffe08a;background:#2a0b45c9;color:#ffe9a8;box-shadow:0 3px 10px #0009;display:grid;place-items:center;align-content:center;gap:1px;font:800 9px/1 system-ui;letter-spacing:.06em;text-shadow:none}
+#game #cwHud .fab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#game #cwHud .fab[aria-pressed=true]{background:#ffc93a;color:#3a1500;border-color:#fff}
+#game #cwHud .fab:active{transform:scale(.94)}
+#hudMenu{left:calc(10px + var(--il));top:calc(10px + var(--it))}
+#cwHud .top{left:50%;top:calc(8px + var(--it));transform:translateX(-50%);pointer-events:none}
+#cwHud .right{right:calc(10px + var(--ir));bottom:calc(12px + var(--ib));display:grid;gap:10px}
+.pillbox{display:flex;align-items:center;gap:10px;height:44px;padding:0 6px 0 14px;border-radius:99px;border:2px solid #ffd873;background:#1c0730d9;box-shadow:0 3px 10px #0009;white-space:nowrap}
+.pillbox small{display:block;font:800 9px/1 system-ui;letter-spacing:.1em;color:#ffd98a}.pillbox b{display:block;font:900 18px/1.1 system-ui;font-variant-numeric:tabular-nums}
+#game #cwHud .mini{width:36px;height:36px;padding:0;border-radius:50%;border:2px solid #fff2b8;background:linear-gradient(#ffd64f,#e08a12);color:#3a1500;font:900 22px/1 system-ui;box-shadow:none;text-shadow:none}
+#game #cwHud .mini.add{background:linear-gradient(#5be36b,#0f8a2a);color:#fff}
+#cwHud .bal{left:calc(10px + var(--il));bottom:calc(12px + var(--ib))}
+#cwHud .betbox{left:calc(50% + 74px);bottom:calc(12px + var(--ib));padding:0 5px;gap:8px}.betbox div{min-width:46px;text-align:center}
+#cwHud .won{right:calc(10px + var(--ir));top:calc(10px + var(--it));padding:0 16px;pointer-events:none;height:42px}
+#hudPop{left:calc(24px + var(--il));bottom:calc(62px + var(--ib));font:900 26px system-ui;color:#7dff8a;text-shadow:0 2px 4px #000;pointer-events:none;opacity:0}
+#hudPop.go{animation:cwPop 1.6s ease-out}@keyframes cwPop{0%{opacity:0;transform:translateY(14px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.cwpanel{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:#0009;font:600 14px/1.35 system-ui;color:#fff}
+.cwpanel>div{position:relative;width:min(460px,88%);max-height:90%;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 18px 16px;border-radius:18px;border:2px solid #ffd873;background:linear-gradient(#34104f,#17062a);box-shadow:0 10px 40px #000}
+.cwpanel h2{margin:0 36px 10px 0;font:900 19px system-ui;color:#ffe08a}.cwpanel p{margin:0 0 10px;color:#e7dcf5}
+#game .cwpanel .x{position:absolute;right:10px;top:8px;width:36px;height:36px;padding:0;border:0;background:none;box-shadow:none;color:#fff;font:700 26px/1 system-ui}
+#game .cwpanel .row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;margin:0 0 7px;padding:8px 14px;border-radius:12px;border:1.5px solid #8a5fb8;background:#ffffff14;box-shadow:none;color:#fff;font:700 15px system-ui;text-align:left;text-shadow:none;text-decoration:none}
+.cwpanel .row b{color:#ffe08a;font-variant-numeric:tabular-nums}.cwpanel .row small{display:block;font:600 12px system-ui;color:#cdb9e6}.cwpanel .row b.up{color:#7dff8a}
+.cwpanel .bar{height:12px;border-radius:9px;background:#0007;overflow:hidden;margin:4px 0 12px}.cwpanel .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb52a,#ffe88a)}
+@media(min-width:1100px) and (min-height:600px){#cwHud>*,.cwpanel>div{zoom:1.4}}
+/* Lobby 2 */
+html.cw #lobbyPage{background:#14061f}
+html.cw #lobbyPage::before{content:'';position:absolute;inset:-20px;background:url(assets/lobby-theme.jpg) center/cover;filter:blur(16px) brightness(.45)}
+html.cw #themeStage{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100%,calc(100cqh*1.7768));aspect-ratio:1672/941;background:url(assets/lobby-theme.jpg) 0 0/100% 100%;container-type:inline-size}
+html.cw #front{container-type:size}
+#themeStage .t{position:absolute;display:flex;align-items:center;justify-content:center;gap:.6em;pointer-events:none;white-space:nowrap;color:#fff;font:900 2cqw/1 system-ui;text-shadow:0 .12cqw .2cqw #000;font-variant-numeric:tabular-nums}
+#themeStage .t em{font-style:normal;color:#ffe45a}#themeStage .t.s{font-size:1.45cqw}#themeStage .t.l{justify-content:flex-start}#themeStage .t.r{justify-content:flex-end}#themeStage .t.g{color:#5dff9a;font-size:1.12cqw}
+#themeStage .fav{font-size:3cqw;color:#ff3b4e;text-shadow:none}
+#game #themeStage .hs{box-shadow:none;min-height:0}#game #themeStage .hs:active{background:#fff2}`;
+
+  // ---------- Panels ----------
+  function panel(title, ...body) {
+    document.querySelector('.cwpanel')?.remove();
+    const p = el('section', { class: 'cwpanel', role: 'dialog', 'aria-label': title });
+    const box = el('div', {}, el('h2', {}, title), el('button', { class: 'x', 'aria-label': 'Close', onclick: () => p.remove() }, '×'), ...body);
+    p.append(box); p.onclick = e => { if (e.target === p) p.remove(); };
+    $('game').append(p); return box;
+  }
+  const close = () => document.querySelector('.cwpanel')?.remove();
+  const row = (label, value, onclick, sub, up) => el(onclick ? 'button' : 'div', { class: 'row', onclick }, el('span', {}, label, sub ? el('small', {}, sub) : null), value != null ? el('b', { class: up ? 'up' : null }, value) : null);
+  const go = url => () => { location.href = url; };
+  const ARCADE = 'https://www.cashworldarcade.com';
+
+  const GAMES = [
+    { id: 'mummy', name: 'Cleopatra’s Mummy', kind: 'Fish table', play: () => GDShell.enter(0) },
+    { id: 'meow', name: 'Kung Fu Meow', kind: 'Fish table', play: () => GDShell.enter(2) },
+    { id: 'depths', name: 'Amethyst Depths', kind: 'Fish table', play: () => GDShell.enter(1) },
+    { id: 'dynasty', name: 'Golden Dynasty', kind: 'Golden Slots', play: go('slots.html') },
+    { id: 'fortune', name: 'Fortune Ways', kind: '243-ways slot', play: go('fortune-ways.html') },
+  ];
+  const fav = new Set((() => { try { return JSON.parse(localStorage.getItem('gdFav') || '[]'); } catch { return []; } })());
+  function toggleFav(id) { fav.has(id) ? fav.delete(id) : fav.add(id); try { localStorage.setItem('gdFav', JSON.stringify([...fav])); } catch {} drawFavs(); }
+  function drawFavs() { for (const id of ['mummy', 'dynasty', 'meow']) put('fav-' + id, fav.has(id) ? '♥' : ''); }
+  function games(onlyFav) {
+    const list = GAMES.filter(g => !onlyFav || fav.has(g.id));
+    panel(onlyFav ? 'Your favorites' : 'All games', ...(list.length ? list.map(g => row(g.name, 'PLAY', () => { close(); g.play(); }, g.kind)) : [el('p', {}, 'No favorites yet. Tap the heart under a game to add it.')]));
+  }
+  async function winners() {
+    const box = panel('Top wins this week'); await pull();
+    box.append(...(live.winners.length ? live.winners.map((w, i) => row((i + 1) + '. ' + w.name, whole(w.amount), null, w.game + ' · ' + new Date(w.at).toLocaleDateString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }))) : [el('p', {}, 'No wins yet this week.')]));
+  }
+  const LABEL = { GAME_LOSS: 'Bet', GAME_WIN: 'Win', PURCHASE: 'Funds added', REDEMPTION: 'Redeemed' };
+  async function history() {
+    const box = panel('Your history'), wait = el('p', {}, 'Loading…'); box.append(wait);
+    try {
+      const { transactions } = await CW.api('/api/wallet/transactions?limit=30'); wait.remove();
+      const list = transactions.filter(t => t.coinType === 'POINTS');
+      box.append(...(list.length ? list.map(t => { const up = t.balanceAfter >= t.balanceBefore; return row(t.note || LABEL[t.type] || 'Balance change', (up ? '+' : '−') + whole(t.amount), null, new Date(t.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · balance ' + whole(t.balanceAfter), up); }) : [el('p', {}, 'Nothing here yet.')]));
+    } catch (e) { wait.textContent = e.message; }
+  }
+  async function level() {
+    const box = panel(CW.username), wait = el('p', {}, 'Loading…'); box.append(wait);
+    try {
+      const p = await CW.api('/api/player/progress'); wait.remove(); put('tLevel', 'LV ' + p.level);
+      const bar = el('div', { class: 'bar' }, el('i')); bar.firstChild.style.width = Math.round(p.xpIntoLevel / p.xpPerLevel * 100) + '%';
+      box.append(row('Level ' + p.level, p.xpIntoLevel + ' / ' + p.xpPerLevel + ' XP'), bar, row('Missions done', p.missionsDone + ' / ' + p.missionsTotal), row('Bet today', whole(live.me.betToday)), row('Won today', whole(live.me.wonToday)));
+    } catch (e) { wait.textContent = e.message; }
+    box.append(row('Sign out', null, () => CWAuth.signOut()));
+  }
+  function help() {
+    panel('Need help?', el('p', {}, 'Tap a fish to shoot it. Hold to keep firing. Each shot costs your bet, and wins go straight to your CashWorld balance.'),
+      el('p', {}, 'AUTO keeps firing. LOCK keeps aiming at one fish. Every result is decided by the CashWorld server, so aiming does not change your odds.'),
+      el('a', { class: 'row', href: 'tel:+19802654101' }, 'Call support', el('b', {}, '(980) 265-4101')), el('a', { class: 'row', href: 'mailto:Cashworldcasino@gmail.com' }, 'Email support'));
+  }
+  async function toggleSound(b) { try { await sound.enable(!sound.enabled); } catch {} b.querySelector('b').textContent = sound.enabled ? 'ON' : 'OFF'; }
+  function menu() {
+    const inGame = !window.GDFront.active, full = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+    const s = row('Sound', sound.enabled ? 'ON' : 'OFF', () => toggleSound(s));
+    panel('Menu', inGame ? row('Game lobby', null, () => { close(); GDShell.lobby(); }) : null, row('Add funds', whole(CW.balance), funds), s,
+      full ? row('Full screen', null, () => { close(); $('fullscreenButton').onclick?.(); }) : null, row('Need help?', null, help), row('CashWorld Arcade', null, go(ARCADE)), inGame ? null : row('Sign out', null, () => CWAuth.signOut()));
+  }
+  const funds = () => { close(); CW.openFunds(false); };
+
+  // ---------- Table HUD ----------
+  const ICON = {
+    menu: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+    auto: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4"/></svg>',
+    lock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>',
+  };
+  function fab(id, label, icon, onclick, text) { const b = el('button', { id, class: 'fab', 'aria-label': label, onclick }); b.innerHTML = icon + (text ? text : ''); return b; }
+  function buildHud() {
+    const hud = el('div', { id: 'cwHud' });
+    const top = el('div', { class: 'top' }); CWLive.potsBar(top);
+    hud.append(fab('hudMenu', 'Menu', ICON.menu, menu), top,
+      el('div', { class: 'pillbox won' }, el('div', {}, el('small', {}, 'WON TODAY'), el('b', { id: 'hudWonToday' }, '$0'))),
+      el('div', { class: 'pillbox bal' }, el('div', {}, el('small', {}, 'BALANCE'), el('b', { id: 'hudBal' }, '')), el('button', { class: 'mini add', 'aria-label': 'Add funds', onclick: funds }, '+')),
+      el('div', { id: 'hudPop' }),
+      el('div', { class: 'pillbox betbox' }, el('button', { class: 'mini', 'aria-label': 'Lower bet', onclick: () => changePower(-1) }, '−'), el('div', {}, el('small', {}, 'BET'), el('b', { id: 'hudBet' }, '')), el('button', { class: 'mini', 'aria-label': 'Raise bet', onclick: () => changePower(1) }, '+')),
+      el('div', { class: 'right' }, fab('hudLock', 'Lock on to a fish', ICON.lock, () => $('lock').click(), 'LOCK'), fab('hudAuto', 'Auto fire', ICON.auto, () => $('auto').click(), 'AUTO')));
+    $('game').append(hud);
+  }
+  /** Called every frame by the game loop (cheap: only writes when a value changed). */
+  function tick(bet) {
+    put('hudBal', whole(CW.balance)); put('hudBet', whole(bet)); put('hudWonToday', whole(live.me.wonToday));
+    for (const [a, b] of [['hudAuto', 'auto'], ['hudLock', 'lock']]) { const v = $(b).getAttribute('aria-pressed'), e = $(a); if (e && e.getAttribute('aria-pressed') !== v) e.setAttribute('aria-pressed', v); }
+  }
+  function won(r) {
+    live.me.wonToday = r.playerWonToday ?? live.me.wonToday;
+    if (r.points > 0) { const p = $('hudPop'); p.textContent = '+' + whole(r.points); p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
+    CWLive.celebrate(r.jackpots);
+  }
+
+  // ---------- Game Lobby 2 ----------
+  function buildLobby() {
+    const s = $('themeStage'); s.replaceChildren();
+    const at = (e, x, y, w, h) => { e.style.cssText = `left:${x / W * 100}%;top:${y / H * 100}%;width:${w / W * 100}%;height:${h / H * 100}%`; s.append(e); return e; };
+    const hit = (label, x, y, w, h, fn) => at(el('button', { class: 'hs', 'aria-label': label, onclick: fn }), x, y, w, h);
+    const text = (id, cls, x, y, w, h, t = '') => at(el('span', { id, class: 't ' + cls }, t), x, y, w, h);
+    hit('Winners list', 48, 4, 378, 58, winners); hit('How to play', 1586, 4, 64, 60, help);
+    hit('All games', 15, 228, 106, 100, () => games(false)); hit('Favorites', 15, 332, 106, 96, () => games(true)); hit('Golden Slots', 15, 432, 106, 94, GAMES[3].play);
+    hit('Cleopatra’s Mummy', 15, 530, 106, 96, GAMES[0].play); hit('Fortune Ways', 15, 630, 106, 98, GAMES[4].play); hit('More games', 134, 406, 54, 172, () => games(false));
+    hit('High Roller: Cleopatra’s Mummy', 188, 130, 424, 620, GAMES[0].play);
+    hit('Cleopatra’s Mummy', 632, 165, 335, 592, GAMES[0].play); hit('Golden Dynasty slots', 994, 170, 308, 586, GAMES[3].play); hit('Kung Fu Meow', 1330, 165, 312, 592, GAMES[1].play);
+    for (const [id, x] of [['mummy', 634], ['dynasty', 996], ['meow', 1334]]) { text('fav-' + id, 'fav', x, 694, 74, 64); hit('Favorite', x, 694, 74, 64, () => toggleFav(id)); }
+    hit('Need help?', 20, 82, 350, 74, help); hit('Need help?', 20, 82, 150, 134, help);
+    hit('Your level', 646, 770, 178, 165, level); hit('Your history', 850, 780, 145, 155, history); hit('Shop: add funds', 1030, 770, 140, 165, funds);
+    hit('Leaderboard', 1188, 762, 170, 172, winners); hit('Redeem', 1384, 762, 150, 172, go(ARCADE + '/?panel=redeem')); hit('Menu', 1560, 830, 88, 86, menu);
+    hit('Your account', 14, 796, 142, 140, level); hit('Add funds', 520, 800, 80, 74, funds); hit('Redeem', 520, 874, 80, 64, go(ARCADE + '/?panel=redeem'));
+    text('tBar1', '', 440, 8, 700, 54); text('tBar2', 's', 1165, 8, 408, 54); text('tPlate', 's', 1024, 182, 252, 58);
+    text('themeName', 's l', 172, 786, 340, 38); text('', 'g l', 184, 832, 118, 42, 'BALANCE'); text('themeBal', 's r', 352, 832, 160, 42); text('', 'g l', 184, 884, 118, 42, 'WON TODAY'); text('tWon', 's r', 352, 884, 160, 42);
+    text('', 's', 1080, 712, 180, 44, 'SLOTS'); text('tLevel', 's', 732, 862, 80, 32); text('', 's', 650, 902, 170, 32, 'MY LEVEL'); text('', 's', 850, 902, 145, 32, 'HISTORY'); text('', 's', 1384, 902, 150, 32, 'REDEEM');
+    drawFavs(); drawBars();
+  }
+  function bar(id, label, value) { const e = $(id); if (!e) return; const t = label + '|' + value; if (e.dataset.v === t) return; e.dataset.v = t; e.replaceChildren(el('em', {}, label), value); }
+  function drawBars() {
+    const p = CWLive.pots;
+    if (p) { bar('tBar1', 'MEGA JACKPOT', CWLive.usd(p.mega)); bar('tBar2', 'GRAND', CWLive.usd(p.grand)); bar('tPlate', 'MAJOR', CWLive.usd(p.major)); }
+    else { bar('tBar1', 'YOUR BALANCE', whole(CW.balance)); bar('tBar2', 'TOP WIN TODAY', whole(live.biggestToday)); bar('tPlate', 'BETS FROM', '$1'); }
+    put('themeBal', whole(CW.balance)); put('themeName', CW.username); put('tWon', whole(live.me.wonToday));
+  }
+  async function pull() { try { live = await CW.api('/api/arcade/live'); CWLive.setPots(live.pots); drawBars(); } catch {} }
+
+  function start(cw) {
+    CW = cw;
+    document.documentElement.classList.add('cw');
+    document.head.append(el('style', {}, CSS));
+    buildHud(); buildLobby(); pull();
+    CWLive.onPots.push(drawBars);
+    CW.api('/api/player/progress').then(p => put('tLevel', 'LV ' + p.level)).catch(() => {});
+    setInterval(() => { if (!document.hidden) pull(); }, 30000);
+    setInterval(() => { if (window.GDFront.active) drawBars(); }, 250);
+  }
+  window.CWHud = { start, tick, won, refresh: () => pull() };
+})();

@@ -1,16 +1,78 @@
 // ============================================================
-//  Live CashWorld balance for the Golden Dragon pages. Opens one stream to the backend
-//  (GET /api/balance/stream). The server pushes the balance the moment it changes, so the
-//  page does not need to poll. Reconnects on its own; the page's slower poll is the fallback.
+//  Live CashWorld data for the Golden Dragon pages. One stream (GET /api/balance/stream) pushes the
+//  balance, the jackpot pots and jackpot wins the moment they change. Reconnects on its own; the
+//  page's slower poll is the fallback. Also draws the pots strip and the jackpot win screen, so the
+//  fish table, the slots and the lobby all show the same thing.
 // ============================================================
 (function () {
-  function open(api, token, onBalance) {
+  var TIERS = ['minor', 'major', 'grand', 'mega'];
+  var usd = function (n) { return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var whole = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
+  var state = { pots: null }, bars = [], ownUntil = 0;
+
+  function open(api, token, onBalance, onEvent) {
     if (!window.EventSource || !token) return null;
     var es = new EventSource(api.replace(/\/$/, '') + '/api/balance/stream?token=' + encodeURIComponent(token));
     es.onmessage = function (e) {
       try { var b = JSON.parse(e.data).balance; if (typeof b === 'number') onBalance(b); } catch (err) {}
     };
+    es.addEventListener('jackpots', function (e) { try { setPots(JSON.parse(e.data)); } catch (err) {} });
+    es.addEventListener('jackpotwin', function (e) {
+      try {
+        var wins = JSON.parse(e.data).wins;
+        setTimeout(function () { if (Date.now() > ownUntil) note(wins); }, 1200);   // the winner sees the full win screen instead
+        if (onEvent) onEvent('jackpotwin', wins);
+      } catch (err) {}
+    });
     return es;
   }
-  window.CWLive = { open: open };
+
+  // ---- pots strip: hidden until real pots exist ----
+  function setPots(p) { state.pots = p || null; bars.forEach(draw); (window.CWLive.onPots || []).forEach(function (f) { f(state.pots); }); }
+  function draw(bar) {
+    bar.hidden = !state.pots;
+    if (!state.pots) return;
+    TIERS.forEach(function (t) { var b = bar.querySelector('[data-t=' + t + '] b'), v = usd(state.pots[t] || 0); if (b.textContent !== v) { b.textContent = v; } });
+  }
+  function css() {
+    if (document.getElementById('cwLiveCss')) return;
+    var s = document.createElement('style'); s.id = 'cwLiveCss';
+    s.textContent = '.cwpots{display:flex;gap:6px;justify-content:center;pointer-events:none}.cwpots[hidden]{display:none}' +
+      '.cwpots span{display:flex;flex-direction:column;align-items:center;min-width:72px;padding:2px 10px 3px;border-radius:10px;border:1.5px solid #ffd873;color:#fff;font:800 10px/1.15 system-ui;letter-spacing:.08em;box-shadow:0 2px 8px #000a}' +
+      '.cwpots b{font:900 14px/1.15 system-ui;color:#fff4c2;letter-spacing:0;font-variant-numeric:tabular-nums}' +
+      '.cwpots [data-t=minor]{background:#143f8fe0}.cwpots [data-t=major]{background:#561c91e0}.cwpots [data-t=grand]{background:#8f1713e0}.cwpots [data-t=mega]{background:#8f1450e0}' +
+      '#cwJackpot{position:absolute;inset:0;z-index:70;display:grid;place-items:center;background:#0009;text-align:center;font-family:system-ui;animation:cwIn .25s}' +
+      '#cwJackpot div{padding:18px 40px;border-radius:20px;border:4px solid #ffd873;background:radial-gradient(circle at 50% 20%,#a0251c,#3a0508);box-shadow:0 0 60px #ffb300}' +
+      '#cwJackpot small{display:block;font-weight:900;font-size:20px;letter-spacing:.14em;color:#ffe9a0}#cwJackpot b{display:block;font-weight:900;font-size:58px;line-height:1.1;color:#fff3b0;text-shadow:0 3px 0 #7a3b00}' +
+      '#cwNote{position:absolute;left:50%;top:16%;transform:translateX(-50%);z-index:69;padding:6px 16px;border-radius:99px;background:#2a0b45ee;border:1.5px solid #ffd873;color:#ffe9a0;font:800 14px system-ui;white-space:nowrap;pointer-events:none}@keyframes cwIn{from{opacity:0}}';
+    document.head.appendChild(s);
+  }
+  var host = function () { return document.getElementById('game') || document.body; };
+  function potsBar(parent) {
+    css();
+    var bar = document.createElement('div'); bar.className = 'cwpots'; bar.setAttribute('aria-label', 'Jackpots');
+    bar.innerHTML = TIERS.map(function (t) { return '<span data-t="' + t + '">' + t.toUpperCase() + '<b></b></span>'; }).join('');
+    parent.appendChild(bar); bars.push(bar); draw(bar);
+    return bar;
+  }
+  /** The player's own jackpot, from the result of their bet. */
+  function celebrate(wins) {
+    if (!wins || !wins.length) return;
+    css(); ownUntil = Date.now() + 5000;
+    var old = document.getElementById('cwJackpot'); if (old) old.remove();
+    var el = document.createElement('div'); el.id = 'cwJackpot'; el.setAttribute('role', 'status');
+    if (host() === document.body) el.style.position = 'fixed';
+    var total = wins.reduce(function (a, w) { return a + w.amount; }, 0);
+    el.innerHTML = '<div><small>' + wins.map(function (w) { return w.tier.toUpperCase(); }).join(' + ') + ' JACKPOT</small><b>' + whole(total) + '</b><small>PAID TO YOUR BALANCE</small></div>';
+    el.onclick = function () { el.remove(); };
+    host().appendChild(el); setTimeout(function () { el.remove(); }, 5000);
+  }
+  function note(wins) {
+    css(); var old = document.getElementById('cwNote'); if (old) old.remove();
+    var el = document.createElement('div'); el.id = 'cwNote';
+    if (host() === document.body) el.style.position = 'fixed';
+    el.textContent = wins.map(function (w) { return w.tier.toUpperCase() + ' jackpot just hit: ' + whole(w.amount); }).join('  ·  ');
+    host().appendChild(el); setTimeout(function () { el.remove(); }, 4000);
+  }
+  window.CWLive = { open: open, potsBar: potsBar, setPots: setPots, celebrate: celebrate, onPots: [], usd: usd, get pots() { return state.pots; } };
 })();

@@ -46,6 +46,8 @@
     return data;
   }
 
+  CW.api = api;
+
   // ---------- Banner shown when the session is missing or expired ----------
   function blocker(title, text) {
     let el = $('cwBlock');
@@ -111,7 +113,7 @@
       .then(r => {
         CW.inflight--;
         if (CW.inflight === 0) CW.balance = r.balance;
-        else CW.balance = Math.min(CW.balance + (r.points || 0), r.balance);
+        else CW.balance = Math.min(CW.balance + (r.points || 0) + (r.jackpots || []).reduce((a, w) => a + w.amount, 0), r.balance);
         if (r.points > 0) {
           const mult = r.points / r.cost;
           const f = pickFish(mult, aim);
@@ -122,6 +124,7 @@
           CW.lastAt = now;
           CW.won += r.points;
         }
+        if (window.CWHud) CWHud.won(r);
       })
       .catch(e => {
         CW.inflight--;
@@ -165,53 +168,15 @@
     window.ledgerReward = function () {};               // and pays each win (see sendShot)
     window.canShoot = function () { return CW.balance >= bet(); };
 
-    const origHud = window.moneyHud;
-    window.moneyHud = function () {
-      origHud();
-      setText('hudBalance', money(CW.balance));
-      setText('hudCost', money(bet()));
-      setText('hudLast', money(CW.last));
-      setText('hudWon', money(CW.won));
-      setText('hudSpent', money(CW.spent));
-      setText('level', money(bet()));
-      // Jackpot plaques: big characters pay 100x the bet and up (server boss prizes), shown at the current bet.
-      for (const id of ['minor', 'major', 'grand', 'mini']) setText(id, money(bet() * 100) + '+');
-    };
+    window.moneyHud = function () { if (window.CWHud) CWHud.tick(bet()); };   // the floating HUD (cw-hud.js) shows every number
 
-    // The player's own "+" button opens the CashWorld Add Funds panel instead of demo points.
-    const add = $('addFunds');
-    if (add) { add.title = 'Add funds'; add.setAttribute('aria-label', 'Add funds'); add.onclick = () => openFunds(false); }
-
-    // Exit returns to the arcade (there is no Golden Dragon lobby in CashWorld mode).
-    const exit = $('lobbyExit');
-    if (exit) { exit.title = 'Back to arcade'; exit.setAttribute('aria-label', 'Back to arcade'); exit.onclick = () => { location.href = ARCADE; }; }
-
-    // Practice-only parts that would mislead in real-money play: missions (their rewards aren't paid by the
-    // server), practice-point jackpot plaques and the computer players' seats.
+    // Practice-only parts never run on a real-money table: missions pay practice points.
     window.startMission = function () {};
     window.missionCatch = function () {};
-    const ms = $('mission'); if (ms) ms.hidden = true;
-    for (const id of ['minor', 'major', 'grand', 'mini']) { const b = $(id); if (b) b.dataset.cw = '1'; }
-    const labels = { hudBalance: 'BALANCE', hudSpent: 'TOTAL BET', hudCost: 'BET PER SHOT', hudLast: 'LAST WIN', hudWon: 'TOTAL WON' };
-    for (const [id, text] of Object.entries(labels)) { const sp = $(id)?.parentElement?.querySelector('span'); if (sp) sp.textContent = text; }
-
-    const st = document.createElement('style'); st.textContent = '#level::before{content:none}'; document.head.appendChild(st);
-
-    // Golden Slots in CashWorld mode: the same session carries over (sessionStorage) to slots.html.
-    const icons = document.querySelector('.side-left .icons');
-    if (icons) {
-      const sb = document.createElement('button');
-      sb.className = 'ico-btn'; sb.textContent = '🎰'; sb.title = 'Golden Slots';
-      sb.setAttribute('aria-label', 'Golden Slots');
-      sb.onclick = () => { location.href = 'slots.html'; };
-      icons.append(sb);
-    }   // bet shows "$3", not "x3"
-
-    const title = document.querySelector('.hud-title span');
-    if (title) title.textContent = 'CASHWORLD ARCADE';
     const main = $('game');
     if (main) main.setAttribute('aria-label', 'Golden Dragon fishing arcade');
   }
+  CW.openFunds = openFunds;
 
   // ---------- Add Funds (CashWorld cashier) ----------
   const AMOUNTS = [10, 20, 50, 100, 200, 500];
@@ -220,17 +185,17 @@
   const BTN = 'margin:5px;padding:12px 16px;min-width:88px;border-radius:12px;border:2px solid #e8b44c;background:#3a1d40;color:#ffe9c4;font:800 18px system-ui;cursor:pointer';
 
   function buildFunds() {
-    const ov = el('div', 'position:fixed;inset:0;z-index:60;display:none;place-items:center;background:#000b;font:600 15px system-ui;color:#ffe9c4');
+    const ov = el('div', 'position:absolute;inset:0;z-index:60;display:none;place-items:center;background:#000b;font:600 15px system-ui;color:#ffe9c4');
     ov.id = 'cwFunds';
     ov.addEventListener('click', e => { if (e.target === ov) closeFunds(); });
-    const box = el('div', 'position:relative;width:min(560px,92vw);padding:22px 20px;border:2px solid #e8b44c;border-radius:18px;background:linear-gradient(#3b1c3f,#22102a);text-align:center');
+    const box = el('div', 'position:relative;width:min(560px,92%);max-height:94%;overflow:auto;padding:16px 20px;border:2px solid #e8b44c;border-radius:18px;background:linear-gradient(#3b1c3f,#22102a);text-align:center');
     const x = el('button', 'position:absolute;right:10px;top:8px;background:none;border:0;color:#ffe9c4;font:700 26px system-ui;cursor:pointer', '×');
     x.setAttribute('aria-label', 'Close'); x.onclick = closeFunds;
     const h = el('h2', 'margin:0 0 4px;color:#ffd45d;letter-spacing:.06em', 'ADD FUNDS');
     const sub = el('p', 'margin:0 0 12px;opacity:.85'); sub.id = 'cwFundsSub';
     const body = el('div'); body.id = 'cwFundsBody';
     const status = el('p', 'min-height:20px;margin:10px 0 0;color:#ffd45d'); status.id = 'cwFundsStatus'; status.setAttribute('role', 'status');
-    box.append(x, h, sub, body, status); ov.appendChild(box); document.body.appendChild(ov);
+    box.append(x, h, sub, body, status); ov.appendChild(box); $('game').appendChild(ov);   // inside the game, so it turns with it on an upright phone
   }
   function fundsStatus(t) { $('cwFundsStatus').textContent = t || ''; }
   function stepAmount() {
@@ -304,7 +269,10 @@
     game.cannons[2].power = 1;
     GDShell.setPlayer(CW.username);
     // Open the game lobby first; the player picks a game. (Tables are entered from the lobby tiles.)
-    GDShell.lobby();
+    if (window.CWHud) CWHud.start(CW);
+    let again = null; try { again = sessionStorage.getItem('gdEnter'); sessionStorage.removeItem('gdEnter'); } catch {}
+    if (again !== null && [0, 1, 2].includes(Number(again))) GDShell.enter(Number(again));   // the phone was turned mid-game (mobile.js)
+    else GDShell.lobby();
     setInterval(refreshBalance, 15000);   // fallback; the live stream below updates the balance at once
     window.CWLive && CWLive.open(API, token, b => { if (CW.inflight === 0) CW.balance = b; });
   }
