@@ -25,7 +25,36 @@
     ladder: [1, 2, 3, 5, 10, 15, 20, 30, 50, 100], betIdx: 0,
     inflight: 0, username: '', zeroPrompted: false,
   };
-  if (!token) return;
+  if (!token) {
+    // Standalone sign-in: CashWorld mobile ID + password (same accounts as the arcade).
+    const f = document.getElementById('cwLoginForm');
+    const user = document.getElementById('cwUser'), pass = document.getElementById('cwPass');
+    const rem = document.getElementById('cwRemember'), st = document.getElementById('cwStatus');
+    const btn = document.getElementById('cwSubmit');
+    try { const saved = localStorage.getItem('cwRememberedUser'); if (saved && user) { user.value = saved; rem.checked = true; } } catch {}
+    if (f) f.onsubmit = async e => {
+      e.preventDefault();
+      const name = user.value.trim(), password = pass.value;
+      if (!name || !password) { st.textContent = 'Enter your mobile ID and password.'; return; }
+      btn.disabled = true; st.textContent = 'Signing in…';
+      try {
+        const r = await fetch(API + '/api/auth/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: name, password }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.accessToken) { st.textContent = d.error || d.message || 'Sign-in failed. Check your ID and password.'; return; }
+        try {
+          sessionStorage.setItem('cwToken', d.accessToken);
+          if (rem.checked) localStorage.setItem('cwRememberedUser', name); else localStorage.removeItem('cwRememberedUser');
+        } catch {}
+        pass.value = '';
+        location.reload();
+      } catch { st.textContent = 'Can’t reach CashWorld. Try again.'; }
+      finally { btn.disabled = false; }
+    };
+    return;
+  }
 
   const $ = id => document.getElementById(id);
   const money = n => '$' + Math.round(n).toLocaleString('en-US');
@@ -177,9 +206,11 @@
     const add = $('addFunds');
     if (add) { add.title = 'Add funds'; add.setAttribute('aria-label', 'Add funds'); add.onclick = () => openFunds(false); }
 
-    // Exit returns to the arcade (there is no Golden Dragon lobby in CashWorld mode).
+    // Exit from a table returns to the Golden Dragon lobby (shell default); logout ends the CashWorld session.
     const exit = $('lobbyExit');
-    if (exit) { exit.title = 'Back to arcade'; exit.setAttribute('aria-label', 'Back to arcade'); exit.onclick = () => { location.href = ARCADE; }; }
+    if (exit) { exit.title = 'Back to lobby'; exit.setAttribute('aria-label', 'Back to lobby'); }
+    const lo = $('logoutProfile');
+    if (lo) lo.onclick = () => { try { sessionStorage.removeItem('cwToken'); } catch {} location.reload(); };
 
     // Practice-only parts that would mislead in real-money play: missions (their rewards aren't paid by the
     // server), practice-point jackpot plaques and the computer players' seats.
@@ -273,6 +304,7 @@
   // ---------- Start ----------
   async function boot() {
     if (!window.GDShell || typeof game === 'undefined') { blocker('Something went wrong', 'The game did not load. Open it again from the arcade.'); return; }
+    GDShell.loading('Signing in…');
     try {
       const [me, cfg] = await Promise.all([api('/api/cashier/me'), api('/api/dragon/config').catch(() => null)]);
       CW.balance = Number(me.balance) || 0;
@@ -287,9 +319,7 @@
     CW.active = true;
     game.cannons[2].power = 1;
     GDShell.setPlayer(CW.username);
-    await GDShell.enter(0);
-    // single player: the other three seats are empty (the table setup names them after computer players)
-    for (const n of [1, 2, 4]) { const sm = document.querySelector('.s' + n + ' small'); if (sm) sm.textContent = 'OPEN SEAT'; }
+    GDShell.lobby();
     setInterval(refreshBalance, 5000);
   }
   window.addEventListener('load', boot);
