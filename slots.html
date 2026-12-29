@@ -1,21 +1,24 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10081a"><title>Golden Dragon Slots • Practice</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10081a"><title>Golden Dragon Slots • Practice</title><link rel="icon" href="slots-web/pack/logo.webp">
 <style>
-:root{--accent:#ffc242}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(#10081acc,#0b0615f2),url(slots-web/asset-pack/environment/temple.webp) center/cover fixed;color:#fff5e2;font-family:system-ui,sans-serif;text-align:center}
-main{width:min(900px,100%);margin:auto;padding:8px}header{display:flex;justify-content:space-between;align-items:center;gap:8px}header a{color:#ffe49a;text-decoration:none;border:1px solid #9d783e;border-radius:8px;padding:8px 12px;font-size:13px}
+:root{--accent:#ffc242}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(#10081acc,#0b0615f2),url(slots-web/pack/temple_gold.webp) center/cover fixed;color:#fff5e2;font-family:system-ui,sans-serif;text-align:center}
+main{width:min(900px,100%);margin:auto;padding:8px}header{display:flex;justify-content:space-between;align-items:center;gap:8px}#close,header button{background:#21112e;border:1px solid #9d783e;border-radius:8px;padding:8px 12px;font-size:13px;color:#ffe49a}dialog{width:min(420px,92vw);max-height:92vh;color:#fff5e2;background:#1d1030;border:2px solid #f0c566;border-radius:14px;text-align:center}dialog::backdrop{background:#08051099}dialog img.logo{width:55%}#pays{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}#pays figure{margin:0;background:#2b1a44;border-radius:8px;padding:6px}#pays img{width:100%;height:60px;object-fit:contain}#pays figcaption{font-size:11px}table{width:100%}header a,header button{white-space:nowrap}header .tag{font-size:10px}header a{color:#ffe49a;text-decoration:none;border:1px solid #9d783e;border-radius:8px;padding:8px 12px;font-size:13px}
 .tag{font-size:11px;font-weight:800;letter-spacing:.1em;color:#9fead5}nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}button{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation}
 nav button{flex:1 0 auto;background:#21112e;border:1px solid #6b4a6f;border-radius:8px;padding:8px 10px;font-size:12px}nav button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:800}button:disabled{opacity:.6}
-#stage{width:100%;max-width:900px;margin:auto;aspect-ratio:10/7}#stage canvas{border-radius:14px;display:block;width:100%!important;height:100%!important}
+#stage{width:100%;max-width:900px;margin:auto;aspect-ratio:10/8;position:relative}#splash{position:absolute;inset:0;margin:auto;width:60%;pointer-events:none}#stage canvas{border-radius:14px;display:block;width:100%!important;height:100%!important}
 #result{min-height:28px;margin:8px 0;font-weight:700}.controls{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}.meter{border:1px solid #785a41;border-radius:10px;padding:6px;background:#1d1128}.meter small{display:block;font-size:10px;color:#cba8df}.meter b{font-size:24px;color:#ffe19b}
 #spin{min-height:60px;border:2px solid #ffe8a8;border-radius:12px;background:linear-gradient(#fff2b3,#f5bf56 45%,#9a651d);color:#311b0d;font-weight:900;font-size:22px}
-p{font-size:12px;color:#cbb4d9}@media(orientation:landscape) and (max-height:520px){main{padding:3px 8px}#stage{width:auto;height:calc(100vh - 140px);min-height:200px}header a{padding:3px 8px}nav{padding-bottom:2px}nav button{padding:4px 8px}#spin{min-height:44px}.meter{padding:2px}.meter b{font-size:18px}#result{margin:2px 0;min-height:18px;font-size:13px}main p{display:none}}
+p{font-size:12px;color:#cbb4d9}@media(orientation:landscape) and (max-height:520px){main{padding:3px 8px}#stage{width:auto;height:calc(100vh - 140px);min-height:200px}header a,header button{padding:3px 8px}nav{padding-bottom:2px}nav button{padding:4px 8px}#spin{min-height:44px}.meter{padding:2px}.meter b{font-size:18px}#result{margin:2px 0;min-height:18px;font-size:13px}main>p{display:none}}
 </style></head><body><main>
-<header><a href="index.html">‹ Fish table</a><span class="tag">PRACTICE · NO CASH VALUE</span></header>
+<header><a href="index.html">‹ Fish table</a><span class="tag">PRACTICE · NO CASH VALUE</span><button id="info">PAY TABLE</button></header>
 <nav id="themes" aria-label="Slot games"></nav>
-<div id="stage"></div><div id="result" role="status">Pick a game and spin.</div>
+<div id="stage"><img id="splash" src="slots-web/pack/logo.webp" alt="Golden Dragon"></div><div id="result" role="status">Pick a game and spin.</div>
 <div class="controls"><div class="meter"><small>SESSION POINTS</small><b id="total">0</b></div><button id="spin">FREE SPIN</button><div class="meter"><small>LAST MATCH</small><b id="last">0</b></div></div>
 <p>Match 3, 4 or 5 from the left on any of the three rows for 10, 25 or 60 points. Every spin is free. No purchases, wagers or redemption.</p>
 </main>
+<dialog id="guide" aria-labelledby="guideName"><img class="logo" src="slots-web/pack/logo.webp" alt="Golden Dragon"><h2 id="guideName"></h2><div id="pays"></div>
+<table><tr><th>Match from the left</th><th>Practice points</th></tr><tr><td>3</td><td>10</td></tr><tr><td>4</td><td>25</td></tr><tr><td>5</td><td>60</td></tr></table>
+<p>Each of the three rows counts on its own. All six symbols are equally likely. Spins are free and points have no cash value.</p><form method="dialog"><button id="close">CLOSE</button></form></dialog>
 <script src="vendor/pixi.min.js"></script>
 <script src="slots-engine.js"></script>
 <script src="slots-gl.js"></script>
@@ -24,12 +27,12 @@ p{font-size:12px;color:#cbb4d9}@media(orientation:landscape) and (max-height:520
 const S=window.GDSlots,V=window.GDSlotsView,$=id=>document.getElementById(id);
 let theme=S.THEMES[0],board=S.roll(),total=0,busy=true;
 function lock(on){busy=on;$('spin').disabled=on;[...$('themes').children].forEach(b=>b.disabled=on);}
-async function select(t){lock(true);$('result').textContent='Loading…';try{board=S.roll();await V.select(t,board);theme=t;document.documentElement.style.setProperty('--accent',t.accent);$('last').textContent='0';
+async function select(t){lock(true);$('result').textContent='Loading…';try{board=S.roll();await V.select(t,board);theme=t;$('splash')?.remove();$('guideName').textContent=t.name;$('pays').replaceChildren(...t.symbols.map(([label,key])=>{const f=document.createElement('figure'),i=new Image(),c=document.createElement('figcaption');i.src=S.artPath(key);i.alt='';c.textContent=label;f.append(i,c);return f;}));document.documentElement.style.setProperty('--accent',t.accent);$('last').textContent='0';
  [...$('themes').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===t.id));$('result').textContent='Press free spin.';}catch(e){$('result').textContent='Artwork did not load. Tap the game again.';}lock(false);}
 async function spin(){if(busy)return;lock(true);$('result').textContent='Reels spinning…';$('last').textContent='0';
  const final=S.roll();await V.spin(board,final);board=final;const win=S.score(board);V.win(win);total+=win.points;$('total').textContent=total;$('last').textContent=win.points;
  $('result').textContent=win.points?'Match! +'+win.points+' practice points':'No matching row this spin.';lock(false);}
 S.THEMES.forEach(t=>{const b=document.createElement('button');b.dataset.id=t.id;b.textContent=t.name;b.onclick=()=>{if(!busy)select(t);};$('themes').append(b);});
-$('spin').onclick=spin;lock(true);
+$('spin').onclick=spin;$('info').onclick=()=>$('guide').showModal();lock(true);
 V.init($('stage')).then(()=>select(theme)).catch(()=>{$('result').textContent='This game needs WebGL. Try another browser or update this one.';});
 </script></body></html>

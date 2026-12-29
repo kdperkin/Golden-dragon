@@ -2,18 +2,24 @@
 // Practice slots: free spins, session-only points. No stake, balance, account or redemption.
 (function (root) {
   const COLS = 5, ROWS = 3, SYMBOLS = 6, PAY = { 3: 10, 4: 25, 5: 60 };
-  const t = (id, name, accent, symbols) => ({ id, name, accent, symbols });
-  // [label, art key]; ':' marks a 4x4 animation sheet. Same line-up as unity/SLOTS_README.md.
+  const t = (id, name, accent, symbols, scene) => ({ id, name, accent, symbols, scene });
+  // Art from the owner's developer handoff pack (slots-web/pack). The first two symbols of a game also stand over its cabinet.
+  const ART = { dragon: ['Dragon', 'electric_blue_dragon'], serpent: ['Nile Serpent', 'serpent_royal'], royal: ['Royal Phoenix', 'phoenix_royal'], phoenix: ['Phoenix', 'phoenix'],
+    monkGold: ['Gold Monk', 'monk_gold'], monkRed: ['Red Monk', 'monk_red'], buddha: ['Lucky Buddha', 'lucky_buddha'], lion: ['Guardian Lion', 'red_guardian'],
+    mummy: ['Mummy', 'mummy'], cat: ['Temple Cat', 'cat'], goldShark: ['Gold Shark', 'golden_shark'], blueShark: ['Armored Shark', 'armored_blue_shark'],
+    fortune: ['Fortune Fish', 'fortune_fish'], goldFish: ['Golden Fish', 'golden_fish'], koi: ['Koi', 'koi'], turtle: ['Turtle', 'turtle'], octopus: ['Octopus', 'octopus'],
+    ray: ['Manta Ray', 'ray'], cyan: ['Cyan Fish', 'cyan'], striped: ['Striped Fish', 'striped'], pink: ['Pink Fish', 'pink_fish'], puffer: ['Puffer', 'puffer'], clown: ['Clownfish', 'clownfish'] };
+  const game = (id, name, accent, scene, ids) => t(id, name, accent, ids.split(' ').map(k => ART[k]), scene);
   const THEMES = [
-    t('dragon', "Golden Dragon Fortune", '#ffc242', [['Dragon','characters/electric-blue-dragon'],['Serpent',':serpent'],['Gold Shark',':golden'],['Koi',':koi'],['Phoenix',':phoenix'],['Turtle',':turtle']]),
-    t('pharaoh', "Pharaoh's Riches", '#faa63d', [['Pharaoh','characters/pharaoh'],['Anubis','characters/anubis'],['Monk',':monk'],['Gold Shark',':golden'],['Bastet','characters/bastet'],['Koi',':koi']]),
-    t('mummy', "Mummy's Curse", '#b8e37a', [['Mummy King','characters/mummyking'],['Mummy',':mummy'],['Silver Mummy','characters/silvermummy'],['Anubis','characters/anubis'],['Cat',':cat'],['Dark Shark','symbols/dark']]),
-    t('phoenix', "Rise of the Phoenix", '#ff7a3b', [['Phoenix',':phoenix'],['Falcon','characters/falcon'],['Gold Shark',':golden'],['Rose Guardian',':rose'],['Koi',':koi'],['Puffer','symbols/puffer']]),
-    t('bastet', "Bastet's Treasure", '#e891ff', [['Bastet','characters/bastet'],['Cat',':cat'],['Pharaoh','characters/pharaoh'],['Monk',':monk'],['Rose Guardian',':rose'],['Koi',':koi']]),
-    t('serpent', "Nile Serpent", '#43e8b5', [['Serpent',':serpent'],['Dragon','characters/electric-blue-dragon'],['Ray','symbols/ray'],['Turtle',':turtle'],['Cyan Fish','symbols/cyan'],['Purple Fish','symbols/purple']]),
-    t('ocean', "Ocean of Gold", '#59c4ff', [['Gold Shark',':golden'],['Silver Shark','symbols/silver'],['Koi',':koi'],['Turtle',':turtle'],['Octopus',':octopus'],['Ray','symbols/ray']])
+    game('dragon', 'Golden Dragon Fortune', '#ffc242', 'temple_gold', 'dragon royal serpent goldShark koi turtle'),
+    game('monk', 'Lucky Monk', '#ff6b6b', 'temple_gold', 'monkGold monkRed buddha fortune goldFish koi'),
+    game('mummy', "Mummy's Curse", '#b8e37a', 'temple_gold', 'mummy cat blueShark octopus ray cyan'),
+    game('phoenix', 'Rise of the Phoenix', '#ff8a3b', 'temple_gold', 'royal phoenix lion goldShark clown striped'),
+    game('lion', 'Guardian Lion', '#ff5aa5', 'temple_gold', 'lion buddha fortune goldFish pink puffer'),
+    game('serpent', 'Nile Serpent', '#43e8b5', 'temple_underwater', 'serpent turtle ray cyan striped pink'),
+    game('ocean', 'Ocean of Gold', '#59c4ff', 'temple_underwater', 'goldShark blueShark octopus turtle clown puffer')
   ];
-  const artPath = key => 'slots-web/asset-pack/' + (key[0] === ':' ? 'animations/' + key.slice(1) : key) + '.png';
+  const artPath = key => 'slots-web/pack/' + key + '.webp';
   const roll = (random = Math.random) => Array.from({ length: COLS }, () => Array.from({ length: ROWS }, () => Math.floor(random() * SYMBOLS)));
   function score(board) {
     let points = 0; const matches = [];

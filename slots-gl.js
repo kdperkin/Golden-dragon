@@ -2,18 +2,13 @@
 // Golden Dragon practice slots: PixiJS / WebGL renderer, stacked like the fish table (pixi-layers.js):
 //   1 temple background  2 scenery and bubbles  3 light  4 reels and animated creatures  5 win effects  6 HTML interface
 (function (root) {
-  const P = root.PIXI, S = root.GDSlots, W = 1000, H = 700, CW = 184, CH = 184, RX = 40, RY = 116;
+  const P = root.PIXI, S = root.GDSlots, W = 1000, H = 800, CW = 184, CH = 184, RX = 40, RY = 218;
   const view = {};
   const images = {}, textures = {};
   const load = url => images[url] || (images[url] = new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => fail(new Error(url)); i.src = url; }));
   const tex = img => P.Texture.from(img);
-  async function symbolFrames(key) {
-    if (textures[key]) return textures[key];
-    const base = tex(await load(S.artPath(key)));
-    if (key[0] !== ':') return textures[key] = [base];
-    const w = base.source.width / 4, h = base.source.height / 4;
-    return textures[key] = Array.from({ length: 16 }, (_, i) => new P.Texture({ source: base.source, frame: new P.Rectangle((i % 4) * w, Math.floor(i / 4) * h, w, h) }));
-  }
+  async function art(key) { return textures[key] || (textures[key] = tex(await load(S.artPath(key)))); }
+  const fit = (s, w, h) => s.scale.set(Math.min(w / s.texture.width, h / s.texture.height));
   function paint(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return P.Texture.from(c); }
   const radial = stops => paint(128, 128, g => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); stops.forEach(s => r.addColorStop(s[0], s[1])); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
   function sprite(texture, x, y, parent, props) { const s = new P.Sprite(texture); s.anchor.set(.5); s.position.set(x, y); Object.assign(s, props); parent.addChild(s); return s; }
@@ -30,8 +25,10 @@
     const coin = paint(48, 48, g => { g.fillStyle = '#8a5a12'; g.beginPath(); g.arc(24, 24, 23, 0, 7); g.fill(); g.fillStyle = '#ffd45a'; g.beginPath(); g.arc(24, 24, 19, 0, 7); g.fill(); g.strokeStyle = '#fff2b8'; g.lineWidth = 3; g.beginPath(); g.arc(24, 24, 12, 0, 7); g.stroke(); });
     const rayTexture = paint(128, 512, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, 'rgba(255,240,200,.9)'); l.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = l; g.beginPath(); g.moveTo(52, 0); g.lineTo(76, 0); g.lineTo(w, h); g.lineTo(0, h); g.fill(); });
 
-    const bg = sprite(tex(await load('slots-web/asset-pack/environment/temple.webp')), W / 2, H / 2, ocean, { tint: 0x8f7bb8 });
-    const cover = Math.max(W / bg.texture.width, H / bg.texture.height); bg.scale.set(cover * 1.05);
+    const bg = sprite(await art('temple_gold'), W / 2, H / 2, ocean, { tint: 0x8f7bb8 });
+    const coverBg = () => bg.scale.set(Math.max(W / bg.texture.width, H / bg.texture.height) * 1.05); coverBg();
+    const rings = {}; for (const n of ['green', 'pink', 'blue', 'purple']) rings[n] = await art('fx_' + n + '_ring');
+    const chestArt = await art('fx_chest'), burstArt = await art('fx_gold_burst');
     const bubbles = Array.from({ length: 36 }, () => sprite(bubble, Math.random() * W, Math.random() * H, scenery, { alpha: .25 + Math.random() * .5, v: 14 + Math.random() * 40 }));
     bubbles.forEach(b => b.scale.set(.04 + Math.random() * .14));
     const rays = [0, 1, 2].map(i => sprite(rayTexture, 230 + i * 270, -30, light, { blendMode: 'add', alpha: .14 })); rays.forEach(r => { r.anchor.set(.5, 0); r.scale.set(1.7, 1.5); });
@@ -50,13 +47,12 @@
     const reels = Array.from({ length: 5 }, (_, c) => ({ box: inner.addChild(new P.Container()), items: [], anim: null, c }));
 
     // Guardians over the cabinet corners, title between them.
-    const dragon = sprite(tex(await load('slots-web/asset-pack/characters/electric-blue-dragon.png')), 135, 62, fx, {}); dragon.scale.set(250 / dragon.texture.width);
-    const phoenix = sprite(tex(await load('slots-web/asset-pack/characters/golden-phoenix.png')), 888, 64, fx, {}); phoenix.scale.set(150 / phoenix.texture.width);
+    const heroes = [sprite(P.Texture.EMPTY, 140, 106, fx, {}), sprite(P.Texture.EMPTY, 860, 106, fx, {})];
     const style = size => ({ fontFamily: 'Georgia, serif', fontSize: size, fontWeight: '900', fill: 0xffe6a0, stroke: { color: 0x3a1c08, width: 9 }, dropShadow: { color: 0x000000, blur: 6, distance: 5 } });
-    const title = sprite(P.Texture.EMPTY, W / 2, 48, fx, {}); title.visible = false;
-    const name = fx.addChild(new P.Text({ text: '', style: style(46) })); name.anchor.set(.5); name.position.set(W / 2, 50);
+    const logo = sprite(await art('logo'), W / 2, 76, fx, {}); fit(logo, 400, 152);
+    const name = fx.addChild(new P.Text({ text: '', style: style(34) })); name.anchor.set(.5); name.position.set(W / 2, 172);
 
-    const winBox = fx.addChild(new P.Container()), particles = [];
+    const winBox = fx.addChild(new P.Container()), spinners = [], particles = [];
     const banner = fx.addChild(new P.Text({ text: '', style: style(108) })); banner.anchor.set(.5); banner.position.set(W / 2, RY + CH * 1.5); banner.visible = false;
     let theme, winners = [], bannerAt = 0, winAt = 0;
     const centre = (c, r) => [RX + c * CW + CW / 2, RY + r * CH + CH / 2];
@@ -64,20 +60,22 @@
     function item(id) {
       const node = new P.Container();
       sprite(dot, 0, 0, node, { tint: P.Color.shared.setValue(theme.accent).toNumber(), alpha: .3, blendMode: 'add' }).scale.set(1.35);
-      const art = sprite(textures[theme.symbols[id][1]][0], 0, 0, node, {});
-      art.scale.set(Math.min(164 / art.texture.width, 150 / art.texture.height));
-      return Object.assign(node, { id, art, frames: textures[theme.symbols[id][1]] });
+      const body = sprite(textures[theme.symbols[id][1]], 0, 0, node, {});
+      fit(body, 164, 156);
+      return Object.assign(node, { id, body, size: body.scale.x, phase: Math.random() * 6.28 });
     }
     function fill(reel, ids) {
       reel.box.removeChildren().forEach(n => n.destroy({ children: true }));
       reel.items = ids.map((id, i) => { const n = item(id); n.position.set(RX + reel.c * CW + CW / 2, CH / 2 + i * CH); reel.box.addChild(n); return n; });
       reel.box.y = RY;
     }
-    function clearWin() { winners = []; banner.visible = false; winBox.removeChildren().forEach(n => n.destroy()); }
+    function clearWin() { winners = []; spinners.length = 0; banner.visible = false; winBox.removeChildren().forEach(n => n.destroy()); }
 
     view.select = async function (next, board) {
-      await Promise.all(next.symbols.map(s => symbolFrames(s[1])));
-      theme = next; clearWin(); name.text = next.name.toUpperCase(); name.scale.set(Math.min(1, 540 / (name.width / name.scale.x)));
+      await Promise.all([...next.symbols.map(s => art(s[1])), art(next.scene)]);
+      bg.texture = textures[next.scene]; coverBg();
+      heroes.forEach((h, i) => { h.texture = textures[next.symbols[i][1]]; fit(h, 250, 160); });
+      theme = next; clearWin(); name.text = next.name.toUpperCase(); name.scale.set(Math.min(1, 470 / (name.width / name.scale.x)));
       frame(next.accent); bulbs.forEach(b => b.tint = P.Color.shared.setValue(next.accent).toNumber());
       reels.forEach((reel, c) => fill(reel, board[c]));
       app.canvas.setAttribute('aria-label', next.name + ' reels');
@@ -99,7 +97,11 @@
       const accent = P.Color.shared.setValue(theme.accent).toNumber(), rows = [...new Set(result.matches.map(m => m[1]))];
       winners = result.matches.map(([c, r]) => reels[c].items[r]);
       for (const row of rows) { const cells = result.matches.filter(m => m[1] === row), a = centre(0, row), b = centre(cells.length - 1, row); const line = winBox.addChild(new P.Graphics().moveTo(a[0], a[1] + 62).lineTo(b[0], b[1] + 62).stroke({ color: accent, width: 10, cap: 'round' })); line.blendMode = 'add'; }
-      for (const [c, r] of result.matches) { const [x, y] = centre(c, r); winBox.addChild(new P.Graphics().roundRect(x - CW / 2 + 8, y - CH / 2 + 8, CW - 16, CH - 16, 16).stroke({ color: 0xfff0a8, width: 6 })); if (!reduce) burst(x, y, dot, 14, { size: .16, gravity: 120, lift: 0, tint: accent, blend: 'add' }); }
+      const ring = rings[theme.id === 'serpent' || theme.id === 'mummy' ? 'green' : theme.id === 'ocean' ? 'blue' : theme.id === 'lion' || theme.id === 'monk' ? 'pink' : 'purple'];
+      for (const [c, r] of result.matches) { const [x, y] = centre(c, r); const halo = sprite(ring, x, y, winBox, { blendMode: 'add', alpha: .35 }); fit(halo, CW - 6, CH - 6); spinners.push(halo);
+        winBox.addChild(new P.Graphics().roundRect(x - CW / 2 + 8, y - CH / 2 + 8, CW - 16, CH - 16, 16).stroke({ color: 0xfff0a8, width: 6 })); if (!reduce) burst(x, y, dot, 14, { size: .16, gravity: 120, lift: 0, tint: accent, blend: 'add' }); }
+      if (result.points >= 25) { const chest = sprite(chestArt, W / 2, RY + CH * 2.45, winBox, {}); fit(chest, 190, 170); }
+      for (const h of heroes) { const flare = sprite(burstArt, h.x, h.y, winBox, { blendMode: 'add', alpha: .45 }); fit(flare, 200, 200); spinners.push(flare); }
       if (!reduce) burst(W / 2, RY + CH * 2.2, coin, result.points >= 25 ? 90 : 30, { size: .65, gravity: 700, lift: 330, tint: 0xffffff, blend: 'normal' });
       banner.text = (result.points >= 60 ? 'MEGA WIN ' : result.points >= 25 ? 'BIG WIN ' : 'MATCH ') + '+' + result.points; banner.visible = true; bannerAt = 0;
     };
@@ -112,14 +114,14 @@
         bg.x = W / 2 + Math.sin(time * .17) * 12; bg.y = H / 2 + Math.cos(time * .13) * 8;
         for (const b of bubbles) { b.y -= b.v * dt; b.x += Math.sin(time * 2 + b.v) * .3; if (b.y < -20) b.y = H + 20; }
         rays.forEach((r, i) => { r.rotation = Math.sin(time * .35 + i * 2) * .2; r.alpha = .11 + Math.sin(time * .7 + i) * .05; });
-        dragon.y = 62 + Math.sin(time * 1.6) * 7; phoenix.y = 64 + Math.sin(time * 1.9 + 1) * 6;
+        heroes.forEach((h, i) => h.y = 106 + Math.sin(time * 1.7 + i * 1.4) * 6);
       }
       bulbs.forEach(b => b.alpha = reduce ? .8 : .35 + .65 * Math.max(0, Math.sin(time * (winners.length ? 12 : 3) - b.phase * .8)));
-      const step = Math.floor(time * 10) % 16;
+      if (!reduce) for (const r of spinners) r.rotation += dt * 1.6;
       for (const reel of reels) {
         const a = reel.anim;
         if (a) { a.t += dt; const k = Math.min(1, a.t / a.length); reel.box.y = a.from + (RY - a.from) * back(k); if (k === 1) { reel.anim = null; a.done(); } }
-        for (const n of reel.items) { if (!reduce && n.frames.length > 1) n.art.texture = n.frames[step]; n.scale.set(winners.includes(n) && !reduce ? 1.06 + Math.sin(time * 9) * .07 : 1); }
+        for (const n of reel.items) { if (!reduce) { const w = Math.sin(time * 2.4 + n.phase); n.body.y = w * 4; n.body.rotation = Math.sin(time * 1.7 + n.phase) * .035; n.body.scale.set(n.size * (1 + w * .018), n.size * (1 - w * .018)); } n.scale.set(winners.includes(n) && !reduce ? 1.06 + Math.sin(time * 9) * .07 : 1); }
       }
       if (banner.visible) { bannerAt += dt; banner.scale.set(reduce ? 1 : back(Math.min(1, bannerAt * 2.4))); banner.alpha = Math.max(0, Math.min(1, 2.2 - bannerAt)); if (bannerAt > 2.2) banner.visible = false; }
       for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.life -= dt; p.vy += p.gravity * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rotation += p.spin * dt; p.alpha = Math.min(1, p.life); if (p.life <= 0) { particles.splice(i, 1); p.destroy(); } }
