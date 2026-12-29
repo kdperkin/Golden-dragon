@@ -27,3 +27,6 @@ Every tap is one shot. Lightning is the default shot for every gun, top and bott
 The table sits inside a gold-on-red frame (81% of the screen); jackpot plaques on top, buttons at the sides, money-style numbers along the bottom.
 - Numbers are **practice credits** with no cash value. Cost per shot = 10 × bet. Display only: payouts and shooting are unchanged; the balance refills to 10,000 if it runs out. The ledger lives in the browser (game.js `ledger`), not on the server.
 - Jackpot plaques show the current value of each jackpot character (its live pot while on the table, otherwise its base reward).
+
+### Demo points load (replaces the $ purchase pop-up)
+Players start with 1,000 demo points and load more with +. Each shot uses 10 × bet; at zero, shooting stops until points are loaded. Catches add to the score only: nothing returns to the balance and nothing is redeemable. Kept in the browser; no payments and no Cash World connection.

@@ -1,9 +1,10 @@
-// Purchase Amount popup: six buttons ($1, $5, $10, $20, $100, All) that only call the backend hook.
+// Load Points popup: demo points only. No money, no payment fields, catches never add to the balance.
 const fs=require('fs'),assert=require('assert');
 const html=fs.readFileSync(__dirname+'/index.html','utf8'),js=fs.readFileSync(__dirname+'/game.js','utf8');
-const amounts=[...html.matchAll(/class="buy" data-amount="([^"]+)">([^<]+)</g)].map(m=>[m[1],m[2]]);
-assert.deepEqual(amounts,[['1','$1'],['5','$5'],['10','$10'],['20','$20'],['100','$100'],['all','All']]);
-assert(/id="addFunds"/.test(html)&&/<h2>Purchase Amount<\/h2>/.test(html));
-assert(/window\.GDPurchase\.onRequest/.test(js),'buttons go through the backend hook');
-assert(!/card|cvv|cardNumber/i.test(html.match(/id="purchaseMenu"[\s\S]*?id="lockMenu"/)[0]),'no payment fields in the game');
-console.log('Purchase checks passed: 6 amounts, hook only, no payment fields');
+const menu=html.match(/id="purchaseMenu"[\s\S]*?id="lockMenu"/)[0];
+assert.deepEqual([...menu.matchAll(/class="buy" data-amount="(\d+)"/g)].map(m=>+m[1]),[100,500,1000,2500,5000,10000]);
+assert(/<h2>Load Points<\/h2>/.test(menu)&&!/\$|card|cvv/i.test(menu),'no dollar amounts or payment fields');
+assert(!/GDPurchase/.test(js),'no payment hook');
+assert(!/ledger\.balance\+=points/.test(js),'catches do not refill the balance');
+assert(/if\(!canShoot\(tap\)\)return false/.test(js),'no points, no shot');
+console.log('Load-points checks passed');

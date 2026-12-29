@@ -6,15 +6,16 @@ const ready=img=>img&&img.complete&&img.naturalWidth>0;
 function sprite(img,w,h,x=0,y=0){if(!ready(img))return false;h=h??w*img.naturalHeight/img.naturalWidth;c.drawImage(img,x-w/2,y-h/2,w,h);return true;}
 let characterClock=0,aim={x:640,y:300}, auto=false, lock=false, laser=true, held=false, pendingTap=0, lockId=null, last=performance.now(), noticeUntil=0;
 const sound=new GDAudio.Sound();let caught=0;function countCatch(kind,data){if((kind==='shot'||kind==='laser')&&data&&data.owner===currentSeat())ledgerShot(data.power);if(kind==='reward'&&data&&data.owner===currentSeat()){caught++;ledgerReward(data.points);missionCatch(data.name);}}
-// Money-style HUD ledger in practice credits (display only: it does not change payouts or block shooting).
-const SHOT_COST=10,START_CREDITS=10000,ledger={balance:START_CREDITS,spent:0,won:0,last:0,lastAt:-1e9};
-function ledgerShot(power){const cost=SHOT_COST*(power||1);if(ledger.balance<cost){ledger.balance=START_CREDITS;say('Practice credits refilled');}ledger.balance-=cost;ledger.spent+=cost;}
-function ledgerReward(points){const now=performance.now();ledger.last=now-ledger.lastAt<80?ledger.last+points:points;ledger.lastAt=now;ledger.won+=points;ledger.balance+=points;}
+// Demo points: players load points and each shot uses some. Catches add to a score only; nothing returns to the balance and nothing is redeemable.
+const SHOT_COST=10,START_POINTS=1000,ledger={balance:START_POINTS,spent:0,won:0,last:0,lastAt:-1e9};
+function ledgerShot(power){const cost=SHOT_COST*(power||1);const used=Math.min(cost,ledger.balance);ledger.balance-=used;ledger.spent+=used;}
+function canShoot(tap){if(ledger.balance>=SHOT_COST*game.cannons[currentSeat()].power)return true;pendingTap=0;held=false;if(auto){auto=false;toggle('auto',false);}say('Load points to keep playing');if(tap){purchaseStatus('');$('purchaseMenu').hidden=false;}return false}
+function ledgerReward(points){const now=performance.now();ledger.last=now-ledger.lastAt<80?ledger.last+points:points;ledger.lastAt=now;ledger.won+=points;}
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 const jackpotFish={minor:['Lucky monk','Golden lucky monk'],major:['Golden phoenix'],grand:['Nile serpent dragon'],mini:['Electric blue dragon']};
 function setText(id,t){const e=$(id);if(e.textContent!==t)e.textContent=t;}
 function moneyHud(){for(const [id,names] of Object.entries(jackpotFish)){const live=game.fish.find(f=>names.includes(f.name));setText(id,fmt(live?(live.pot||live.points):GDEngine.types.find(t=>t.name===names[0]).points));}
- const net=ledger.won-ledger.spent;setText('hudBalance',fmt(ledger.balance));setText('hudCost',fmt(SHOT_COST*game.cannons[currentSeat()].power));setText('hudLast',fmt(ledger.last));setText('hudWon',fmt(ledger.won));setText('hudSpent',fmt(ledger.spent));setText('hudNet',(net>0?'+':net<0?'−':'')+fmt(Math.abs(net)));$('hudNet').parentNode.classList.toggle('down',net<0);setText('level',String(game.cannons[currentSeat()].power));}
+ setText('hudBalance',fmt(ledger.balance));setText('hudCost',fmt(SHOT_COST*game.cannons[currentSeat()].power));setText('hudLast',fmt(ledger.last));setText('hudWon',fmt(ledger.won));setText('hudSpent',fmt(ledger.spent));setText('level',String(game.cannons[currentSeat()].power));}
 game.onEvent=(kind,data)=>{countCatch(kind,data);sound.event(kind,data)};let lastScene="idle";
 const bubbles=Array.from({length:45},(_,i)=>({x:(i*197+53)%W,y:(i*131)%H,r:2+i%7}));
 function ellipse(x,y,rx,ry,color){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill()}
@@ -98,17 +99,11 @@ function buildLockGrid(){const g=$('lockGrid');g.innerHTML='';for(const t of GDE
  const img=document.createElement('img');img.alt='';img.src=art[fishArt[t.name]]?.src||'';b.append(img,document.createTextNode(t.name));b.onclick=()=>{lockPick.has(t.name)?lockPick.delete(t.name):lockPick.add(t.name);b.setAttribute('aria-pressed',lockPick.has(t.name));};g.append(b);}}
 $('lockSettings').onclick=()=>{buildLockGrid();$('lockMenu').hidden=false;held=false};
 // ---- Purchase Amount popup. The game never handles payment details: a button only asks the backend hook. ----
-window.GDPurchase=window.GDPurchase||{amounts:[1,5,10,20,100,'all'],onRequest:null};
 function purchaseStatus(t){$('purchaseStatus').textContent=t||''}
 $('addFunds').onclick=()=>{purchaseStatus('');$('purchaseMenu').hidden=false;held=false};
 $('purchaseClose').onclick=()=>{$('purchaseMenu').hidden=true};
 $('purchaseMenu').addEventListener('click',e=>{if(e.target.id==='purchaseMenu')$('purchaseMenu').hidden=true});
-for(const b of document.querySelectorAll('#purchaseMenu .buy'))b.onclick=async()=>{const raw=b.dataset.amount,amount=raw==='all'?'all':Number(raw),seat=currentSeat();
- const request={amount,seat,player:document.querySelector('.station.s'+(seat+1)+' small')?.textContent||'',room:game.room};
- window.dispatchEvent(new CustomEvent('gd:purchase',{detail:request}));
- const hook=window.GDPurchase.onRequest;if(typeof hook!=='function'){purchaseStatus('Purchases are not connected yet.');return}
- const all=document.querySelectorAll('#purchaseMenu .buy');all.forEach(x=>x.disabled=true);purchaseStatus('Processing…');
- try{const r=await hook(request);purchaseStatus(r&&r.message?r.message:'Request sent.');if(r&&r.ok&&r.close!==false)setTimeout(()=>{$('purchaseMenu').hidden=true},900)}catch(err){purchaseStatus('Purchase failed. Please try again.')}finally{all.forEach(x=>x.disabled=false)}};
+for(const b of document.querySelectorAll('#purchaseMenu .buy'))b.onclick=()=>{ledger.balance+=Number(b.dataset.amount);purchaseStatus('Loaded '+fmt(Number(b.dataset.amount))+' demo points.');$('purchaseMenu').hidden=true;say('Loaded '+fmt(Number(b.dataset.amount))+' points')};
 $('lockClear').onclick=()=>{lockPick.clear();buildLockGrid()};
 $('lockOk').onclick=()=>{try{localStorage.setItem('gdLockPick',JSON.stringify([...lockPick]))}catch{};$('lockMenu').hidden=true;lockId=null;if(!lock){lock=true;toggle('lock',true);}say(lockPick.size?'Lock-on: '+lockPick.size+' fish types':'Lock-on: nearest fish')};
 // ---- Missions: catch the target before the timer ends ----
@@ -160,7 +155,7 @@ function hud(){const me=currentSeat();for(let i=0;i<4;i++)$('pow'+i).textContent
  if(game.room!==hudRoom){hudRoom=game.room;$('roomBanner').textContent=roomNames[game.room]||'GOLDEN DRAGON';}
  $('bossCount').textContent=caught;}
 function currentSeat(){return window.GDOnline?.active?window.GDOnline.seat:2}
-function fire(tap){let t=target();if(window.GDOnline?.active){const now=performance.now();if(now-(window.GDOnline.lastFire||0)<170){if(tap)pendingTap=Math.min(pendingTap+1,3);return false}window.GDOnline.lastFire=now;window.GDOnline.command('fire',{x:t.x,y:t.y,laser});return true}const ok=game.fire(2,t.x,t.y,laser)!==false;if(!ok&&tap)pendingTap=Math.min(pendingTap+1,3);return ok}
+function fire(tap){if(!canShoot(tap))return false;let t=target();if(window.GDOnline?.active){const now=performance.now();if(now-(window.GDOnline.lastFire||0)<170){if(tap)pendingTap=Math.min(pendingTap+1,3);return false}window.GDOnline.lastFire=now;window.GDOnline.command('fire',{x:t.x,y:t.y,laser});return true}const ok=game.fire(2,t.x,t.y,laser)!==false;if(!ok&&tap)pendingTap=Math.min(pendingTap+1,3);return ok}
 // Tap game: each tap is one shot. Taps that arrive during the gun's reload are queued (up to 3) and fire as soon as it is ready.
 function firePending(){if(pendingTap>0&&fire(false))pendingTap--;}
 function changePower(delta){if(window.GDOnline?.active)window.GDOnline.command('power',{delta});else game.cannons[2].power=Math.max(1,Math.min(10,game.cannons[2].power+delta));}function toggle(id,v){$(id).setAttribute('aria-pressed',String(v))}function say(s){$('notice').textContent=s;noticeUntil=game.time+2.5}
