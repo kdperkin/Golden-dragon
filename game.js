@@ -6,16 +6,17 @@ const ready=img=>img&&img.complete&&img.naturalWidth>0;
 function sprite(img,w,h,x=0,y=0){if(!ready(img))return false;h=h??w*img.naturalHeight/img.naturalWidth;c.drawImage(img,x-w/2,y-h/2,w,h);return true;}
 let characterClock=0,aim={x:640,y:300}, auto=false, lock=false, laser=true, held=false, pendingTap=0, lockId=null, last=performance.now(), noticeUntil=0;
 const sound=new GDAudio.Sound();let caught=0;function countCatch(kind,data){if((kind==='shot'||kind==='laser')&&data&&data.owner===currentSeat())ledgerShot(data.power);if(kind==='reward'&&data&&data.owner===currentSeat()){caught++;ledgerReward(data.points);missionCatch(data.name);}}
-// Demo points: players load points and each shot uses some. Catches add to a score only; nothing returns to the balance and nothing is redeemable.
-const SHOT_COST=10,START_POINTS=1000,ledger={balance:START_POINTS,spent:0,won:0,last:0,lastAt:-1e9};
+// Demo dollar balance, held in cents: loaded money only buys shots. Catches add to a points score; nothing returns to the balance, nothing is redeemable, no payments are taken.
+const SHOT_COST=10,START_CENTS=1000,ledger={balance:START_CENTS,spent:0,won:0,last:0,lastAt:-1e9};
 function ledgerShot(power){const cost=SHOT_COST*(power||1);const used=Math.min(cost,ledger.balance);ledger.balance-=used;ledger.spent+=used;}
-function canShoot(tap){if(ledger.balance>=SHOT_COST*game.cannons[currentSeat()].power)return true;pendingTap=0;held=false;if(auto){auto=false;toggle('auto',false);}say('Load points to keep playing');if(tap){purchaseStatus('');$('purchaseMenu').hidden=false;}return false}
+function canShoot(tap){if(ledger.balance>=SHOT_COST*game.cannons[currentSeat()].power)return true;pendingTap=0;held=false;if(auto){auto=false;toggle('auto',false);}say('Load balance to keep playing');if(tap){purchaseStatus('');$('purchaseMenu').hidden=false;}return false}
 function ledgerReward(points){const now=performance.now();ledger.last=now-ledger.lastAt<80?ledger.last+points:points;ledger.lastAt=now;ledger.won+=points;}
 const fmt=n=>Math.round(n).toLocaleString('en-US');
+const usd=cents=>'$'+(cents/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const jackpotFish={minor:['Lucky monk','Golden lucky monk'],major:['Golden phoenix'],grand:['Nile serpent dragon'],mini:['Electric blue dragon']};
 function setText(id,t){const e=$(id);if(e.textContent!==t)e.textContent=t;}
 function moneyHud(){for(const [id,names] of Object.entries(jackpotFish)){const live=game.fish.find(f=>names.includes(f.name));setText(id,fmt(live?(live.pot||live.points):GDEngine.types.find(t=>t.name===names[0]).points));}
- setText('hudBalance',fmt(ledger.balance));setText('hudCost',fmt(SHOT_COST*game.cannons[currentSeat()].power));setText('hudLast',fmt(ledger.last));setText('hudWon',fmt(ledger.won));setText('hudSpent',fmt(ledger.spent));setText('level',String(game.cannons[currentSeat()].power));}
+ setText('hudBalance',usd(ledger.balance));setText('hudCost',usd(SHOT_COST*game.cannons[currentSeat()].power));setText('hudLast',fmt(ledger.last));setText('hudWon',fmt(ledger.won));setText('hudSpent',usd(ledger.spent));setText('level',String(game.cannons[currentSeat()].power));}
 game.onEvent=(kind,data)=>{countCatch(kind,data);sound.event(kind,data)};let lastScene="idle";
 const bubbles=Array.from({length:45},(_,i)=>({x:(i*197+53)%W,y:(i*131)%H,r:2+i%7}));
 function ellipse(x,y,rx,ry,color){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill()}
@@ -103,7 +104,7 @@ function purchaseStatus(t){$('purchaseStatus').textContent=t||''}
 $('addFunds').onclick=()=>{purchaseStatus('');$('purchaseMenu').hidden=false;held=false};
 $('purchaseClose').onclick=()=>{$('purchaseMenu').hidden=true};
 $('purchaseMenu').addEventListener('click',e=>{if(e.target.id==='purchaseMenu')$('purchaseMenu').hidden=true});
-for(const b of document.querySelectorAll('#purchaseMenu .buy'))b.onclick=()=>{ledger.balance+=Number(b.dataset.amount);purchaseStatus('Loaded '+fmt(Number(b.dataset.amount))+' demo points.');$('purchaseMenu').hidden=true;say('Loaded '+fmt(Number(b.dataset.amount))+' points')};
+for(const b of document.querySelectorAll('#purchaseMenu .buy'))b.onclick=()=>{const cents=Number(b.dataset.amount)*100;ledger.balance+=cents;purchaseStatus('Loaded '+usd(cents)+' (demo).');$('purchaseMenu').hidden=true;say('Loaded '+usd(cents))};
 $('lockClear').onclick=()=>{lockPick.clear();buildLockGrid()};
 $('lockOk').onclick=()=>{try{localStorage.setItem('gdLockPick',JSON.stringify([...lockPick]))}catch{};$('lockMenu').hidden=true;lockId=null;if(!lock){lock=true;toggle('lock',true);}say(lockPick.size?'Lock-on: '+lockPick.size+' fish types':'Lock-on: nearest fish')};
 // ---- Missions: catch the target before the timer ends ----

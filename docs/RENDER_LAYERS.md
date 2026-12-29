@@ -28,5 +28,5 @@ The table sits inside a gold-on-red frame (81% of the screen); jackpot plaques o
 - Numbers are **practice credits** with no cash value. Cost per shot = 10 × bet. Display only: payouts and shooting are unchanged; the balance refills to 10,000 if it runs out. The ledger lives in the browser (game.js `ledger`), not on the server.
 - Jackpot plaques show the current value of each jackpot character (its live pot while on the table, otherwise its base reward).
 
-### Demo points load (replaces the $ purchase pop-up)
-Players start with 1,000 demo points and load more with +. Each shot uses 10 × bet; at zero, shooting stops until points are loaded. Catches add to the score only: nothing returns to the balance and nothing is redeemable. Kept in the browser; no payments and no Cash World connection.
+### Demo dollar balance
+Players start with $10.00 (demo) and load $1–$100 with +. Each shot costs $0.10 × bet; at $0.00 shooting stops until more is loaded. Catches add to a points score only: nothing returns to the balance and nothing is redeemable. Kept in the browser; no payments and no Cash World connection.
