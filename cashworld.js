@@ -327,6 +327,7 @@
     install();
     buildFunds();
     CW.active = true;
+    window.GDCashBalance = () => CW.balance;
     game.cannons[2].power = 1;
     GDShell.setPlayer(CW.username);
     GDShell.lobby();
