@@ -5,7 +5,16 @@ const animArt={};for(const [key,p] of Object.entries(GDAnimation.profiles)){cons
 const ready=img=>img&&img.complete&&img.naturalWidth>0;
 function sprite(img,w,h,x=0,y=0){if(!ready(img))return false;h=h??w*img.naturalHeight/img.naturalWidth;c.drawImage(img,x-w/2,y-h/2,w,h);return true;}
 let characterClock=0,aim={x:640,y:300}, auto=false, lock=false, laser=true, held=false, pendingTap=0, lockId=null, last=performance.now(), noticeUntil=0;
-const sound=new GDAudio.Sound();let caught=0;function countCatch(kind,data){if(kind==='reward'&&data&&data.owner===currentSeat()){caught++;missionCatch(data.name);}}
+const sound=new GDAudio.Sound();let caught=0;function countCatch(kind,data){if((kind==='shot'||kind==='laser')&&data&&data.owner===currentSeat())ledgerShot(data.power);if(kind==='reward'&&data&&data.owner===currentSeat()){caught++;ledgerReward(data.points);missionCatch(data.name);}}
+// Money-style HUD ledger in practice credits (display only: it does not change payouts or block shooting).
+const SHOT_COST=10,START_CREDITS=10000,ledger={balance:START_CREDITS,spent:0,won:0,last:0,lastAt:-1e9};
+function ledgerShot(power){const cost=SHOT_COST*(power||1);if(ledger.balance<cost){ledger.balance=START_CREDITS;say('Practice credits refilled');}ledger.balance-=cost;ledger.spent+=cost;}
+function ledgerReward(points){const now=performance.now();ledger.last=now-ledger.lastAt<80?ledger.last+points:points;ledger.lastAt=now;ledger.won+=points;ledger.balance+=points;}
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const jackpotFish={minor:['Lucky monk','Golden lucky monk'],major:['Golden phoenix'],grand:['Nile serpent dragon'],mini:['Electric blue dragon']};
+function setText(id,t){const e=$(id);if(e.textContent!==t)e.textContent=t;}
+function moneyHud(){for(const [id,names] of Object.entries(jackpotFish)){const live=game.fish.find(f=>names.includes(f.name));setText(id,fmt(live?(live.pot||live.points):GDEngine.types.find(t=>t.name===names[0]).points));}
+ const net=ledger.won-ledger.spent;setText('hudBalance',fmt(ledger.balance));setText('hudCost',fmt(SHOT_COST*game.cannons[currentSeat()].power));setText('hudLast',fmt(ledger.last));setText('hudWon',fmt(ledger.won));setText('hudSpent',fmt(ledger.spent));setText('hudNet',(net>0?'+':net<0?'−':'')+fmt(Math.abs(net)));$('hudNet').parentNode.classList.toggle('down',net<0);setText('level',String(game.cannons[currentSeat()].power));}
 game.onEvent=(kind,data)=>{countCatch(kind,data);sound.event(kind,data)};let lastScene="idle";
 const bubbles=Array.from({length:45},(_,i)=>({x:(i*197+53)%W,y:(i*131)%H,r:2+i%7}));
 function ellipse(x,y,rx,ry,color){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill()}
@@ -107,7 +116,7 @@ const missions=[{name:'Koi',n:3,reward:120},{name:'Golden shark',n:1,reward:600}
 let mission=null,missionIdx=0,congrats=null;
 function startMission(){const m=missions[missionIdx++%missions.length];mission={...m,got:0,ends:performance.now()+120000};$('mission').hidden=false;renderMission();}
 function renderMission(){if(!mission)return;$('missionText').textContent='Catch '+mission.name+' '+mission.got+'/'+mission.n;const s=Math.max(0,Math.ceil((mission.ends-performance.now())/1000));$('missionTime').textContent='Ends in '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+' · reward '+mission.reward;}
-function missionCatch(name){if(!mission||name!==mission.name)return;mission.got++;if(mission.got>=mission.n){const online=window.GDOnline?.active;if(!online)game.score[2]+=mission.reward;congrats={t0:performance.now(),text:online?'Mission complete':'+'+mission.reward+' practice points'};mission=null;$('mission').hidden=true;setTimeout(startMission,6000);}else renderMission();}
+function missionCatch(name){if(!mission||name!==mission.name)return;mission.got++;if(mission.got>=mission.n){const online=window.GDOnline?.active;if(!online){game.score[2]+=mission.reward;ledgerReward(mission.reward);}congrats={t0:performance.now(),text:online?'Mission complete':'+'+mission.reward+' practice points'};mission=null;$('mission').hidden=true;setTimeout(startMission,6000);}else renderMission();}
 setInterval(()=>{if(window.GDFront?.active)return;if(!mission&&!congrats)startMission();else if(mission){if(performance.now()>mission.ends){mission=null;$('mission').hidden=true;say('Mission ended · new one soon');setTimeout(startMission,4000);}else renderMission();}},1000);
 // ---- big feature banners: laser beam tally, treasure ribbon, coin flood, congratulations ----
 let sweepShow=null,treasureShow=null,flood=null,giantWarn=null,monkShow=null;const seenGiants=new Set();const floodCoins=Array.from({length:90},(_,k)=>({x:(k*137)%1280,d:(k*53)%100/100,s:7+(k%5)*2}));
@@ -147,9 +156,8 @@ function features(now){const me=currentSeat();
 function target(){if(lock){let f=game.fish.find(f=>f.id===lockId);if(f&&lockPick.size&&!lockPick.has(f.name))f=null;if(!f){const pool=lockPick.size?game.fish.filter(x=>lockPick.has(x.name)):game.fish;f=pool.reduce((a,x)=>!a||Math.hypot(x.x-aim.x,x.y-aim.y)<Math.hypot(a.x-aim.x,a.y-aim.y)?x:a,null);lockId=f?f.id:null}if(f)return f}return aim}
 function point(ev){if(window.GDMobile)aim=GDMobile.toTable(ev,canvas,W,H);else{let r=canvas.getBoundingClientRect();aim={x:(ev.clientX-r.left)*W/r.width,y:(ev.clientY-r.top)*H/r.height};}if(lock)lockId=game.nearest(aim.x,aim.y)?.id;}
 const roomNames=['SUNKEN TEMPLE','AMETHYST DEPTHS','IMPERIAL RUINS'];let hudSeat=-1,hudBoss=null,hudRoom=-1;
-function hud(){const me=currentSeat();for(let i=0;i<4;i++)$('pow'+i).textContent=game.cannons[i].power;$('mini').textContent=game.score[me];
+function hud(){const me=currentSeat();for(let i=0;i<4;i++)$('pow'+i).textContent=game.cannons[i].power;moneyHud();
  if(game.room!==hudRoom){hudRoom=game.room;$('roomBanner').textContent=roomNames[game.room]||'GOLDEN DRAGON';}
- if(me!==hudSeat){hudSeat=me;const c=game.cannons[me],p=document.querySelector('.power');p.style.left=(c.x/W*100)+'%';p.style.top=((c.y<H/2?c.y+92:c.y-78)/H*100)+'%';p.style.left=((c.x+(c.x<W/2?-30:30))/W*100)+'%';}
  $('bossCount').textContent=caught;}
 function currentSeat(){return window.GDOnline?.active?window.GDOnline.seat:2}
 function fire(tap){let t=target();if(window.GDOnline?.active){const now=performance.now();if(now-(window.GDOnline.lastFire||0)<170){if(tap)pendingTap=Math.min(pendingTap+1,3);return false}window.GDOnline.lastFire=now;window.GDOnline.command('fire',{x:t.x,y:t.y,laser});return true}const ok=game.fire(2,t.x,t.y,laser)!==false;if(!ok&&tap)pendingTap=Math.min(pendingTap+1,3);return ok}

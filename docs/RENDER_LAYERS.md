@@ -22,3 +22,8 @@ Matches the owner's developer handoff (`docs/handoff/TECHNICAL_BRIEF.md`). Back 
 
 ## Tap game (28 Dec 2026)
 Every tap is one shot. Lightning is the default shot for every gun, top and bottom (the ⚡ button switches the player back to regular shots). Taps that land during the gun's reload are queued (up to 3) and fire the moment it is ready, so fast tapping never drops a shot.
+
+## Cabinet HUD (28 Dec 2026)
+The table sits inside a gold-on-red frame (81% of the screen); jackpot plaques on top, buttons at the sides, money-style numbers along the bottom.
+- Numbers are **practice credits** with no cash value. Cost per shot = 10 × bet. Display only: payouts and shooting are unchanged; the balance refills to 10,000 if it runs out. The ledger lives in the browser (game.js `ledger`), not on the server.
+- Jackpot plaques show the current value of each jackpot character (its live pot while on the table, otherwise its base reward).
