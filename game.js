@@ -205,6 +205,130 @@ function silk(result,slide) {
   c.restore();
 }
 
+// Jackpot-only 3D pass. Reuse one transparent surface and two immutable meshes.
+function mintGeometry(){
+  const coins=[],notes=[];
+  function quad(out,a,b,c,d){out.push(...a,...b,...c,...a,...c,...d)}
+  const circle=(a,r,z,n,h)=>[r*Math.cos(a),r*Math.sin(a),z,n*Math.cos(a),n*Math.sin(a),h];
+  for(let i=0;i<36;i++){
+    const a=i*Math.PI/18,b=(i+1)*Math.PI/18;
+    for(const sign of [-1,1]){
+      const rings=[[0,.11,0,1],[.82,.11,0,1],[.86,.16,-.7,.7],[.94,.16,0,1],[1,.1,.7,.7]];
+      const pt=(angle,j)=>{const [r,z,n,h]=rings[j];return circle(angle,r,z*sign,n,h*sign)};
+      for(let j=0;j<4;j++)quad(coins,pt(a,j),pt(b,j),pt(b,j+1),pt(a,j+1));
+    }
+    quad(coins,circle(a,1,-.1,1,0),circle(b,1,-.1,1,0),circle(b,1,.1,1,0),circle(a,1,.1,1,0));
+  }
+  for(let i=0;i<16;i++){
+    const x=i/8-1,X=x+.125;
+    quad(notes,[x,-.48,0,0,0,1],[X,-.48,0,0,0,1],[X,.48,0,0,0,1],[x,.48,0,0,0,1]);
+  }
+  return [new Float32Array(coins),new Float32Array(notes)];
+}
+const mintVS=`
+precision highp float;
+attribute vec3 point,normal;
+uniform vec4 pose,spin;
+varying mediump vec3 N;
+varying mediump vec2 uv;
+varying mediump float paper;
+mat2 rot(float a){float s=sin(a),c=cos(a);return mat2(c,s,-s,c);}
+void main(){
+  vec3 p=point,n=normal;
+  uv=p.xy;paper=spin.w;
+  if(paper>.5){
+    float f=p.x*4.+spin.z;
+    p.z=.19*sin(f)+p.y*p.x*.22;
+    n=vec3(-.76*cos(f)-p.y*.22,-.22*p.x,1.);
+  }
+  p.yz=rot(spin.x)*p.yz;n.yz=rot(spin.x)*n.yz;
+  p.xz=rot(spin.y)*p.xz;n.xz=rot(spin.y)*n.xz;
+  p.xy=rot(spin.z*.38)*p.xy;n.xy=rot(spin.z*.38)*n.xy;
+  N=n;
+  p=p*pose.w+pose.xyz;
+  gl_Position=vec4(p.x/640.,-p.y/360.,-p.z/850.,1.-p.z/1000.);
+}`;
+const mintFS=`
+precision mediump float;
+varying mediump vec3 N;
+varying mediump vec2 uv;
+varying mediump float paper;
+void main(){
+  vec3 n=normalize(N);if(n.z<0.)n=-n;
+  float r=length(uv),light=dot(n,normalize(vec3(-.42,-.7,.7)));
+  float shine=pow(max(0.,dot(n,normalize(vec3(-.24,-.37,1.)))),14.);
+  vec3 col;
+  if(paper>.5){
+    vec2 a=abs(uv);
+    float edge=max(a.x,a.y*2.12);
+    col=vec3(.60,.95,.65);
+    if(edge>.94||abs(edge-.83)<.027||abs(r-.31)<.032||length(a-vec2(.68,.23))<.095)col=vec3(.03,.36,.23);
+    if(a.x>.42&&a.x<.74&&a.y<.105)col=vec3(.12,.54,.31);
+    if(max(a.x,a.y)<.16)col=vec3(.99,.85,.32);
+    col*=.83+.34*light;
+  }else{
+    col=mix(vec3(.65,.23,.012),vec3(1.,.73,.09),.5+.5*light);
+    if(r>.84)col*=1.22;
+    if(abs(r-.68)<.035||max(abs(uv.x),abs(uv.y))<.23)col*=.54;
+    float glint=max(0.,1.-abs(dot(uv,vec2(.82,.55))+n.x*2.)*3.);
+    col+=vec3(1.,.88,.52)*(shine+.48*glint);
+  }
+  gl_FragColor=vec4(col,1.);
+}`;
+function mintFlight(i,t){
+  const age=t-i*.054;
+  if(age<0)return;
+  const u=(age%1.74)/1.74,dir=i%2?1:-1,paper=i%4===0;
+  const z=40+u*(110+(i*97)%240);
+  const x=-70+dir*(245+(i*137)%392)*u;
+  const y=-215-(160+i%5*56)*u+1020*u*u;
+  const size=(paper?40:21)*Math.min(1,u*13,(1-u)*6);
+  return [x,y,z,size, .49*Math.sin(i+u*10),i*.8+u*(paper?6:15),i+u*10,Number(paper)];
+}
+function makeMint(){
+  const surface=document.createElement('canvas');
+  surface.width=1280;surface.height=720;
+  const gl=surface.getContext('webgl',{alpha:true,antialias:true,depth:true});
+  if(!gl)return null;
+  const prog=gl.createProgram();
+  for(const [type,code] of [[gl.VERTEX_SHADER,mintVS],[gl.FRAGMENT_SHADER,mintFS]]){
+    const shader=gl.createShader(type);
+    gl.shaderSource(shader,code);gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))return null;
+    gl.attachShader(prog,shader);gl.deleteShader(shader);
+  }
+  gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return null;
+  gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);
+  const loc=['point','normal'].map(name=>gl.getAttribLocation(prog,name));
+  const pose=gl.getUniformLocation(prog,'pose'),spin=gl.getUniformLocation(prog,'spin');
+  const mesh=mintGeometry().map(data=>{
+    const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return {buffer,count:data.length/6};
+  });
+  return (ctx,t)=>{
+    if(gl.isContextLost())return false;
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    for(let k=0;k<2;k++){
+      gl.bindBuffer(gl.ARRAY_BUFFER,mesh[k].buffer);
+      loc.forEach((l,j)=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,24,12*j)});
+      for(let i=0;i<36;i++){
+        const p=mintFlight(i,t);if(!p||p[7]!==k)continue;
+        gl.uniform4f(pose,p[0],p[1],p[2],p[3]);gl.uniform4f(spin,p[4],p[5],p[6],p[7]);
+        gl.drawArrays(gl.TRIANGLES,0,mesh[k].count);
+      }
+    }
+    ctx.drawImage(surface,-640,-299);
+    return true;
+  };
+}
+let mintPass;
+function throwGold(ctx,t){
+  try{
+    if(mintPass===undefined)mintPass=makeMint();
+    return mintPass&&mintPass(ctx,t);
+  }catch{mintPass=null;return false}
+}
+
 // Shared by practice jackpot scenes and the confirmed CashWorld table overlay.
 // Coordinates below are in the original portrait's 400 × 398 design space.
 function jackpotPortrait(ctx,img,seconds,reduced=false){
@@ -230,7 +354,7 @@ function jackpotPortrait(ctx,img,seconds,reduced=false){
   ctx.save();ctx.translate(130,56);ctx.rotate(tilt);
   ctx.beginPath();ctx.rect(-38,-56,73,62);ctx.clip();ctx.drawImage(img,-130,-56,400,398);ctx.restore();
   ctx.restore();
-  for(let i=0;i<30;i++){
+  if(reduced||!throwGold(ctx,t))for(let i=0;i<30;i++){
     const flight=beat-i*.067;
     if(flight<0)continue;
     const u=(flight%2)/2, dir=i%2?1:-1;
