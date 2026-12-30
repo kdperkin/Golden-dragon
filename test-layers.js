@@ -44,7 +44,7 @@ for(const width of [1280,1560]){
  assert(run('atmosphere.level>0'));
  assert.equal(run('atmosphere.key'),'edragon');
  assert.equal(run('game.score[2]'),0);
- assert(labels.includes('ELECTRIC BLUE DRAGON'));
+ assert(labels.includes('FORTUNE ARRIVAL')&&!labels.includes('ELECTRIC BLUE DRAGON'));
  assert(!labels.includes('BIG CATCH'));
  run('game.award(dragon,2,450,5)');
  frame(750);frame(1500);
@@ -52,7 +52,7 @@ for(const width of [1280,1560]){
  assert(!labels.includes('BIG WIN'));
  run('game.award(game.spawn(5,380),2,460,4)');
  frame(1600);frame(2200);
- assert(labels.includes('MUMMY BONUS')&&labels.includes('×4'));
+ assert(labels.includes('BONUS')&&labels.includes('×4'));
  assert(!labels.includes('BIG CATCH'));
  frame(8500);assert(!run('bigWin||monkShow||bonusShow||treasureShow||giantWarn'));
  const score=run('game.score[2]');
@@ -62,7 +62,7 @@ for(const width of [1280,1560]){
  assert.equal(run('atmosphere.level'),0);
  run('calmFX.matches=true;GDVisual.lightning=()=>{throw Error("unexpected arc")};dragon=game.spawn(28,320);dragon.y=330');
  frame(11000);frame(11500);
- assert(labels.includes('ELECTRIC BLUE DRAGON'));
+ assert(labels.includes('FORTUNE ARRIVAL')&&!labels.includes('ELECTRIC BLUE DRAGON'));
  run('game.award(dragon,2,300,3)');
  frame(12000);frame(12900);
  assert(labels.includes('$300'));
@@ -72,3 +72,29 @@ for(const width of [1280,1560]){
 
 }
 console.log('Two-width foreground checks passed');
+
+const {Sound,score}=require('./audio');
+(async()=>{
+ const sound=new Sound();
+ const sources=[];
+ sound.enabled=true;
+ sound.ctx={createBuffer:(_,n)=>({getChannelData:()=>new Float32Array(n)}),createBufferSource:()=>{
+   const node={connect:noop,start(){sources.push(node)},stop(){node.stopped=true},disconnect:noop};
+   return node;
+ }};
+ await sound.playScore();
+ assert(sources[0].loop);
+ for(let i=1;i<=3;i++){
+   sound.nextStyle();
+   if(i<3)await sound.loops[i];
+   assert(sources[i-1].stopped);
+ }
+ assert.equal(sources.length,3);
+ assert.equal(sound.styleName,'Off');
+ for(const loop of sound.loops){
+   const samples=await loop;
+   assert(samples.length>360000 && samples.every(Number.isFinite));
+   assert(samples.some(x=>Math.abs(x)>.15));
+ }
+ console.log('Music loops and stop control passed');
+})().catch(e=>{console.error(e);process.exitCode=1});
