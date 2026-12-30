@@ -168,8 +168,8 @@ function coinTex(){return canvasTex(96,96,(g,w)=>{const c=w/2;let r=g.createRadi
  g.lineWidth=5;g.strokeStyle='#8a5200';g.beginPath();g.arc(c,c,c-6,0,7);g.stroke();g.lineWidth=2;g.strokeStyle='#fff0a0';g.beginPath();g.arc(c,c,c-11,0,7);g.stroke();
  g.fillStyle='#7a4a00';g.fillRect(c-11,c-11,22,22);g.strokeStyle='#ffe58a';g.lineWidth=2;g.strokeRect(c-11,c-11,22,22);});}
 const SEATS=[[105,48],[(root.GD_W||1280)-105,48],[105,672],[(root.GD_W||1280)-105,672]];
-function spawnCoins(e){const n=Math.min(16,3+Math.round((e.points||0)/40)),seat=SEATS[e.owner]||SEATS[2];for(let k=0;k<n&&coins.length<140;k++){const s=new P.Sprite(tex.coin);s.anchor.set(.5);const a=k/n*Math.PI*2+Math.random()*.4,sp=60+Math.random()*90;
- coins.push({s,x0:e.x,y0:e.y,mx:e.x+Math.cos(a)*sp,my:e.y+Math.sin(a)*sp-50,x1:seat[0],y1:seat[1],t:-k*.03,dur:1.05+Math.random()*.25,ph:Math.random()*7,sz:.26+Math.random()*.08});L.fx.addChild(s);}}
+function spawnCoins(e){const n=Math.min(24,10+Math.round((e.points||0)/35)),seat=SEATS[e.owner]||SEATS[2];for(let k=0;k<n&&coins.length<140;k++){const s=new P.Sprite(tex.coin);s.anchor.set(.5);const a=k/n*Math.PI*2+Math.random()*.4,sp=82+Math.random()*98;
+ coins.push({s,x0:e.x,y0:e.y,mx:e.x+Math.cos(a)*sp,my:e.y+Math.sin(a)*sp-50,x1:seat[0],y1:seat[1],t:-k*.009,dur:1.05+Math.random()*.25,ph:Math.random()*7,sz:.32+Math.random()*.11});L.fx.addChild(s);}}
 function stepCoins(dt){for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.t+=dt;const u=c.t/c.dur;if(u<0){c.s.visible=false;continue}c.s.visible=true;if(u>=1){c.s.destroy();coins.splice(i,1);continue}
  let x,y;if(u<.3){const k=1-Math.pow(1-u/.3,2);x=c.x0+(c.mx-c.x0)*k;y=c.y0+(c.my-c.y0)*k;}else{const k=(u-.3)/.7,e=k*k;x=c.mx+(c.x1-c.mx)*e;y=c.my+(c.y1-c.my)*e-Math.sin(k*Math.PI)*40;}
  c.s.position.set(x,y);const spin=Math.cos(c.t*14+c.ph);c.s.scale.set(c.sz*(.18+.82*Math.abs(spin)),c.sz);c.s.tint=spin>0?0xffffff:0xe0b050;c.s.alpha=u>.9?(1-u)/.1:1;}}
