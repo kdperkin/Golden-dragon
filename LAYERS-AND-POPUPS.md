@@ -54,3 +54,11 @@ Other surfaces include the target picker, room selector, audio, purchase panel, 
 Passed node test-layers.js, node test-gameplay.js, node test-mascot.js and node test-purchase.js. Offline Canvas renders at 1280×720 and 1560×720 used simulated results. The harness used local V10 base art plus fetched V11 sprites, not a deployed build. The monk and serpent animation sheets could not be retrieved for local verification. No FPS claim.
 
 Before merging, verify animated atlases, transparency, live WebGL performance, touch controls, concurrent multiplayer events, reconnects and HUD stacking in an isolated staging build. Test a zero result and a server jackpot with fixtures. Keep the three other games and shared backend unchanged. Revert the branch changes to restore the base renderer. No migration is necessary.
+
+## Second effects pass
+
+Stage L8 now samples the leading giant or monk each frame. The edge-light envelope comes in over 850 ms and falls away over 1350 ms at normal frame cadence. The delta is capped at 100 ms so tab switches do not cause sudden flashes. A maximum of 32 edge motes and 22 short shards accompany expanding elliptical rings. Electric arcs use the existing GDVisual lightning generator. The rings follow the actor ID and end when it leaves. Reduced motion suppresses the new arcs, motes, rings and scale overshoot. Older game animations still run.
+
+The legendary and treasure results use a bounded silk ribbon with jeweled ends. The central label scales to the available width. No new game textures, network requests or wallet changes are needed.
+
+QA covers both canvas widths, actor entry without a score, server-style award fixtures, recovery to neutral lighting, reduced motion and rendering stack balance. The standalone offline study uses seven scripted practice scenes and embedded artwork. The accompanying silent highlight reel shows four of the scenes. They omit the login, live HUD and payment flows. The Canvas harness passed controls and render checks. Live WebGL, physical device performance and multiplayer staging remain open.
