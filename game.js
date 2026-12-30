@@ -205,7 +205,7 @@ function silk(result,slide) {
   c.restore();
 }
 
-// Jackpot-only 3D pass. Reuse one transparent surface and two immutable meshes.
+// Shared jackpot and catch 3D pass. Reuse one transparent surface and two immutable meshes.
 function mintGeometry(){
   const coins=[],notes=[];
   function quad(out,a,b,c,d){out.push(...a,...b,...c,...a,...c,...d)}
@@ -229,6 +229,7 @@ const mintVS=`
 precision highp float;
 attribute vec3 point,normal;
 uniform vec4 pose,spin;
+uniform float halfWidth;
 varying mediump vec3 N;
 varying mediump vec2 uv;
 varying mediump float paper;
@@ -246,7 +247,7 @@ void main(){
   p.xy=rot(spin.z*.38)*p.xy;n.xy=rot(spin.z*.38)*n.xy;
   N=n;
   p=p*pose.w+pose.xyz;
-  gl_Position=vec4(p.x/640.,-p.y/360.,-p.z/850.,1.-p.z/1000.);
+  gl_Position=vec4(p.x/halfWidth,-p.y/360.,-p.z/850.,1.-p.z/1000.);
 }`;
 const mintFS=`
 precision mediump float;
@@ -285,9 +286,46 @@ function mintFlight(i,t){
   const size=(paper?40:21)*Math.min(1,u*13,(1-u)*6);
   return [x,y,z,size, .49*Math.sin(i+u*10),i*.8+u*(paper?6:15),i+u*10,Number(paper)];
 }
+// Use the jackpot's lit, beveled coin mesh for all confirmed catches.
+// Compensate for depth so a burst starts exactly at its target on wide tables.
+function catchFlight(e,i,u,width){
+  const a=i*2.399963+e.x*.013;
+  const radius=(80+(i*47)%116)*(e.big?1.38:1);
+  const spread=1-Math.pow(1-u,3);
+  const z=25+Math.sin(Math.PI*u)*(110+(i*73)%196);
+  const inv=1-z/1000;
+  const x=e.x-width/2+Math.cos(a)*radius*spread;
+  const y=e.y-360+Math.sin(a)*radius*.71*spread-270*u+485*u*u;
+  const size=(e.big?23:16)*Math.min(1,.24+u*10,(1-u)*5);
+  return [x*inv,y*inv,z,size,.5*Math.sin(i+u*7),i*.84+u*13,a+u*6,0];
+}
+const catches3D=[];
+function addCatch(e,now,big){
+  if(calmFX?.matches||!Number.isFinite(e.x)||!Number.isFinite(e.y))return;
+  if(catches3D.length>=36)catches3D.shift();
+  catches3D.push({x:e.x,y:e.y,start:now,big,count:big?26:12});
+}
+function drawCatches(now){
+  if(!catches3D.length)return;
+  if(calmFX?.matches){catches3D.length=0;return}
+  const poses=[];
+  for(let j=catches3D.length-1;j>=0;j--){
+    const e=catches3D[j];
+    e.u=(now-e.start)/(e.big?1100:810);
+    if(e.u>=1)catches3D.splice(j,1);
+  }
+  // Round robin keeps simultaneous sweep targets visible within one draw budget.
+  for(let i=0;i<26&&poses.length<48;i++){
+    for(let j=catches3D.length-1;j>=0&&poses.length<48;j--){
+      const e=catches3D[j];
+      if(i<e.count)poses.push(catchFlight(e,i,e.u,W));
+    }
+  }
+  if(poses.length)throwGold(c,0,poses);
+}
 function makeMint(){
   const surface=document.createElement('canvas');
-  surface.width=1280;surface.height=720;
+  surface.width=Math.max(1280,W);surface.height=720;
   const gl=surface.getContext('webgl',{alpha:true,antialias:true,depth:true});
   if(!gl)return null;
   const prog=gl.createProgram();
@@ -305,27 +343,31 @@ function makeMint(){
     const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
     gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return {buffer,count:data.length/6};
   });
-  return (ctx,t)=>{
+  const halfWidth=gl.getUniformLocation(prog,'halfWidth');
+  return (ctx,t,poses)=>{
     if(gl.isContextLost())return false;
+    const width=poses?W:1280;
+    gl.viewport(0,0,width,720);
+    gl.uniform1f(halfWidth,width/2);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    for(let k=0;k<2;k++){
+    for(let k=0;k<(poses?1:2);k++){
       gl.bindBuffer(gl.ARRAY_BUFFER,mesh[k].buffer);
       loc.forEach((l,j)=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,24,12*j)});
-      for(let i=0;i<36;i++){
-        const p=mintFlight(i,t);if(!p||p[7]!==k)continue;
+      for(let i=0;i<(poses?poses.length:36);i++){
+        const p=poses?poses[i]:mintFlight(i,t);if(!p||p[7]!==k)continue;
         gl.uniform4f(pose,p[0],p[1],p[2],p[3]);gl.uniform4f(spin,p[4],p[5],p[6],p[7]);
         gl.drawArrays(gl.TRIANGLES,0,mesh[k].count);
       }
     }
-    ctx.drawImage(surface,-640,-299);
+    ctx.drawImage(surface,0,0,width,720,poses?0:-640,poses?0:-299,width,720);
     return true;
   };
 }
 let mintPass;
-function throwGold(ctx,t){
+function throwGold(ctx,t,poses){
   try{
     if(mintPass===undefined)mintPass=makeMint();
-    return mintPass&&mintPass(ctx,t);
+    return mintPass&&mintPass(ctx,t,poses);
   }catch{mintPass=null;return false}
 }
 
@@ -442,13 +484,16 @@ function freshEffect(e,key,expires){
   seenBursts.set(key,expires);
   return true;
 }
-function overlays(){const now=performance.now(),me=currentSeat();features(now);skyEdges(now);
+function overlays(){if(window.GDFront?.active)catches3D.length=0;const now=performance.now(),me=currentSeat();features(now);skyEdges(now);
  if(giantWarn)breach(giantWarn,(now-giantWarn.t0)/2600,now);
  if(!live())for(const f of game.fish)if(f.special)plaque(f);
  if(lock){const t=target();if(t&&t.id!==undefined)reticle(t);else if(t){c.save();c.strokeStyle='#88dfff';c.lineWidth=2;c.beginPath();c.arc(t.x,t.y,26,0,Math.PI*2);c.stroke();c.restore();}}
  // new kills -> coin flights (and a BIG WIN / bonus banner for the player's own catches)
  for(const e of game.effects){if(e.kind!=='burst'&&e.kind!=='bonus')continue;const key=e.kind+':'+Math.round(e.x)+':'+Math.round(e.y)+':'+e.points+':'+e.owner;if(!freshEffect(e,key,now+4000))continue;
-  if(e.kind==='burst'&&e.owner!==undefined)spawnCoins(e);
+  if(e.kind==='burst'&&e.owner!==undefined){
+    spawnCoins(e);
+    addCatch(e,now,e.big??(e.points>=150));
+  }
   if(e.kind==='bonus'&&monkShow&&e.owner!==currentSeat()){}else if(e.kind==='bonus')bonusShow={t0:now,mult:e.mult,points:e.points,mine:e.owner===me};
   else if(e.owner===me&&e.points>=150&&!(bonusShow&&now-bonusShow.t0<3300)&&!game.effects.some(x=>(x.kind==='giant'||x.kind==='treasure'||x.kind==='monk')&&Math.abs(x.x-e.x)<1&&Math.abs(x.y-e.y)<1))bigWin={t0:now,points:e.points};}
  for(const [k,exp] of seenBursts)if(exp<now)seenBursts.delete(k);
@@ -500,7 +545,9 @@ function overlays(){const now=performance.now(),me=currentSeat();features(now);s
   c.save();c.translate(0,95);c.scale(pop,pop);c.font='900 92px system-ui';c.lineWidth=12;c.strokeStyle='#5a1500';c.strokeText('×'+shown,0,0);const gg=c.createLinearGradient(0,-45,0,45);gg.addColorStop(0,'#fff6b0');gg.addColorStop(1,'#ff9d00');c.fillStyle=gg;c.shadowColor='#ffb300';c.shadowBlur=28;c.fillText('×'+shown,0,0);c.restore();
   if(!spinning){const val=Math.round(bonusShow.points*(live()?1:Math.min(1,(t-.45)/.35)));c.font='900 40px system-ui';c.lineWidth=7;c.strokeStyle='#2b0a3d';c.strokeText('+'+amt(val),0,170);c.fillStyle='#fff';c.fillText('+'+amt(val),0,170);}
   if(!bonusShow.mine){c.font='800 18px system-ui';c.fillStyle='#e9dcff';c.fillText('another player unlocked the bonus',0,212);}
-  c.restore();}}}
+  c.restore();}}
+ drawCatches(now);
+}
 const bonusMults=GDEngine.bonusMults||[2,3,4,5];
 // ---- Demo loop: open the game with ?demo to replay the feature scenes forever (practice only) ----
 const demoMode=/[?&#]demo\b/.test(location.search+location.hash);let demoStep=0;
