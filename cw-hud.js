@@ -9,7 +9,7 @@
   const $ = id => document.getElementById(id);
   const whole = n => '$' + Math.round(n || 0).toLocaleString('en-US');
   const W = 1672, H = 941;                                   // size of the lobby art
-  let CW, live = { pots: null, winners: [], biggestToday: 0, me: { wonToday: 0, betToday: 0 } };
+  let CW, live = { pots: null, winners: [], biggestToday: 0, me: { wonToday: null, betToday: 0 } };
   const put = (id, t) => { const e = $(id); if (e && e.textContent !== t) e.textContent = t; };
   function el(tag, attrs = {}, ...kids) {
     const e = document.createElement(tag);
@@ -51,6 +51,44 @@ html.cw #notice{top:22%}
 .cwpanel .row b{color:#ffe08a;font-variant-numeric:tabular-nums}.cwpanel .row small{display:block;font:600 12px system-ui;color:#cdb9e6}.cwpanel .row b.up{color:#7dff8a}
 .cwpanel .bar{height:12px;border-radius:9px;background:#0007;overflow:hidden;margin:4px 0 12px}.cwpanel .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb52a,#ffe88a)}
 @media(min-width:1100px) and (min-height:600px){#cwHud>*,.cwpanel>div{zoom:1.4}}
+/* Antique-gold bezels. Geometry follows the table, even in rotated portrait. */
+#cwHud{container-type:inline-size;--cut:polygon(0 50%,5% 16%,12% 16%,16% 0,84% 0,88% 16%,95% 16%,100% 50%,95% 84%,88% 84%,84% 100%,16% 100%,12% 84%,5% 84%)}
+#cwHud>*,#cwHud .cwpots span{zoom:1}
+#cwHud .top{width:65%;top:calc(.65cqw + var(--it));filter:drop-shadow(0 .25cqw .25cqw #100019)}
+#cwHud .cwpots{gap:.28cqw}
+#cwHud .cwpots span,#cwHud .pillbox,#cwHud #hudPop,#game #cwJackpot>div,#game #cwNote{
+ isolation:isolate;clip-path:var(--cut,polygon(0 50%,6% 12%,15% 12%,18% 0,82% 0,85% 12%,94% 12%,100% 50%,94% 88%,85% 88%,82% 100%,18% 100%,15% 88%,6% 88%));
+ background:linear-gradient(#fff8ab,#ffbe29 25%,#a74f05 50%,#ffe980 70%,#a24b04);border:none;border-radius:0;color:#ffda63;text-shadow:0 .14cqw .13cqw #290400}
+#cwHud .cwpots span:before,#cwHud .pillbox:before,#cwHud #hudPop:before,#game #cwJackpot>div:before,#game #cwNote:before{
+ content:"";position:absolute;inset:.24cqw .35cqw;clip-path:inherit;z-index:-1;background:radial-gradient(ellipse at top,var(--tone,#602036),#1c0926 71%);box-shadow:inset 0 0 .7cqw #080315}
+#cwHud .cwpots span{position:relative;flex:1;min-width:0;justify-content:center;height:5.1cqw;padding:0;font:900 1.13cqw/1.2 system-ui;color:#fff8db;overflow:hidden}
+#cwHud [data-t=minor]{--tone:#116398}#cwHud [data-t=major]{--tone:#8026b0}#cwHud [data-t=grand]{--tone:#c51f28}#cwHud [data-t=mega]{--tone:#be4f08}
+#cwHud .cwpots b{font:950 1.85cqw/1.14 system-ui;font-variant-numeric:tabular-nums;color:#ffdc60;white-space:nowrap;text-shadow:0 .15cqw #722200,0 0 .45cqw #ff8e0044}
+#cwHud .cwpots b.long{font-size:1.29cqw}
+#cwHud .pillbox{height:6.5cqw;gap:.6cqw;justify-content:center;padding:0 1.55cqw;text-align:center}
+#cwHud .pillbox small{font:850 1.1cqw/1.25 system-ui;letter-spacing:.05em}
+#cwHud .pillbox b{font-size:1.9cqw;line-height:1.08}
+#cwHud .bal{bottom:calc(.8cqw + var(--ib));left:calc(.6cqw + var(--il));width:26cqw;height:8.1cqw}
+#cwHud .bal>div{width:15.2cqw}
+#cwHud #hudPlayer{white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis;font:bold 1.37cqw/1.25 system-ui;color:white}
+#cwHud .betbox{bottom:calc(.8cqw + var(--ib));left:58%;width:25cqw}
+#cwHud .betbox div{min-width:9cqw}
+#cwHud .won{right:calc(.5cqw + var(--ir));top:calc(.65cqw + var(--it));width:14.4cqw;height:5.1cqw}
+#cwHud .won b{font-size:1.58cqw}
+#cwHud .right{bottom:calc(.9cqw + var(--ib));right:calc(1cqw + var(--ir));gap:.8cqw}
+#game #cwHud .fab,#game #cwHud .mini{border:.26cqw solid #ffdf77;background:radial-gradient(circle at 45% 16%,#92efff,#165ad2 48%,#191150 84%);color:white;box-shadow:inset 0 .22cqw .26cqw #fff8,0 .27cqw .3cqw #160612;line-height:1;text-shadow:0 .12cqw .18cqw #170219}
+#game #cwHud .fab{width:min(6.1cqw,86px);height:min(6.1cqw,86px);font-size:1.25cqw}
+#game #cwHud .fab svg{width:2.6cqw;height:2.6cqw}
+#game #cwHud .fab[aria-pressed=true]{background:radial-gradient(circle at 40% 15%,#fffc96,#dd430a 56%,#7f1010);border-color:#fff6af}
+#game #cwHud .mini{width:4.85cqw;height:4.85cqw;font-size:2.7cqw;background:radial-gradient(circle at 45% 18%,#adff85,#0f982d 52%,#064419)}
+#game #cwHud .mini:disabled{filter:grayscale(.88);opacity:.6}
+#game #cwHud .mini:active{transform:scale(.93)}
+#cwHud #hudPop{left:2cqw;bottom:calc(9.5cqw + var(--ib));padding:.9cqw 2.8cqw;font:950 2cqw system-ui}
+#cwHud #hudMenu{left:calc(1cqw + var(--il));top:calc(.7cqw + var(--it))}
+#cwHud #hudHistory{left:calc(7.8cqw + var(--il));top:calc(.7cqw + var(--it));font-size:.99cqw}
+#game #cwHud button:focus-visible{outline:.25cqw solid white;outline-offset:.15cqw}
+@media(prefers-reduced-motion:reduce){#cwHud #hudPop.go{animation:stillWin 1.6s}@keyframes stillWin{from,to{opacity:1}}}
+
 /* Lobby 2 */
 html.cw #lobbyPage{background:#14061f}
 html.cw #lobbyPage::before{content:'';position:absolute;inset:-20px;background:url(assets/lobby-theme.jpg) center/cover;filter:blur(16px) brightness(.45)}
@@ -62,7 +100,14 @@ html.cw #front{container-type:size}
 #game #themeStage .hs{box-shadow:none;min-height:0}#game #themeStage .hs:active{background:#fff2}`;
 
   // ---------- Panels ----------
+  function stopFiring() {
+    if (window.GDFront.active) return;
+    held = false;
+    pendingTap = 0;
+    if (auto) $('auto').click();
+  }
   function panel(title, ...body) {
+    stopFiring();
     document.querySelector('.cwpanel')?.remove();
     const p = el('section', { class: 'cwpanel', role: 'dialog', 'aria-label': title });
     const box = el('div', {}, el('h2', {}, title), el('button', { class: 'x', 'aria-label': 'Close', onclick: () => p.remove() }, '×'), ...body);
@@ -127,7 +172,7 @@ html.cw #front{container-type:size}
     panel('Menu', inGame ? row('Game lobby', null, () => { close(); GDShell.lobby(); }) : null, row('Add funds', whole(CW.balance), funds), s, music,
       full ? row('Full screen', null, () => { close(); $('fullscreenButton').onclick?.(); }) : null, row('Need help?', null, help), row('CashWorld Arcade', null, go(ARCADE)), inGame ? null : row('Sign out', null, () => CWAuth.signOut()));
   }
-  const funds = () => { close(); CW.openFunds(false); };
+  const funds = () => { stopFiring(); close(); CW.openFunds(false); };
 
   // ---------- Table HUD ----------
   const ICON = {
@@ -139,22 +184,36 @@ html.cw #front{container-type:size}
   function buildHud() {
     const hud = el('div', { id: 'cwHud' });
     const top = el('div', { class: 'top' }); CWLive.potsBar(top);
-    hud.append(fab('hudMenu', 'Menu', ICON.menu, menu), top,
-      el('div', { class: 'pillbox won' }, el('div', {}, el('small', {}, 'WON TODAY'), el('b', { id: 'hudWonToday' }, '$0'))),
-      el('div', { class: 'pillbox bal' }, el('div', {}, el('small', {}, 'BALANCE'), el('b', { id: 'hudBal' }, '')), el('button', { class: 'mini add', 'aria-label': 'Add funds', onclick: funds }, '+')),
+    hud.append(fab('hudMenu', 'Menu', ICON.menu, menu),
+      fab('hudHistory', 'Your history', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>', history, 'HISTORY'), top,
+      el('div', { class: 'pillbox won' }, el('div', {}, el('small', {}, 'WON TODAY'), el('b', { id: 'hudWonToday' }, '—'))),
+      el('div', { class: 'pillbox bal' }, el('div', {}, el('span', { id:'hudPlayer', title:CW.username }, CW.username), el('small', {}, 'BALANCE'), el('b', { id: 'hudBal' }, '')), el('button', { class: 'mini add', 'aria-label': 'Add funds', onclick: funds }, '+')),
       el('div', { id: 'hudPop' }),
-      el('div', { class: 'pillbox betbox' }, el('button', { class: 'mini', 'aria-label': 'Lower bet', onclick: () => changePower(-1) }, '−'), el('div', {}, el('small', {}, 'BET'), el('b', { id: 'hudBet' }, '')), el('button', { class: 'mini', 'aria-label': 'Raise bet', onclick: () => changePower(1) }, '+')),
+      el('div', { class: 'pillbox betbox' }, el('button', { id:'hudLower', class: 'mini', 'aria-label': 'Lower bet', onclick: () => changePower(-1) }, '−'), el('div', {}, el('small', {}, 'PER SHOT'), el('b', { id: 'hudBet' }, ''), el('small', {id:'hudShots'}, '')), el('button', { id:'hudRaise', class: 'mini', 'aria-label': 'Raise bet', onclick: () => changePower(1) }, '+')),
       el('div', { class: 'right' }, fab('hudLock', 'Lock on to a fish', ICON.lock, () => $('lock').click(), 'LOCK'), fab('hudAuto', 'Auto fire', ICON.auto, () => $('auto').click(), 'AUTO')));
     $('game').append(hud);
   }
   /** Called every frame by the game loop (cheap: only writes when a value changed). */
+  let lastReadout = '';
   function tick(bet) {
-    put('hudBal', whole(CW.balance)); put('hudBet', whole(bet)); put('hudWonToday', whole(live.me.wonToday));
+    const key = [CW.balance,bet,live.me.wonToday,CW.betIdx].join('|');
+    if (key !== lastReadout) {
+      lastReadout = key;
+      const shots = Math.max(0,Math.floor(CW.balance / bet));
+      put('hudShots', shots.toLocaleString('en-US') + (shots===1?' SHOT':' SHOTS'));
+      $('hudLower').disabled = CW.betIdx <= 0;
+      $('hudRaise').disabled = CW.betIdx >= CW.ladder.length-1;
+    put('hudBal', whole(CW.balance)); put('hudBet', whole(bet)); put('hudWonToday', live.me.wonToday == null ? '—' : whole(live.me.wonToday));
+    }
     for (const [a, b] of [['hudAuto', 'auto'], ['hudLock', 'lock']]) { const v = $(b).getAttribute('aria-pressed'), e = $(a); if (e && e.getAttribute('aria-pressed') !== v) e.setAttribute('aria-pressed', v); }
   }
   function won(r) {
+    resultVersion++;
     live.me.wonToday = r.playerWonToday ?? live.me.wonToday;
-    if (r.points > 0) { const p = $('hudPop'); p.textContent = '+' + whole(r.points); p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
+    if (r.points > 0) { const p = $('hudPop'); const ratio = r.cost > 0 ? r.points / r.cost : 0;
+      const multiple = ratio && Number(ratio.toFixed(2))===ratio ? '  ×' + ratio : '';
+      p.textContent = '+' + whole(r.points) + multiple; p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
+    if(r.jackpots?.length) stopFiring();
     CWLive.celebrate(r.jackpots);
   }
 
@@ -184,15 +243,28 @@ html.cw #front{container-type:size}
     const p = CWLive.pots;
     if (p) { bar('tBar1', 'MEGA JACKPOT', CWLive.usd(p.mega)); bar('tBar2', 'GRAND', CWLive.usd(p.grand)); bar('tPlate', 'MAJOR', CWLive.usd(p.major)); }
     else { bar('tBar1', 'YOUR BALANCE', whole(CW.balance)); bar('tBar2', 'TOP WIN TODAY', whole(live.biggestToday)); bar('tPlate', 'BETS FROM', '$1'); }
-    put('themeBal', whole(CW.balance)); put('themeName', CW.username); put('tWon', whole(live.me.wonToday));
+    put('themeBal', whole(CW.balance)); put('themeName', CW.username); put('tWon', live.me.wonToday == null ? '—' : whole(live.me.wonToday));
   }
-  async function pull() { try { live = await CW.api('/api/arcade/live'); CWLive.setPots(live.pots); drawBars(); } catch {} }
+  let resultVersion=0, request=0;
+  async function pull() {
+    const id=++request, version=resultVersion, pots=CWLive.pots;
+    try {
+      const next=await CW.api('/api/arcade/live');
+      if(id!==request || !next?.me) return;
+      if(version!==resultVersion) next.me.wonToday=live.me.wonToday;
+      live=next;
+      // A stream event received during a poll is newer than that snapshot.
+      if(CWLive.pots===pots) CWLive.setPots(live.pots);
+      else drawBars();
+    } catch {}
+  }
 
   function start(cw) {
     CW = cw;
     document.documentElement.classList.add('cw');
     document.head.append(el('style', {}, CSS));
     buildHud(); buildLobby(); pull();
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFiring()});
     CWLive.onPots.push(drawBars);
     CW.api('/api/player/progress').then(p => put('tLevel', 'LV ' + p.level)).catch(() => {});
     setInterval(() => { if (!document.hidden) pull(); }, 30000);
