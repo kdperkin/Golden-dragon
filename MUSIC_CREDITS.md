@@ -10,3 +10,5 @@ The Web Audio score in audio.js supplies three original instrumental loops. Thes
 | Off | — | Keep effects available without music |
 
 Enable Sound in the CashWorld menu or tap Music. Further taps cycle the score. The practice player retains local file import. The archived Orbital Soul collection and R&B playlist are link lists. No linked recordings or third-party songs are bundled. No external music service is required.
+
+The slot cabinets also bundle MP3 renders of these three original synthesized loops in `assets/audio/`. Playback is opt-in through the Music button, with track selection and pause on page visibility changes. No external music downloads are required.

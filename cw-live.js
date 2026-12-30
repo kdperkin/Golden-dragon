@@ -38,7 +38,7 @@
       const previous = amount.textContent;
       if (previous === value) return;
       amount.classList.toggle('long', value.length > 10);
-      if (!bar.closest('#cwHud') || !previous || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      if (!bar.closest('#cwHud,.cwstrip') || !previous || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
         amount.textContent = value;
         return;
       }
@@ -94,6 +94,7 @@
     }
     el.onclick = function () { el.remove(); };
     host().appendChild(el); setTimeout(function () { el.remove(); }, 5000);
+    try { window.SlotShow?.jackpot(el); } catch { /* keep the credited amount visible */ }
   }
   function note(wins) {
     css(); var old = document.getElementById('cwNote'); if (old) old.remove();

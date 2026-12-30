@@ -27,14 +27,26 @@ function createGameServer({gateway=supabaseGateway(),clock=Date.now,root=ROOT}={
   const art=/\.(png|jpg)$/.test(f);let file=f,type=mime[path.extname(f)]||'application/octet-stream';
   if(art&&/image\/webp/.test(req.headers.accept||'')&&fs.existsSync(f+'.webp')){file=f+'.webp';type='image/webp';}
   const st=fs.statSync(file),tag='"'+st.size.toString(36)+'-'+Math.round(st.mtimeMs).toString(36)+(file===f?'':'w')+'"';
-  const isMedia=/\.(png|jpg|webp)$/.test(f),head={'Content-Type':type,'X-Content-Type-Options':'nosniff',ETag:tag,'Cache-Control':isMedia?'public, max-age=86400, stale-while-revalidate=604800':'no-cache',Vary:art?'Accept':'Accept-Encoding'};
+  const isMedia=/\.(png|jpg|webp|mp3)$/.test(f),head={'Content-Type':type,'X-Content-Type-Options':'nosniff',ETag:tag,'Cache-Control':isMedia?'public, max-age=86400, stale-while-revalidate=604800':'no-cache',Vary:art?'Accept':'Accept-Encoding'};
+  if(type==='audio/mpeg'){
+   head['Accept-Ranges']='bytes';
+   if(req.headers.range){
+    const parts=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+    const start=parts&&parts[1]?Number(parts[1]):Math.max(0,st.size-Number(parts?.[2]||0));
+    const end=parts&&parts[1]&&parts[2]?Math.min(st.size-1,Number(parts[2])):st.size-1;
+    if(!parts||start>end){res.writeHead(416,{'Content-Range':'bytes */'+st.size});return res.end()}
+    res.writeHead(206,{...head,'Content-Range':'bytes '+start+'-'+end+'/'+st.size,'Content-Length':end-start+1});
+    if(req.method==='HEAD')return res.end();
+    fs.createReadStream(file,{start,end}).pipe(res);return;
+   }
+  }
   if(req.headers['if-none-match']===tag){res.writeHead(304,head);return res.end();}
   if(!isMedia&&/\bgzip\b/.test(req.headers['accept-encoding']||'')){let z=zipped.get(file);if(!z||z.tag!==tag){z={tag,body:require('zlib').gzipSync(fs.readFileSync(file),{level:9})};zipped.set(file,z);}
    res.writeHead(200,{...head,'Content-Encoding':'gzip','Content-Length':z.body.length});return res.end(req.method==='HEAD'?undefined:z.body);}
   res.writeHead(200,{...head,'Content-Length':st.size});if(req.method==='HEAD')return res.end();fs.createReadStream(file).pipe(res);
  }
  function send(res,status,value){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));}
- const allowed=new Set(['index.html','play.html','mobile.js','manifest.webmanifest','pixi-layers.js','vendor/pixi.min.js','engine.js','animation.js','visual.js','audio.js','cinematic.js','game.js','account-config.js','accounts.js','multiplayer.js','cashworld.js','shell.js','slots.html','slots-engine.js','slots-gl.js','slots-cashworld.js','fortune-ways.html','fortune-ways-engine.js','fortune-cashworld.js','cw-gate.js','cw-live.js','cw-hud.js']);const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.json':'application/json','.webmanifest':'application/manifest+json'};
+ const allowed=new Set(['index.html','play.html','mobile.js','manifest.webmanifest','pixi-layers.js','vendor/pixi.min.js','engine.js','animation.js','visual.js','audio.js','cinematic.js','game.js','account-config.js','accounts.js','multiplayer.js','cashworld.js','shell.js','slot-show.js','slot-style.css','assets/audio/Lantern-Run.mp3','assets/audio/After-Hours.mp3','assets/audio/Blue-Room.mp3','slots.html','slots-engine.js','slots-gl.js','slots-cashworld.js','fortune-ways.html','fortune-ways-engine.js','fortune-cashworld.js','cw-gate.js','cw-live.js','cw-hud.js']);const mime={'.mp3':'audio/mpeg','.css':'text/css; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.json':'application/json','.webmanifest':'application/manifest+json'};
  const server=http.createServer(async(req,res)=>{try{const url=new globalThis.URL(req.url,'http://localhost');let p=url.pathname;if(p.startsWith('/api/')){if(req.method==='GET'&&p==='/api/health')return send(res,200,{ok:true,version:10,mode:'free-play'});if(req.method!=='POST')throw fail(405,'Method not allowed');let data=await body(req);if(p==='/api/join'){return send(res,200,await join((req.headers.authorization||'').replace(/^Bearer /i,''),data.room));}if(p==='/api/poll'){let player=session(req);input(player,data.commands);player.seen=clock();return send(res,200,{seat:player.seat,snapshot:snapshot(player.room)});}if(p==='/api/leave'){let player=session(req);await serial(async()=>{if(users.get(player.uid)!==player)return;remove(player);let token=(req.headers.authorization||'').replace(/^Bearer /i,'');if(token&&await gateway.verify(token)===player.uid)await gateway.release(token,player.uid,player.room.id,player.seat);});return send(res,200,{ok:true});}throw fail(404,'Not found');}
  if(req.method!=='GET'&&req.method!=='HEAD')throw fail(405,'Method not allowed');let rel=decodeURIComponent(p==='/'?'/index.html':p).slice(1);if(!allowed.has(rel)&&!/^(assets|slots-web\/pack|slots-web\/fortune-pack)\/[\w./-]+\.(png|jpg|webp|json)$/.test(rel))throw fail(404,'Not found');let f=path.resolve(root,rel);if(!f.startsWith(root+path.sep)||['assets','slots-web/pack','slots-web/fortune-pack'].some(d=>rel.startsWith(d+'/')&&!f.startsWith(path.join(root,d)+path.sep))||!fs.existsSync(f)||!fs.statSync(f).isFile())throw fail(404,'Not found');return sendFile(req,res,f,rel);
  }catch(e){if(!res.headersSent)send(res,e.status||500,{error:e.status?e.message:'Server error'});else res.end();}});

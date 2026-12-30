@@ -127,7 +127,7 @@
     CWS.balance = r.balance;
     $('total').textContent = money(CWS.balance);
     if (window.CWLive) CWLive.celebrate(r.jackpots);
-    window.GDSlotsView.win({ points: r.multiple, matches: r.matches, label: r.win ? '+' + money(r.win) : '' });
+    window.GDSlotsView.win({ points: r.win > 0 ? r.multiple : 0, matches: r.matches, label: r.win ? '+' + money(r.win) : '' });
     $('last').textContent = money(r.win);
     if (r.win && r.limitClamped) $('result').textContent = 'Daily win limit reached. Paid ' + money(r.win) + ' this spin.';
     else if (r.win) $('result').textContent = 'Match! +' + money(r.win);

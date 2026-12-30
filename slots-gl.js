@@ -35,10 +35,10 @@
 
     // Cabinet and reels.
     const cabinet = reelsLayer.addChild(new P.Graphics()), inner = reelsLayer.addChild(new P.Container());
-    function frame(accent) {
+    function frame(accent,panel) {
       cabinet.clear().roundRect(RX - 24, RY - 24, CW * 5 + 48, CH * 3 + 48, 30).fill(0x5a3413).roundRect(RX - 17, RY - 17, CW * 5 + 34, CH * 3 + 34, 24).fill(0xf0c566)
         .roundRect(RX - 8, RY - 8, CW * 5 + 16, CH * 3 + 16, 16).fill(0x100a1e).roundRect(RX - 8, RY - 8, CW * 5 + 16, CH * 3 + 16, 16).stroke({ color: accent, width: 4 });
-      for (let c = 0; c < 5; c++) cabinet.roundRect(RX + c * CW + 4, RY, CW - 8, CH * 3, 12).fill({ color: 0x3a2159, alpha: .78 }).stroke({ color: 0x8c6a4a, width: 2 });
+      for (let c = 0; c < 5; c++) cabinet.roundRect(RX + c * CW + 4, RY, CW - 8, CH * 3, 12).fill({ color: panel, alpha: .87 }).stroke({ color: 0x8c6a4a, width: 2 });
     }
     const bulbs = [];
     for (let i = 0; i < 17; i++) for (const y of [RY - 20, RY + CH * 3 + 20]) bulbs.push(sprite(dot, RX + i * (CW * 5) / 16, y, reelsLayer, { blendMode: 'add', phase: i }));
@@ -69,14 +69,17 @@
       reel.items = ids.map((id, i) => { const n = item(id); n.position.set(RX + reel.c * CW + CW / 2, CH / 2 + i * CH); reel.box.addChild(n); return n; });
       reel.box.y = RY;
     }
-    function clearWin() { winners = []; spinners.length = 0; banner.visible = false; winBox.removeChildren().forEach(n => n.destroy()); }
+    function clearWin() { root.SlotShow?.clear(); winners = []; spinners.length = 0; banner.visible = false; winBox.removeChildren().forEach(n => n.destroy()); }
 
     view.select = async function (next, board) {
       await Promise.all([...next.symbols.map(s => art(s[1])), art(next.scene)]);
       bg.texture = textures[next.scene]; coverBg();
       heroes.forEach((h, i) => { h.texture = textures[next.symbols[i][1]]; fit(h, 250, 160); });
       theme = next; clearWin(); name.text = next.name.toUpperCase(); name.scale.set(Math.min(1, 470 / (name.width / name.scale.x)));
-      frame(next.accent); bulbs.forEach(b => b.tint = P.Color.shared.setValue(next.accent).toNumber());
+      const palette=root.SlotShow?.select(next)||{panel:0x3a2159,light:0x8f7bb8};
+      bg.tint=palette.light;
+      rays.forEach(r=>r.tint=palette.light);
+      frame(next.accent,palette.panel); bulbs.forEach(b => b.tint = P.Color.shared.setValue(next.accent).toNumber());
       reels.forEach((reel, c) => fill(reel, board[c]));
       app.canvas.setAttribute('aria-label', next.name + ' reels');
     };
@@ -93,7 +96,8 @@
       for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 120 + Math.random() * 380; const p = sprite(texture, x, y, fx, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - props.lift, life: 1 + Math.random() * .6, spin: Math.random() * 8 - 4, gravity: props.gravity, tint: props.tint, blendMode: props.blend }); p.scale.set(props.size * (.6 + Math.random())); particles.push(p); }
     }
     view.win = function (result) {
-      if (!result.points) return;
+      if (!result.points || document.getElementById('cwJackpot')) return;
+      root.SlotShow?.win(result.points);
       const accent = P.Color.shared.setValue(theme.accent).toNumber(), rows = [...new Set(result.matches.map(m => m[1]))];
       winners = result.matches.map(([c, r]) => reels[c].items[r]);
       for (const row of rows) { const cells = result.matches.filter(m => m[1] === row), a = centre(0, row), b = centre(cells.length - 1, row); const line = winBox.addChild(new P.Graphics().moveTo(a[0], a[1] + 62).lineTo(b[0], b[1] + 62).stroke({ color: accent, width: 10, cap: 'round' })); line.blendMode = 'add'; }
@@ -103,7 +107,7 @@
       if (result.points >= 25) { const chest = sprite(chestArt, W / 2, RY + CH * 2.45, winBox, {}); fit(chest, 190, 170); }
       for (const h of heroes) { const flare = sprite(burstArt, h.x, h.y, winBox, { blendMode: 'add', alpha: .45 }); fit(flare, 200, 200); spinners.push(flare); }
       if (!reduce) burst(W / 2, RY + CH * 2.2, coin, result.points >= 25 ? 90 : 30, { size: .65, gravity: 700, lift: 330, tint: 0xffffff, blend: 'normal' });
-      banner.text = result.label || ((result.points >= 60 ? 'MEGA WIN ' : result.points >= 25 ? 'BIG WIN ' : 'MATCH ') + '+' + result.points); banner.visible = true; bannerAt = 0;
+      banner.text = result.label || ((result.points >= 60 ? 'MEGA WIN ' : result.points >= 25 ? 'BIG WIN ' : 'MATCH ') + '+' + result.points); banner.visible = true; bannerAt = 0; banner.scale.set(1); banner.fitScale=Math.min(1,860/banner.width);
     };
 
     const back = t => { const k = 1.1; t -= 1; return 1 + (k + 1) * t * t * t + k * t * t; };
@@ -114,7 +118,12 @@
         bg.x = W / 2 + Math.sin(time * .17) * 12; bg.y = H / 2 + Math.cos(time * .13) * 8;
         for (const b of bubbles) { b.y -= b.v * dt; b.x += Math.sin(time * 2 + b.v) * .3; if (b.y < -20) b.y = H + 20; }
         rays.forEach((r, i) => { r.rotation = Math.sin(time * .35 + i * 2) * .2; r.alpha = .11 + Math.sin(time * .7 + i) * .05; });
-        heroes.forEach((h, i) => h.y = 106 + Math.sin(time * 1.7 + i * 1.4) * 6);
+        heroes.forEach((h,i)=>{
+          const pop=winners.length?Math.sin(Math.PI*Math.min(1,bannerAt/1.2)):0;
+          h.y=106+Math.sin(time*1.7+i*1.4)*6+pop*35;
+          h.rotation=(i?1:-1)*pop*.15;
+          if(theme)fit(h,250+pop*60,160+pop*55);
+        });
       }
       bulbs.forEach(b => b.alpha = reduce ? .8 : .35 + .65 * Math.max(0, Math.sin(time * (winners.length ? 12 : 3) - b.phase * .8)));
       if (!reduce) for (const r of spinners) r.rotation += dt * 1.6;
@@ -123,7 +132,7 @@
         if (a) { a.t += dt; const k = Math.min(1, a.t / a.length); reel.box.y = a.from + (RY - a.from) * back(k); if (k === 1) { reel.anim = null; a.done(); } }
         for (const n of reel.items) { if (!reduce) { const w = Math.sin(time * 2.4 + n.phase); n.body.y = w * 4; n.body.rotation = Math.sin(time * 1.7 + n.phase) * .035; n.body.scale.set(n.size * (1 + w * .018), n.size * (1 - w * .018)); } n.scale.set(winners.includes(n) && !reduce ? 1.06 + Math.sin(time * 9) * .07 : 1); }
       }
-      if (banner.visible) { bannerAt += dt; banner.scale.set(reduce ? 1 : back(Math.min(1, bannerAt * 2.4))); banner.alpha = Math.max(0, Math.min(1, 2.2 - bannerAt)); if (bannerAt > 2.2) banner.visible = false; }
+      if (banner.visible) { bannerAt += dt; banner.scale.set(banner.fitScale*(reduce ? 1 : back(Math.min(1, bannerAt * 2.4)))); banner.alpha = Math.max(0, Math.min(1, 2.2 - bannerAt)); if (bannerAt > 2.2) banner.visible = false; }
       for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.life -= dt; p.vy += p.gravity * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rotation += p.spin * dt; p.alpha = Math.min(1, p.life); if (p.life <= 0) { particles.splice(i, 1); p.destroy(); } }
     });
   };

@@ -25,7 +25,7 @@ for(const width of [1280,1560]){
  let depth=0,now=0;
  const canvas=new Proxy({
    save(){depth++},restore(){assert(depth>0);depth--},
-   fillText(t){labels.push(t)},createLinearGradient(){return {addColorStop:noop}},
+   fillText(t){labels.push(t)},measureText(t){return {width:String(t).length*22}},createLinearGradient(){return {addColorStop:noop}},
    createRadialGradient(){return {addColorStop:noop}}
  },{get:(o,k)=>o[k]??noop});
  const el={style:{},hidden:true,classList:{toggle:noop,add:noop,remove:noop},querySelectorAll:()=>[],addEventListener:noop,appendChild:noop,append:noop,getContext:()=>canvas};
@@ -69,7 +69,26 @@ for(const width of [1280,1560]){
  assert.equal(run('game.score[2]'),score+300);
  frame(16500);
  assert(!run('treasureShow||giantWarn'));
-
+ // All six legendary targets use their own portrait, the same anonymous arrival
+ // card, a confirmed catch, and a common gold value plaque in practice.
+ const bossKeys={13:'serpent',14:'phoenix',15:'monkBig',27:'monkGoldBig',28:'edragon',30:'toad'};
+ let at=20000;
+ for(const [idx,key] of Object.entries(bossKeys)){
+   run('game.fish=[];game.effects=[];giantWarn=monkShow=treasureShow=bonusShow=bigWin=null;seenGiants.clear();');
+   run('window.CW={active:true};dragon=game.spawn('+idx+',360);dragon.y=320;');
+   frame(at);frame(at+650);
+   assert.equal(run('giantWarn.key'),key);
+   assert(labels.includes('FORTUNE ARRIVAL'));
+   run('game.award(dragon,2,450,5)');
+   frame(at+750);frame(at+1500);
+   assert(labels.includes('BIG CATCH')&&labels.includes('$450'),key);
+   if(idx!=='15'&&idx!=='27')assert.equal(run('treasureShow.bossKey'),key);
+   frame(at+7500);
+   run('window.CW={active:false};game.fish=[];game.effects=[];dragon=game.spawn('+idx+',360);dragon.y=320;');
+   labels.length=0;run('plaque(dragon)');assert(labels.some(x=>x===run('Math.round(dragon.pot||dragon.points).toLocaleString()')),key);
+   assert.equal(depth,0);
+   at+=10000;
+ }
 }
 console.log('Two-width foreground checks passed');
 

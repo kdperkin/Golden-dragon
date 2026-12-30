@@ -103,27 +103,93 @@
     return best;
   }
 
+  // ---------- Target-based catches ----------
+  // When the server supports it (config.targetCatch), each shot names the character it was fired at. The server rolls
+  // the catch against that character's value (small ones fall often, big ones rarely, same payback) and the catch is
+  // shown on that same character. A health bar drops on every hit that does not catch; it only empties on a catch
+  // the server confirmed. The browser never decides a win.
+  const alive = f => !!f && game.fish.includes(f) && !f.cwClaimed;
+  const canTarget = f => alive(f) && CW.targets && CW.targets[f.name] > 0;
+
+  // The character a shot will reach: the laser goes to the one nearest the aim point; a bullet to the first one on its path.
+  function aimedFish(aim, useLaser) {
+    if (!CW.targets) return null;
+    const pool = game.fish.filter(canTarget);
+    if (!pool.length) return null;
+    const near = () => pool.reduce((a, f) => !a || Math.hypot(f.x - aim.x, f.y - aim.y) < Math.hypot(a.x - aim.x, a.y - aim.y) ? f : a, null);
+    if (useLaser) return near();
+    const c = game.cannons[2], ang = Math.atan2(aim.y - c.y, aim.x - c.x), dx = Math.cos(ang), dy = Math.sin(ang);
+    let best = null, bestT = Infinity;
+    for (const f of pool) {
+      const t = (f.x - c.x) * dx + (f.y - c.y) * dy;                 // distance along the shot's path
+      if (t <= 0 || t >= bestT) continue;
+      const off = Math.abs((f.x - c.x) * dy - (f.y - c.y) * dx);     // distance from the path
+      if (off < f.size * (f.giant || f.monk ? 1.05 : 0.68)) { best = f; bestT = t; }
+    }
+    return best || near();
+  }
+
+  // A hit that did not catch: the health bar drops to the share of shots this character usually survives.
+  function wound(f) {
+    const p = Math.min(0.9, 0.97 / CW.targets[f.name]);
+    f.cwHits = (f.cwHits || 0) + 1;
+    f.cwHp = Math.max(0.07, Math.pow(1 - p, f.cwHits));
+    f.health = Math.max(0.5, f.health - 0.01);                      // makes the character flash (drawing only)
+  }
+
+  let hpCanvas = null;
+  function drawHealth() {
+    requestAnimationFrame(drawHealth);
+    const field = $('field');
+    if (!field) return;
+    if (!hpCanvas) {
+      hpCanvas = document.createElement('canvas');
+      hpCanvas.width = 1280; hpCanvas.height = 720; hpCanvas.id = 'cwHealth';
+      hpCanvas.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3';
+      field.parentElement.appendChild(hpCanvas);
+    }
+    const g = hpCanvas.getContext('2d');
+    g.clearRect(0, 0, 1280, 720);
+    if (!CW.active || (window.GDFront && GDFront.active)) return;
+    for (const f of game.fish) {
+      if (!(f.cwHp < 1) || f.cwClaimed) continue;
+      const w = Math.max(36, Math.min(130, f.size * 1.1)), h = 7, x = f.x - w / 2, y = f.y - f.size * 0.72 - 14;
+      g.fillStyle = 'rgba(10,6,20,.78)'; g.fillRect(x - 2, y - 2, w + 4, h + 4);
+      g.fillStyle = f.cwHp > 0.5 ? '#48e06a' : f.cwHp > 0.25 ? '#ffc93a' : '#ff4b3a';
+      g.fillRect(x, y, w * f.cwHp, h);
+      g.strokeStyle = 'rgba(255,230,150,.9)'; g.lineWidth = 1; g.strokeRect(x - 1.5, y - 1.5, w + 3, h + 3);
+    }
+  }
+
   let shotSeq = 0;
-  function sendShot(aim, cost) {
+  function sendShot(aim, cost, tf) {
     const shotId = Date.now().toString(36) + '-' + (++shotSeq).toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    const targetName = tf ? tf.name : null;
     CW.inflight++;
     CW.balance -= cost;            // shown at once; the server's balance replaces it when the result comes back
     CW.spent += cost;
-    api('/api/dragon/shot', { method: 'POST', body: JSON.stringify({ bet: cost, shotId }) })
+    api('/api/dragon/shot', { method: 'POST', body: JSON.stringify(targetName ? { bet: cost, shotId, target: targetName } : { bet: cost, shotId }) })
       .then(r => {
         CW.inflight--;
         if (CW.inflight === 0) CW.balance = r.balance;
         else CW.balance = Math.min(CW.balance + (r.points || 0) + (r.jackpots || []).reduce((a, w) => a + w.amount, 0), r.balance);
+        const targeted = !!targetName && r.targetId === targetName;
         if (r.points > 0) {
           const mult = r.points / r.cost;
-          const f = pickFish(mult, aim);
+          let f;
+          if (targeted) {
+            // The catch belongs to the character that was shot. If it already left the screen, another of the same
+            // kind; if there is none, the win is shown on its own (never on an unrelated character).
+            f = alive(tf) ? tf : game.fish.filter(x => alive(x) && x.name === targetName)
+              .reduce((a, x) => !a || Math.hypot(x.x - aim.x, x.y - aim.y) < Math.hypot(a.x - aim.x, a.y - aim.y) ? x : a, null);
+          } else f = pickFish(mult, aim);
           if (f) f.cwClaimed = true;
           game.award(f, 2, r.points, Math.max(1, Math.round(mult / (f ? baseMult(f) : mult))));
           const now = performance.now();
           CW.last = now - CW.lastAt < 80 ? CW.last + r.points : r.points;
           CW.lastAt = now;
           CW.won += r.points;
-        }
+        } else if (targeted && alive(tf)) wound(tf);
         if (window.CWHud) CWHud.won(r);
       })
       .catch(e => {
@@ -152,9 +218,10 @@
       }
       if (CW.inflight >= 6) { if (tap) pendingTap = Math.min(pendingTap + 1, 3); return false; }
       const t = target();
+      const tf = aimedFish(t, laser);          // before firing: the character this shot is going to
       const ok = game.fire(2, t.x, t.y, laser) !== false;
       if (!ok) { if (tap) pendingTap = Math.min(pendingTap + 1, 3); return false; }
-      sendShot({ x: t.x, y: t.y }, cost);
+      sendShot({ x: t.x, y: t.y }, cost, tf);
       return true;
     };
 
@@ -258,12 +325,14 @@
       CW.balance = Number(me.balance) || 0;
       CW.username = me.username || 'Player';
       if (cfg && Array.isArray(cfg.betLadder) && cfg.betLadder.length) CW.ladder = cfg.betLadder;
+      if (cfg && cfg.targetCatch && cfg.targets && typeof cfg.targets === 'object') CW.targets = cfg.targets;   // server decides catches per character
     } catch (e) {
       if (e.code !== 'SIGNED_OUT') blocker('Can’t reach CashWorld', 'We could not load your balance. Check your connection and open the game again from the arcade.');
       return;
     }
     install();
     buildFunds();
+    drawHealth();
     CW.active = true;
     window.GDCashBalance = () => CW.balance;
     game.cannons[2].power = 1;

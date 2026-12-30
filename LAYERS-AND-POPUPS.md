@@ -68,3 +68,9 @@ QA covers both canvas widths, actor entry without a score, server-style award fi
 The table uses artwork in place of creature names. Practice jackpots and personal live jackpot results use monk_gold_big.png with a wrist pivot, glints, notes and coins. The shared stream's other-player notification stays separate. The live jackpot frame keeps its original total, dismissal and five-second timeout. Live payout rules remain server-side.
 
 Practice HP rounds to 65% of the previous value, minimum one. Live mode retains its original health values and adds a limited aim assist when not locked. It does not change the paid catch probability. Both rendering paths fan coins out before collection. See MUSIC_CREDITS.md for playback controls. Test gameplay, layers, music and jackpots with fixtures before any deployment. Verify audio performance and overlay sizing on actual devices.
+
+## Consolidation and boss consistency
+
+The six legendary targets (serpent, phoenix, electric dragon, toad and both monks) use one presentation profile for anonymous arrival art, glow color and confirmed-catch portrait. The toad no longer selects phoenix art. Practice target plaques show point values without an invented multiplier; actual awarded multipliers remain on result cards. The standard monk jackpot celebration remains, with the relevant giant's portrait alongside it. Both render paths retain the shared foreground, coin burst and visual stack. The unique fire, lightning and monk effects remain in place. No reward, wallet or paid catch probability change is introduced by this consistency pass.
+
+Slots and Fortune Ways include cabinet palettes, opt-in original MP3 playback and confirmed result effects. The local server passed static file and audio range checks. The local test copy lacks serpent and monk animation sheets and the Fortune auto artwork; the latter is present on GitHub. Full device and staging verification is still required before production release.
