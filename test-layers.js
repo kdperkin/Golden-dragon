@@ -98,3 +98,20 @@ const {Sound,score}=require('./audio');
  }
  console.log('Music loops and stop control passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// Exercise the bounded meshes and launch trajectories without requiring a GPU.
+{
+ const sandbox={};
+ vm.createContext(sandbox);
+ vm.runInContext(game.slice(game.indexOf('function mintGeometry'),game.indexOf('function makeMint')),sandbox);
+ const [coin,bill]=sandbox.mintGeometry();
+ assert.equal(coin.length,36*9*6*6);
+ assert.equal(bill.length,16*6*6);
+ assert(coin.every(Number.isFinite)&&bill.every(Number.isFinite));
+ assert(!sandbox.mintFlight(35,0));
+ for(let i=0;i<36;i++)for(let frame=0;frame<150;frame++){
+   const p=sandbox.mintFlight(i,frame/30);
+   if(p){assert(p.every(Number.isFinite));assert(p[2]<500);assert(p[3]>=0)}
+ }
+ console.log('Jackpot mesh and trajectory checks passed');
+}
