@@ -28,11 +28,32 @@
   }
 
   // ---- pots strip: hidden until real pots exist ----
-  function setPots(p) { state.pots = p || null; bars.forEach(draw); (window.CWLive.onPots || []).forEach(function (f) { f(state.pots); }); }
+  function setPots(p) { state.pots = p && TIERS.every(t => Number.isFinite(p[t]) && p[t]>=0) ? p : null; bars.forEach(draw); (window.CWLive.onPots || []).forEach(function (f) { f(state.pots); }); }
   function draw(bar) {
     bar.hidden = !state.pots;
     if (!state.pots) return;
-    TIERS.forEach(function (t) { var b = bar.querySelector('[data-t=' + t + '] b'), v = usd(state.pots[t] || 0); if (b.textContent !== v) { b.textContent = v; } });
+    TIERS.forEach(function (tier) {
+      const amount = bar.querySelector('[data-t=' + tier + '] b');
+      const value = usd(state.pots[tier]);
+      const previous = amount.textContent;
+      if (previous === value) return;
+      amount.classList.toggle('long', value.length > 10);
+      if (!bar.closest('#cwHud') || !previous || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        amount.textContent = value;
+        return;
+      }
+      // Roll only changed places, directly to the server's digits, including resets.
+      amount.replaceChildren(...Array.from(value, (digit,i) => {
+        const reel = document.createElement('i');
+        reel.style.cssText = 'display:inline-block;font-style:normal';
+        reel.textContent = digit;
+        if (/\d/.test(digit) && digit !== previous[i+previous.length-value.length]) {
+          reel.animate?.([{transform:'translateY(-70%) rotateX(70deg)',opacity:.35},{transform:'none',opacity:1}],
+            {duration:280,delay:(value.length-i)*12,easing:'ease-out',fill:'backwards'});
+        }
+        return reel;
+      }));
+    });
   }
   function css() {
     if (document.getElementById('cwLiveCss')) return;
