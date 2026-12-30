@@ -119,7 +119,12 @@ html.cw #front{container-type:size}
   function menu() {
     const inGame = !window.GDFront.active, full = document.fullscreenEnabled || document.webkitFullscreenEnabled;
     const s = row('Sound', sound.enabled ? 'ON' : 'OFF', () => toggleSound(s));
-    panel('Menu', inGame ? row('Game lobby', null, () => { close(); GDShell.lobby(); }) : null, row('Add funds', whole(CW.balance), funds), s,
+    const music=row('Music',sound.styleName,async()=>{
+      if(sound.enabled)sound.nextStyle();
+      else {if(sound.style===3)sound.nextStyle();await toggleSound(s)}
+      music.querySelector('b').textContent=sound.styleName;
+    },'Tap to cycle tracks or turn music off');
+    panel('Menu', inGame ? row('Game lobby', null, () => { close(); GDShell.lobby(); }) : null, row('Add funds', whole(CW.balance), funds), s, music,
       full ? row('Full screen', null, () => { close(); $('fullscreenButton').onclick?.(); }) : null, row('Need help?', null, help), row('CashWorld Arcade', null, go(ARCADE)), inGame ? null : row('Sign out', null, () => CWAuth.signOut()));
   }
   const funds = () => { close(); CW.openFunds(false); };
