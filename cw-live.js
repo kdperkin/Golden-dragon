@@ -64,6 +64,13 @@
     if (host() === document.body) el.style.position = 'fixed';
     var total = wins.reduce(function (a, w) { return a + w.amount; }, 0);
     el.innerHTML = '<div><small>' + wins.map(function (w) { return w.tier.toUpperCase(); }).join(' + ') + ' JACKPOT</small><b>' + whole(total) + '</b><small>PAID TO YOUR BALANCE</small></div>';
+    if (window.GDJackpotArt && document.getElementById('field')) {
+      el.style.cssText += ';overflow:hidden;container-type:size;background:radial-gradient(ellipse,#632403ed,#10051afb)';
+      el.firstElementChild.style.cssText = 'position:relative;top:29%;padding:1.1cqh 4cqw;border-width:0.45cqh;max-width:94%;box-sizing:border-box';
+      el.querySelector('b').style.fontSize='min(8cqh,10cqw)';
+      el.querySelectorAll('small').forEach(function(s){s.style.fontSize='min(2.8cqh,3.2cqw)'});
+      window.GDJackpotArt(el);
+    }
     el.onclick = function () { el.remove(); };
     host().appendChild(el); setTimeout(function () { el.remove(); }, 5000);
   }
