@@ -41,6 +41,9 @@ for(const width of [1280,1560]){
  function frame(t){now=t;labels.length=0;run('overlays()');assert.equal(depth,0)}
  run('window.CW={active:true};game.fish=[];let dragon=game.spawn(28,280);dragon.y=350');
  frame(0);frame(650);
+ assert(run('atmosphere.level>0'));
+ assert.equal(run('atmosphere.key'),'edragon');
+ assert.equal(run('game.score[2]'),0);
  assert(labels.includes('ELECTRIC BLUE DRAGON'));
  assert(!labels.includes('BIG CATCH'));
  run('game.award(dragon,2,450,5)');
@@ -55,5 +58,17 @@ for(const width of [1280,1560]){
  const score=run('game.score[2]');
  frame(9000);assert.equal(run('game.score[2]'),score);
  assert(!run('seenGiants.size'));
+ for(let t=9100;t<=10800;t+=100)frame(t);
+ assert.equal(run('atmosphere.level'),0);
+ run('calmFX.matches=true;GDVisual.lightning=()=>{throw Error("unexpected arc")};dragon=game.spawn(28,320);dragon.y=330');
+ frame(11000);frame(11500);
+ assert(labels.includes('ELECTRIC BLUE DRAGON'));
+ run('game.award(dragon,2,300,3)');
+ frame(12000);frame(12900);
+ assert(labels.includes('$300'));
+ assert.equal(run('game.score[2]'),score+300);
+ frame(16500);
+ assert(!run('treasureShow||giantWarn'));
+
 }
 console.log('Two-width foreground checks passed');
