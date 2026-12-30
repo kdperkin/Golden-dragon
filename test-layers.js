@@ -115,3 +115,21 @@ const {Sound,score}=require('./audio');
  }
  console.log('Jackpot mesh and trajectory checks passed');
 }
+
+// Exercise the same two triangles per cell used by MeshPlane.
+{
+ const pose=Function('root',src.slice(src.indexOf('const clamp01='),src.indexOf('function phoenixRig'))+';return wingPose')({});
+ const position=(u,v,t)=>{const p=[];pose(u,v,t,p);return p};
+ const area=([x,y],[a,b],[c,d])=>(a-x)*(d-y)-(b-y)*(c-x);
+ for(let frame=0;frame<96;frame++){
+   const grid=Array.from({length:1296},(_,i)=>position(i%36/35,Math.floor(i/36)/35,frame/30));
+   for(let i=0;i<1260;i++)if(i%36<35){
+     assert(area(grid[i],grid[i+1],grid[i+36])>0);
+     assert(area(grid[i+36],grid[i+1],grid[i+37])>0);
+   }
+ }
+ const tip=t=>position(.55,.035,t)[1];
+ assert(Math.abs(tip(0)-tip(3.2))<1e-6);
+ assert(tip(1.1)-tip(2.7)>.07);
+ console.log('Firebird loop, wing travel and triangle orientation passed');
+}
