@@ -92,11 +92,119 @@ function popArt(img,x,y,w,h,t,time,color) {
   c.save();
   c.translate(x,y+(1-scale)*48+(calmFX?.matches?0:Math.sin(time/240)*5));
   c.scale(scale,scale);
+  if(img===art.edragon&&!calmFX?.matches){
+    c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=.69;
+    for(const side of [-1,1])fork(0,0,side*w*.76,h*.27*Math.sin(time/250+side),time/1000,side,'#49cfff');
+    c.restore();
+  }
   crest(0,0,Math.min(w*.47,h*.55),time,color);
   c.shadowBlur=14;c.shadowColor='#120422';
   sprite(img,img.naturalWidth*k,img.naturalHeight*k);
   c.restore();
 }
+// Foreground weather is derived from visible actors, never from a timer that awards points.
+const atmosphere={level:0,last:null,key:'',ink:'#ffbb4e'};
+function skyEdges(now) {
+  const s=atmosphere, actor=game.fish.find(f=>f.giant||f.monk);
+  const dt=s.last===null?0:Math.max(0,Math.min(100,now-s.last));
+  s.last=now;
+  if(actor){
+    s.key=fishArt[actor.name];
+    s.ink=s.key==='edragon'?'#41bfff':s.key==='serpent'?'#27edac':'#ffab3a';
+  }
+  s.level=Math.max(0,Math.min(1,s.level+dt*(actor?1/850:-1/1350)));
+  if(!s.level)return;
+  const ease=s.level*s.level*(3-2*s.level);
+  c.save();
+  c.globalAlpha=ease;
+  const edge=c.createLinearGradient(0,0,0,H);
+  for(const [stop,alpha] of [[0,'77'],[.22,'00'],[.78,'00'],[1,'65']])
+    edge.addColorStop(stop,s.ink+alpha);
+  c.fillStyle=edge;c.fillRect(0,0,W,H);
+  if(!calmFX?.matches){
+    c.globalCompositeOperation='lighter';
+    for(let i=0;i<32;i++){
+      const u=(i*.618+now*(.00022+(i%4)*.000035))%1;
+      const x=(i*317+now*.036)%(W+50)-25,y=(i%2?H:0)+(i%2?-1:1)*u*165;
+      c.globalAlpha=ease*Math.sin(Math.PI*u)*.72;
+      ellipse(x,y,1+i%3,1+i%3,i%3?s.ink:'#fff2a1');
+    }
+  }
+  c.restore();
+}
+function fork(x,y,u,v,time,seed,ink) {
+  const bolt=GDVisual.lightning(x,y,u,v,time*.32,seed);
+  c.beginPath();
+  for(const points of [bolt.core,...bolt.branches]){
+    c.moveTo(...points[0]);
+    for(let i=1;i<points.length;i++)c.lineTo(...points[i]);
+  }
+  c.lineJoin='round';c.strokeStyle=ink+'66';c.lineWidth=9;c.stroke();
+  c.strokeStyle=ink;c.lineWidth=3.5;c.stroke();
+  c.strokeStyle='#e6ffff';c.lineWidth=1.4;c.stroke();
+}
+function breach(event,t,now) {
+  if(calmFX?.matches||t>=.74)return;
+  const f=game.fish.find(a=>a.id===event.id);
+  if(!f)return;
+  const age=t/.74,r=Math.min(185,f.size*.74),ink=event.ink;
+  c.save();
+  c.translate(f.x,f.y);
+  c.globalCompositeOperation='lighter';
+  c.globalAlpha=Math.min(1,age*9)*(1-age);
+  if(event.key==='edragon'){
+    for(const side of [-1,1])fork(side*r*.48,0,side*r*1.68,r*Math.sin(t*16+side),now/1000,side,ink);
+  }
+  for(let k=0;k<2;k++){
+    const u=(age*1.4+k*.5)%1;
+    c.strokeStyle=ink;c.lineWidth=5-4*u;
+    c.globalAlpha=(1-age)*Math.sin(u*Math.PI)*.78;
+    c.beginPath();c.ellipse(0,0,r*(.8+u),r*(.42+u*.76),-.14,0,2*Math.PI);c.stroke();
+  }
+  for(let i=0;i<22;i++){
+    const a=i*2.4, v=(age*1.55+i*.19)%1, d=r*(.48+v*(1.1+i%3*.3));
+    c.globalAlpha=Math.sin(Math.PI*v)*(1-age);
+    c.save();c.rotate(a);
+    poly([[d,0],[d+15,3],[d+28,0],[d+15,-3]],i%3?ink:'#fffac7');
+    c.restore();
+  }
+  c.restore();
+}
+// A bounded silk banner keeps both sides of the playfield readable.
+function silk(result,slide) {
+  const col=result.col||['#de4835','#9b1010','#5c0606'];
+  const half=result.title?335:505, h=59;
+  const metal=c.createLinearGradient(0,-75,0,75);
+  ['#924715','#fffec7','#ffc041','#ad5815','#ffed92'].forEach((s,i)=>metal.addColorStop(i/4,s));
+  const silk=c.createLinearGradient(0,-h,0,h);
+  [col[0],col[1],col[2],col[1]].forEach((s,i)=>silk.addColorStop(i/3,s));
+  c.save();
+  c.scale(calmFX?.matches?1:entranceScale(slide),1);
+  for(const side of [-1,1]){
+    c.save();c.scale(side,1);
+    poly([[half-70,-27],[half+93,-40],[half+62,6],[half+96,55],[half-80,65]],col[2],metal);
+    poly([[half-54,28],[half+10,41],[half-80,65]],'#190d27');
+    c.restore();
+  }
+  const border=[[-half+26,-h],[half-26,-h],[half,0],[half-26,h],[-half+26,h],[-half,0]];
+  c.lineWidth=7;c.strokeStyle=metal;
+  poly(border,silk);c.stroke();
+  c.save();c.scale(.976,.89);poly(border,'#0000','#ffee9266');c.restore();
+  for(const side of [-1,1]){
+    c.save();c.translate(side*(half-38),0);
+    poly([[-17,0],[0,-28],[17,0],[0,28]],metal);
+    poly([[-10,0],[0,-19],[10,0],[0,19]],col[0]);
+    poly([[-10,0],[0,-19],[0,3]],'#fffad9');
+    c.restore();
+  }
+  c.font='900 74px system-ui';
+  const title=result.title||'MUMMY TREASURE';
+  const fit=Math.min(1,(half*2-132)/(c.measureText(title)?.width||1));
+  c.scale(fit,fit);
+  banner(title,-2,74,'#fffbd1','#ffb015','#410d03');
+  c.restore();
+}
+
 function arrivalCard(event,t,now) {
   const ink=event.ink, p=entranceScale(t/.16);
   c.save();
@@ -122,7 +230,7 @@ function noteArrivals(now) {
     seenGiants.add(f.id);
     const key=f.monk?(/golden/i.test(f.name)?'monkGoldBig':'monkBig'):fishArt[f.name];
     const ink=key==='edragon'?'#76edff':key==='serpent'?'#70ffbc':'#ffc650';
-    giantWarn={t0:now,name:f.name,key,ink};
+    giantWarn={id:f.id,t0:now,name:f.name,key,ink};
   }
 }
 function freshEffect(e,key,expires){
@@ -136,7 +244,8 @@ function freshEffect(e,key,expires){
   seenBursts.set(key,expires);
   return true;
 }
-function overlays(){const now=performance.now(),me=currentSeat();features(now);
+function overlays(){const now=performance.now(),me=currentSeat();features(now);skyEdges(now);
+ if(giantWarn)breach(giantWarn,(now-giantWarn.t0)/2600,now);
  if(!live())for(const f of game.fish)if(f.special)plaque(f);
  if(lock){const t=target();if(t&&t.id!==undefined)reticle(t);else if(t){c.save();c.strokeStyle='#88dfff';c.lineWidth=2;c.beginPath();c.arc(t.x,t.y,26,0,Math.PI*2);c.stroke();c.restore();}}
  // new kills -> coin flights (and a BIG WIN / bonus banner for the player's own catches)
@@ -255,8 +364,7 @@ function drawLegendResult(now){
   c.translate(CX,361);
   popArt(treasureShow.img||art.mascot,0,-164,470,244,t,now,treasureShow.col?.[0]||'#ff9e27');
   c.rotate(-.065);
-  c.fillStyle='#000a';c.fillRect(-900*slide,-92,1800*slide,184);const col=treasureShow.col||['#d1271b','#9b1010','#5c0606'];const g=c.createLinearGradient(0,-80,0,80);g.addColorStop(0,col[0]);g.addColorStop(.5,col[1]);g.addColorStop(1,col[2]);c.fillStyle=g;c.fillRect(-900*slide,-80,1800*slide,160);c.fillStyle='#f3c75b';c.fillRect(-900*slide,-84,1800*slide,6);c.fillRect(-900*slide,78,1800*slide,6);
-  banner(treasureShow.title||'MUMMY TREASURE',-4,treasureShow.title?74:86,'#fff2a6','#f2a20c','#4a0a03');
+  silk(treasureShow,slide);
   c.rotate(.065);
   c.save();c.translate(0,112);roundRect(-110,-30,220,60,16);c.fillStyle='#2b0a3dee';c.fill();c.lineWidth=3;c.strokeStyle='#f3cd73';c.stroke();banner('×'+treasureShow.mult,0,46,'#fff6b0','#ffb000','#5a1500');c.restore();
   const val=live()?treasureShow.points:Math.round(treasureShow.points*Math.min(1,Math.max(0,(t-.2)/.5)));c.save();c.translate(0,180);roundRect(-150,-26,300,52,14);c.fillStyle='#120a22ee';c.fill();c.strokeStyle='#d8b15e';c.lineWidth=2;c.stroke();banner(amt(val),0,38,'#fff','#ffe07a','#2b0a3d');c.restore();
