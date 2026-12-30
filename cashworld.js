@@ -202,7 +202,8 @@
               .reduce((a, x) => !a || Math.hypot(x.x - aim.x, x.y - aim.y) < Math.hypot(a.x - aim.x, a.y - aim.y) ? x : a, null);
           } else f = pickFish(mult, aim);
           if (f) f.cwClaimed = true;
-          game.award(f, 2, r.points, Math.max(1, Math.round(mult / (f ? baseMult(f) : mult))));
+          // The multiplier on the result card is the real one: what the shot paid divided by the bet.
+          game.award(f, 2, r.points, targeted ? Number(mult.toFixed(2)) : Math.max(1, Math.round(mult / (f ? baseMult(f) : mult))));
           // How big the show is depends on the win in bets and the size of the character, not on the dollar amount.
           const fx = game.effects.filter(e => e.kind === 'burst').pop();
           if (fx) { fx.show = mult * 10; fx.size = f ? f.size : 50; fx.color = f ? f.color : '#ffd04a'; }

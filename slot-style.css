@@ -1,0 +1,45 @@
+body{--cabinet:#4a0b10;--gold:linear-gradient(#fff7b2,#eca421 38%,#914105 56%,#fed567 85%,#8c4309);--cut:polygon(0 50%,6% 14%,14% 14%,18% 0,82% 0,86% 14%,94% 14%,100% 50%,94% 86%,86% 86%,82% 100%,18% 100%,14% 86%,6% 86%)}
+body[data-cabinet]{background-image:radial-gradient(ellipse at top,var(--cabinet),#0b0615ee 82%),url(slots-web/pack/temple_gold.webp)}
+header{flex-wrap:wrap;justify-content:center;margin-bottom:6px}
+header a,header button,#themes button,.cwbar button,.soundRack button{border:1px solid #ca8e38;border-radius:10px;background:linear-gradient(#442036,#190925);color:#ffe4a6;font:800 12px system-ui;padding:7px 10px}
+.soundRack{display:flex;gap:3px;align-items:center}
+.soundRack button[aria-pressed=true],#themes button[aria-pressed=true]{background:var(--gold);color:#300d08;border-color:#fff5ae;text-shadow:0 1px #fff5a0}
+#themes{scrollbar-width:thin;scrollbar-color:#ad702e transparent}
+button:focus-visible,a:focus-visible{outline:3px solid #67eaff;outline-offset:-3px}
+body #stage,body #cab{isolation:isolate;position:relative;filter:drop-shadow(0 5px 12px #090312bb)}
+body #stage canvas.coinRain,.coinRain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+body .meter,body .cwstrip .cwpots span,body #cwJackpot.slotPrize>div{
+ position:relative;isolation:isolate;clip-path:var(--cut);background:var(--gold);border:none;border-radius:0;
+ color:#fff0b5;padding:8px 13px;min-width:0;font-variant-numeric:tabular-nums}
+body .meter:before,body .cwstrip .cwpots span:before,body #cwJackpot.slotPrize>div:before{
+ content:'';position:absolute;inset:2px 3px;clip-path:inherit;background:radial-gradient(ellipse at top,var(--cabinet),#15071c 85%);z-index:-1}
+body .meter b,body .cwstrip .cwpots b{color:#ffdc67;text-shadow:0 2px #723305;white-space:nowrap;letter-spacing:0}
+body .meter b{font-size:clamp(14px,3.7vw,22px)}body .meter small{color:#fff0d6;font-size:10px}
+body .cwstrip .cwpots{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-bottom:6px}
+body .cwstrip .cwpots[hidden]{display:none}
+body .cwstrip .cwpots span{padding:7px 1px;font-size:10px}
+body .cwstrip .cwpots b{font-size:clamp(11px,2.55vw,18px)}
+body .cwstrip .cwpots b.long{font-size:clamp(10px,2.2vw,14px)}
+#stage+ #result,#result{color:#ffedb4;line-height:1.25}
+.controls #spin{border-radius:40px;background:linear-gradient(#ff9350,#c8200d 52%,#760a0c);color:#fff7b8;border:3px solid #ffdb68;box-shadow:inset 0 3px 1px #ffdf9b99,0 3px 0 #7e3809;text-shadow:0 2px #6e050a}
+#cwJackpot.slotPrize{overflow:hidden;cursor:pointer;background:radial-gradient(ellipse at center,var(--cabinet),#10031bf7 75%)}
+#cwJackpot.slotPrize:before{content:'';position:absolute;inset:-100%;background:repeating-conic-gradient(#ffb93022 0deg 7deg,transparent 7deg 20deg);animation:sunWheel 16s linear infinite}
+#cwJackpot.slotPrize .prizeHero{position:absolute;width:min(80vw,65vh);height:44%;top:5%;object-fit:contain;filter:drop-shadow(0 0 16px #ff9900);animation:prizeIn .52s both}
+body #cwJackpot.slotPrize>div{z-index:10;top:13vh;padding:clamp(16px,3vh,34px) 10vw;max-width:99vw;animation:prizeIn .42s both}
+body #cwJackpot.slotPrize small{font-size:clamp(11px,min(3vw,4vh),23px)}
+body #cwJackpot.slotPrize b{font-size:clamp(26px,min(9vw,12vh),86px);color:#ffe16a}
+@keyframes prizeIn{0%{transform:perspective(600px) rotateX(35deg) scale(.45);opacity:0}75%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes sunWheel{to{transform:rotate(360deg)}}
+@media(max-width:530px),(orientation:landscape) and (max-height:560px){
+ body .cwstrip .cwpots{grid-template-columns:repeat(2,1fr)}
+ body .cwstrip .cwpots span{padding:4px 1px}
+ header{gap:4px}header a,header button,.soundRack button{font-size:11px;padding:6px}
+ .cwbar .meter{min-width:90px}.controls #spin{font-size:16px}
+ body .meter{padding:6px 8px}body .meter small{font-size:9px}
+ body .meter b{font-size:15px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ main>#stage{height:auto;aspect-ratio:5/4}
+ header .tag{display:block;font-size:9px}main{row-gap:3px}
+}
+@media(prefers-reduced-motion:reduce){#cwJackpot.slotPrize,#cwJackpot.slotPrize:before,#cwJackpot.slotPrize .prizeHero,body #cwJackpot.slotPrize>div{animation:none}}

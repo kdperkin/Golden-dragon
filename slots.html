@@ -10,8 +10,8 @@ nav button{flex:1 0 auto;background:#21112e;border:1px solid #6b4a6f;border-radi
 #spin{min-height:60px;border:2px solid #ffe8a8;border-radius:12px;background:linear-gradient(#fff2b3,#f5bf56 45%,#9a651d);color:#311b0d;font-weight:900;font-size:22px}
 p{font-size:12px;color:#cbb4d9}.cwbar{display:flex;gap:8px;justify-content:center;align-items:center;margin:4px 0 2px}.cwbar[hidden]{display:none}.cwbar button{background:#21112e;border:1px solid #9d783e;border-radius:8px;padding:8px 12px;font-size:14px;color:#ffe49a}.cwbar button:disabled{opacity:.6}.cwbar .meter{min-width:120px}#addFunds{font-weight:800}@media(orientation:landscape) and (max-height:520px){main{padding:3px 8px}#stage{width:auto;height:calc(100vh - 140px);min-height:200px}header a,header button{padding:3px 8px}nav{padding-bottom:2px}nav button{padding:4px 8px}#spin{min-height:44px}.meter{padding:2px}.meter b{font-size:18px}#result{margin:2px 0;min-height:18px;font-size:13px}main>p{display:none}}
 @media(orientation:landscape) and (max-height:560px){main{width:100%;max-width:none;min-height:100dvh;margin:0;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));display:grid;grid-template-columns:auto minmax(240px,1fr);column-gap:12px;row-gap:6px;align-content:center;align-items:center}main>*{grid-column:2;margin:0!important;min-width:0}.cwstrip .cwpots{flex-wrap:wrap}.cwstrip .cwpots span{flex:1 1 40%;min-width:0}.cwbar{flex-wrap:wrap;gap:6px}main>#stage{grid-column:1;grid-row:1/20;min-height:0;height:calc(100dvh - 26px);width:calc((100dvh - 26px)*1.25);max-width:calc(100vw - 280px)}header .tag{display:none}nav button{padding:6px 10px}#spin{min-height:52px}.controls{grid-template-columns:1fr 1.2fr 1fr}.meter b{font-size:17px}}
-</style></head><body><main>
-<header><a href="index.html">‹ Golden Dragon</a><span class="tag">PRACTICE · NO CASH VALUE</span><button id="info">PAY TABLE</button></header>
+</style><link rel="stylesheet" href="slot-style.css"></head><body><main>
+<header><a href="index.html">‹ Golden Dragon</a><span class="tag">PRACTICE · NO CASH VALUE</span><button id="info">PAY TABLE</button><div class="soundRack"><button id="slotMusic" aria-pressed="false">♫ Music</button><button id="slotNext" aria-label="Next music track" title="Next track">Lantern Run ▸</button></div></header>
 <nav id="themes" aria-label="Slot games"></nav>
 <div id="stage"><img id="splash" src="slots-web/pack/logo.webp" alt="Golden Dragon"></div><div id="result" role="status">Pick a game and spin.</div>
 <div class="controls"><div class="meter"><small>SESSION POINTS</small><b id="total">0</b></div><button id="spin">FREE SPIN</button><div class="meter"><small>LAST MATCH</small><b id="last">0</b></div></div>
@@ -24,13 +24,13 @@ p{font-size:12px;color:#cbb4d9}.cwbar{display:flex;gap:8px;justify-content:cente
 <script src="cw-gate.js"></script><script src="vendor/pixi.min.js"></script>
 <script src="slots-engine.js"></script>
 <script src="slots-gl.js"></script>
-<script src="cw-live.js"></script><script src="slots-cashworld.js"></script>
+<script src="slot-show.js"></script><script src="cw-live.js"></script><script src="slots-cashworld.js"></script>
 <script>
 'use strict';
 const S=window.GDSlots,V=window.GDSlotsView,$=id=>document.getElementById(id);
 let theme=S.THEMES[0],board=S.roll(),total=0,busy=true;
 function lock(on){busy=on;$('spin').disabled=on;[...$('themes').children].forEach(b=>b.disabled=on);}
-async function select(t){lock(true);$('result').textContent='Loading…';try{board=S.roll();await V.select(t,board);theme=t;$('splash')?.remove();$('guideName').textContent=t.name;$('pays').replaceChildren(...t.symbols.map(([label,key])=>{const f=document.createElement('figure'),i=new Image(),c=document.createElement('figcaption');i.src=S.artPath(key);i.alt='';c.textContent=label;f.append(i,c);return f;}));document.documentElement.style.setProperty('--accent',t.accent);$('last').textContent='0';
+async function select(t){lock(true);$('result').textContent='Loading…';try{board=S.roll();await V.select(t,board);theme=t;$('splash')?.remove();$('guideName').textContent=t.name;$('pays').replaceChildren(...t.symbols.map(([label,key])=>{const f=document.createElement('figure'),i=new Image(),c=document.createElement('figcaption');i.src=S.artPath(key);i.alt='';c.textContent=label;f.append(i,c);return f;}));document.documentElement.style.setProperty('--accent',t.accent);$('last').textContent=window.GDSlotsCW?.mode==='cashworld'?'$0':'0';
  [...$('themes').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===t.id));$('result').textContent=window.GDSlotsCW&&GDSlotsCW.mode==='cashworld'?'Press spin.':'Press free spin.';}catch(e){$('result').textContent='Artwork did not load. Tap the game again.';}lock(false);}
 async function spin(){if(window.GDSlotsCW&&GDSlotsCW.mode==='cashworld'){const b=await GDSlotsCW.spin(board);if(b)board=b;return;}if(busy)return;lock(true);$('result').textContent='Reels spinning…';$('last').textContent='0';
  const final=S.roll();await V.spin(board,final);board=final;const win=S.score(board);V.win(win);total+=win.points;$('total').textContent=total;$('last').textContent=win.points;

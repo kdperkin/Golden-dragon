@@ -1,12 +1,6 @@
 // Golden Dragon — PixiJS / WebGL layered renderer (28 Dec 2026).
-// Draws the table in the owner's six-layer plan. Gameplay, multiplayer and the HTML HUD are unchanged:
-//   Layer 1  Ocean background      temple art, room tint, slow breathing
-//   Layer 2  Coral & scenery       swaying edge coral (its own water warp) + rising bubbles
-//   Layer 3  Water & lighting      moving water warp, two scrolling caustic sheets, god rays, light motes, vignette
-//   Layer 4  Animated fish/bosses  16-frame atlases, soft depth shadow, colour glow, rotating magic ring on specials
-//   Layer 5  Cannons & explosions  catch sparks, shockwaves and flashes here; cannons, shots, laser, banners stay on
-//                                  the 2D canvas (#field) that sits directly above this one
-//   Layer 6  Player interface      the existing HTML HUD on top of everything
+// Table depth follows the L0–L9 contract in build(). Pixi draws through L7,
+// #field carries foreground results, and HTML holds the interactive controls.
 // If PixiJS or WebGL is missing, or the URL has ?classic, the game keeps its original 2D renderer.
 (function(root){
 'use strict';
@@ -139,26 +133,53 @@ function animateMonk(m,t,style){const R=m.__rest,D=m.__buf.data,W0=m.__w,H0=m.__
 // Art faces right. Body line v≈.48; upper wing v<.44, lower wing v>.56 (u .30–.86); tail u<.42; head u>.82.
 function meshFrom(img,n){const t=texOf(img);if(!t||!P.MeshPlane)return null;const m=new P.MeshPlane({texture:t,verticesX:n,verticesY:n});
  const buf=m.geometry.getBuffer?m.geometry.getBuffer('aPosition'):m.geometry.attributes.aPosition.buffer;m.__buf=buf;m.__rest=Float32Array.from(buf.data);m.__w=t.width;m.__h=t.height;m.pivot.set(t.width/2,t.height/2);return m;}
-function animatePhoenix(m,t){const R=m.__rest,D=m.__buf.data,W0=m.__w,H0=m.__h,cy=.48*H0,flap=.5+.5*Math.sin(t*4.2);
- for(let i=0;i<R.length;i+=2){const x0=R[i],y0=R[i+1],u=x0/W0,v=y0/H0;let x=x0,y=y0;
-  const wu=clamp01((.44-v)/.44)*bump(u,.30,.86),wl=clamp01((v-.56)/.44)*bump(u,.30,.86);
-  y+=(cy-y)*(.42*wu+.36*wl)*flap;x+=(wu+wl)*flap*W0*.025;                                   // wings beat toward the body
-  const wt=Math.pow(clamp01((.42-u)/.42),1.3);y+=Math.sin(t*4.2-u*6)*H0*.05*wt;x-=wt*W0*.01*Math.cos(t*4.2); // tail streams
-  y+=Math.sin(t*4.2+1)*H0*.015*clamp01((u-.82)/.18);                                          // head bob
-  D[i]=x;D[i+1]=y;}
- m.__buf.update();}
-function phoenixRig(){const mesh=meshFrom(opt.art.phoenixJp,28);if(!mesh)return null;const g=new P.Container(),rays=new P.Container();
+// Fold the two wing panels about the breastbone with a delayed outer joint.
+// Project the lifted feathers back onto the Pixi mesh. One beat lasts 3.2 seconds.
+const quietBird=root.matchMedia?.('(prefers-reduced-motion: reduce)');
+function wingPose(u,v,t,out){
+ const phase=t*Math.PI/1.6,side=v<.49?-1:1,span=Math.max(0,Math.abs(v-.49)-.061);
+ const mask=bump(u,.26,.97),s=span*mask;
+ const shoulder=.48+.52*Math.sin(phase+.32*(u-.6));
+ const wrist=.58+.59*Math.sin(phase-.84-.6*(.64-u));
+ const inner=Math.min(.18,s),outer=s-inner;
+ const z=inner*Math.sin(shoulder)+outer*Math.sin(wrist);
+ const view=1/(1-z*.33);
+ const tail=clamp01((.46-u)/.34)**2;
+ out[0]=u+(u-.58)*(view-1)+.11*z+.012*tail*Math.cos(phase-u*6);
+ out[1]=v+side*((inner*Math.cos(shoulder)+outer*Math.cos(wrist))*view-s)
+        +.045*tail*Math.sin(phase*2+u*8)+.008*Math.sin(phase+.8)*clamp01((u-.82)/.18);
+}
+function animatePhoenix(m,t){
+ const R=m.__rest,D=m.__buf.data,pt=[0,0];
+ for(let i=0;i<R.length;i+=2){
+   wingPose(R[i]/m.__w,R[i+1]/m.__h,t,pt);
+   D[i]=pt[0]*m.__w;D[i+1]=pt[1]*m.__h;
+ }
+ m.__buf.update();
+}
+function phoenixRig(){const mesh=meshFrom(opt.art.phoenixJp,36);if(!mesh)return null;const g=new P.Container(),rays=new P.Container();
  for(let i=0;i<12;i++){const r=new P.Sprite(tex.ray);r.anchor.set(.5,0);r.rotation=i*Math.PI/6;r.blendMode='add';r.tint=i%2?0xffb347:0xff6a1a;r.alpha=.22;r.width=150;r.height=420;rays.addChild(r);}
  const aura=new P.Sprite(tex.glow),core=new P.Sprite(tex.glow),ring=new P.Sprite(tex.ring),ring2=new P.Sprite(tex.ring),shadow=new P.Sprite(tex.shadow);
  for(const x of [aura,core,ring,ring2,shadow])x.anchor.set(.5);for(const x of [aura,core,ring,ring2])x.blendMode='add';
  aura.tint=0xff4a00;core.tint=0xffd27a;ring.tint=0xffa030;ring2.tint=0xff5a1a;
  const halo=new P.Mesh({geometry:mesh.geometry,texture:mesh.texture});halo.pivot.copyFrom(mesh.pivot);halo.blendMode='add';halo.tint=0xff7a00;halo.alpha=.55;
- g.addChild(shadow,rays,aura,ring,ring2,core,halo,mesh);return {g,rays,aura,core,ring,ring2,halo,mesh,shadow};}
-function flames(f,ph,game){// fire shed from the tail and both wing tips
- if(sparks.length>=SPARK_MAX-8)return;const n=quality==='low'?2:4,pw=ph.mesh.__w*Math.abs(ph.mesh.scale.y),phh=ph.mesh.__h*Math.abs(ph.mesh.scale.y),gx=f.x+ph.g.x,gy=f.y+ph.g.y;
- const spots=[[.04,.55],[.12,.62],[.55,.06],[.55,.95],[.25,.5]];
+ // Share the live feather positions across fire, gold rim, and highlight passes.
+ const fire=new P.Mesh({geometry:mesh.geometry,texture:mesh.texture});
+ fire.pivot.copyFrom(mesh.pivot);fire.tint=0xff4706;fire.blendMode='add';
+ if(P.BlurFilter&&quality==='high')fire.filters=[new P.BlurFilter({strength:10,quality:2,resolution:.5})];
+ const glint=new P.Mesh({geometry:mesh.geometry,texture:mesh.texture});
+ glint.pivot.copyFrom(mesh.pivot);glint.blendMode='add';glint.tint=0xffdd63;
+ g.addChild(shadow,rays,aura,ring,ring2,core,fire,halo,mesh,glint);
+ return {g,rays,aura,core,ring,ring2,halo,mesh,shadow,fire,glint,emission:0};}
+function flames(f,ph,game,dt){// fire shed from the tail and both wing tips
+ if(sparks.length>=SPARK_MAX-8)return;ph.emission+=dt*(quality==='low'?38:105);
+ const n=Math.floor(ph.emission);ph.emission-=n;if(!n)return;
+ const pw=ph.mesh.__w*Math.abs(ph.mesh.scale.y),phh=ph.mesh.__h*Math.abs(ph.mesh.scale.y),gx=f.x+ph.g.x,gy=f.y+ph.g.y;
+ const spots=[[.05,.55],[.14,.59],[.55,.035],[.55,.965],[.28,.5],[.71,.10],[.71,.9]];
+ const pt=[0,0];
  for(let i=0;i<n;i++){const [u,v]=spots[(Math.random()*spots.length)|0],s=new P.Sprite(tex.flame);s.anchor.set(.5);s.blendMode='add';s.tint=[0xffe08a,0xffa030,0xff5a14,0xff3a0a][(Math.random()*4)|0];
-  s.x=gx+f.dir*(u-.5)*pw+(Math.random()-.5)*20;s.y=gy+(v-.5)*phh+(Math.random()-.5)*20;s.vx=-f.dir*(50+Math.random()*90)-f.dir*f.speed*.3;s.vy=-25-Math.random()*55;s.life=s.max=.6+Math.random()*.7;s.size=.35+Math.random()*.55;s.flame=true;L.fx.addChild(s);sparks.push(s);}
+  wingPose(u,v,game.time+f.phase,pt);
+  s.x=gx+f.dir*(pt[0]-.5)*pw+(Math.random()-.5)*20;s.y=gy+(pt[1]-.5)*phh+(Math.random()-.5)*20;s.vx=-f.dir*(50+Math.random()*90)-f.dir*f.speed*.3;s.vy=-25-Math.random()*55;s.life=s.max=.6+Math.random()*.7;s.size=.35+Math.random()*.55;s.flame=true;L.fx.addChild(s);sparks.push(s);}
  if(Math.random()<.5){const e=new P.Sprite(tex.spark);e.anchor.set(.5);e.blendMode='add';e.tint=0xfff3c0;e.x=gx+(Math.random()-.5)*pw*.8;e.y=gy+(Math.random()-.5)*phh*.8;e.vx=(Math.random()-.5)*60;e.vy=-40-Math.random()*50;e.life=e.max=.9;e.size=.3+Math.random()*.3;L.fx.addChild(e);sparks.push(e);}}
 // ---- Electric blue dragon: crackling lightning over the body (L4) and a blue aura (L2) ----
 function zigzag(g,x0,y0,x1,y1,j){const n=9,pts=[[x0,y0]];for(let i=1;i<n;i++){const t=i/n,nx=-(y1-y0),ny=x1-x0,l=Math.hypot(nx,ny)||1,o=(Math.random()-.5)*j;pts.push([x0+(x1-x0)*t+nx/l*o,y0+(y1-y0)*t+ny/l*o]);}pts.push([x1,y1]);
@@ -176,8 +197,8 @@ function coinTex(){return canvasTex(96,96,(g,w)=>{const c=w/2;let r=g.createRadi
  g.lineWidth=5;g.strokeStyle='#8a5200';g.beginPath();g.arc(c,c,c-6,0,7);g.stroke();g.lineWidth=2;g.strokeStyle='#fff0a0';g.beginPath();g.arc(c,c,c-11,0,7);g.stroke();
  g.fillStyle='#7a4a00';g.fillRect(c-11,c-11,22,22);g.strokeStyle='#ffe58a';g.lineWidth=2;g.strokeRect(c-11,c-11,22,22);});}
 const SEATS=[[105,48],[(root.GD_W||1280)-105,48],[105,672],[(root.GD_W||1280)-105,672]];
-function spawnCoins(e){const pop=e.show!==undefined,size=e.size||50,n=pop?Math.round(Math.min(80,10+size*.22+Math.sqrt(e.show)*1.6)):Math.min(16,3+Math.round((e.points||0)/40)),seat=SEATS[e.owner]||SEATS[2];for(let k=0;k<n&&coins.length<(pop?240:140);k++){const s=new P.Sprite(tex.coin);s.anchor.set(.5);const a=k/n*Math.PI*2+Math.random()*.4,sp=pop?size*(.7+Math.random()*1.7)+30:60+Math.random()*90;
- coins.push({s,x0:e.x,y0:e.y,mx:e.x+Math.cos(a)*sp,my:e.y+Math.sin(a)*sp-50,x1:seat[0],y1:seat[1],t:pop?-.13-Math.random()*.12:-k*.03,dur:1.05+Math.random()*.25,ph:Math.random()*7,sz:.26+Math.random()*.08});L.fx.addChild(s);}}
+function spawnCoins(e){const pop=e.show!==undefined,size=e.size||50,n=pop?Math.round(Math.min(48,8+size*.22+Math.sqrt(e.show)*1.6)):Math.min(24,10+Math.round((e.points||0)/35)),seat=SEATS[e.owner]||SEATS[2];for(let k=0;k<n&&coins.length<(pop?240:140);k++){const s=new P.Sprite(tex.coin);s.anchor.set(.5);const a=k/n*Math.PI*2+Math.random()*.4,sp=pop?size*(.7+Math.random()*1.7)+30:82+Math.random()*98;
+ coins.push({s,x0:e.x,y0:e.y,mx:e.x+Math.cos(a)*sp,my:e.y+Math.sin(a)*sp-50,x1:seat[0],y1:seat[1],t:pop?-.13-Math.random()*.12:-k*.009,dur:1.05+Math.random()*.25,ph:Math.random()*7,sz:.26+Math.random()*.08});L.fx.addChild(s);}}
 function stepCoins(dt){for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.t+=dt;const u=c.t/c.dur;if(u<0){c.s.visible=false;continue}c.s.visible=true;if(u>=1){c.s.destroy();coins.splice(i,1);continue}
  let x,y;if(u<.3){const k=1-Math.pow(1-u/.3,2);x=c.x0+(c.mx-c.x0)*k;y=c.y0+(c.my-c.y0)*k;}else{const k=(u-.3)/.7,e=k*k;x=c.mx+(c.x1-c.mx)*e;y=c.my+(c.y1-c.my)*e-Math.sin(k*Math.PI)*40;}
  c.s.position.set(x,y);const spin=Math.cos(c.t*14+c.ph);c.s.scale.set(c.sz*(.18+.82*Math.abs(spin)),c.sz);c.s.tint=spin>0?0xffffff:0xe0b050;c.s.alpha=u>.9?(1-u)/.1:1;}}
@@ -205,29 +226,45 @@ function fishView(f){let v=fishViews.get(f.id);if(v)return v;
  if(t.eaura)t.under.addChild(t.eaura);t.under.addChild(t.shadow,t.glow);if(t.ring)t.under.addChild(t.ring2,t.ring);t.root.addChild(t.body);if(!t.mesh)t.root.addChild(t.flash);if(t.zap)t.root.addChild(t.zap);if(t.phx)t.root.addChild(t.phx.g);
  L.under.addChild(t.under);(t.legend?L.legend:L.fish).addChild(t.root);fishViews.set(f.id,t);return t;}
 
-function drawFish(game){const seen=new Set();
- for(const f of game.fish){const key=opt.fishArt[f.name],p=opt.profiles[key],fr=key&&frames(key);if(!fr){continue}seen.add(f.id);const v=fishView(f),s=f.size,disp=s*2.45,scale=disp/p.baseWidth;
+function drawFish(game,dt){const seen=new Set();
+ for(const f of game.fish){const key=opt.fishArt[f.name],p=opt.profiles[key],fr=key&&frames(key);// Late atlases must not leave an invisible target in the arena.
+  const still=fr?null:texOf(opt.art[key]);
+  if(!fr&&!still&&!(P.MeshPlane&&f.monk&&ready(f.phoenix?opt.art.monkCarp:opt.art.monkGold)))continue;
+  // A placeholder can arrive before the reclining monk artwork.
+  const old=fishViews.get(f.id);
+  if(f.monk&&old&&!old.mesh&&P.MeshPlane&&ready(f.phoenix?opt.art.monkCarp:opt.art.monkGold)){
+    old.root.destroy({children:true});old.under.destroy({children:true});fishViews.delete(f.id);
+  }
+  seen.add(f.id);
+  const v=fishView(f),s=f.size,disp=s*2.45,scale=v.mesh?1:disp/(still?still.width:p.baseWidth);
+  if(v.mesh&&f.phoenix&&!v.phx&&ready(opt.art.phoenixJp)){
+    v.phx=phoenixRig();if(v.phx)v.root.addChild(v.phx.g);
+  }
   if(v.mesh){const k=s*2.45*1.15/(v.body.__w*.97);animateMonk(v.body,game.time+f.phase,v.style);v.body.scale.set(f.dir*k,k);v.body.y=Math.sin(game.time*2+f.phase)*6;trail(f,game);
-   const ph=v.phx;if(ph){const tt=game.time+f.phase,pw=s*2.45*1.104,pk=pw/ph.mesh.__w,pulse=.5+.5*Math.sin(tt*3);animatePhoenix(ph.mesh,tt);
-    ph.mesh.scale.set(f.dir*pk,pk);ph.halo.scale.set(f.dir*pk*1.07,pk*1.07);ph.halo.alpha=.38+.25*pulse;ph.g.position.set(f.dir*s*2.3,-s*.15+Math.sin(tt*2.1)*10);
-    ph.rays.rotation=tt*.35;ph.rays.alpha=.75+.25*pulse;ph.rays.scale.set(1+.08*pulse);
+   const ph=v.phx;if(ph){const tt=quietBird?.matches?2.4:game.time+f.phase,pw=s*2.45*1.104,pk=pw/ph.mesh.__w,pulse=.5+.5*Math.cos(tt*Math.PI/1.6-.65);animatePhoenix(ph.mesh,tt);
+    ph.mesh.scale.set(f.dir*pk,pk);ph.halo.scale.set(f.dir*pk*1.039,pk*1.039);ph.halo.alpha=.72+.24*pulse;
+    ph.fire.scale.set(f.dir*pk*1.115,pk*1.115);ph.fire.alpha=.78+.2*pulse;
+    if(quality==='low'&&ph.fire.filters?.length)ph.fire.filters=null;
+    ph.glint.scale.copyFrom(ph.mesh.scale);ph.glint.alpha=.19+.24*pulse;
+    ph.g.position.set(f.dir*s*2.3,-s*.15+Math.sin(tt*2.1)*10);
+    ph.rays.rotation=tt*.35;ph.rays.alpha=.23+.15*pulse;ph.rays.scale.set(1+.08*pulse);
     ph.aura.width=pw*1.9;ph.aura.height=pw*1.5;ph.aura.alpha=.5+.25*pulse;ph.core.width=ph.core.height=pw*.75;ph.core.alpha=.55+.3*pulse;
-    ph.ring.width=ph.ring.height=pw*(1.05+.08*pulse);ph.ring.rotation=tt*.8;ph.ring.alpha=.45+.3*pulse;ph.ring2.width=ph.ring2.height=pw*1.35;ph.ring2.rotation=-tt*.5;ph.ring2.alpha=.25+.2*(1-pulse);
-    ph.shadow.position.set(s*.3,s*.9);ph.shadow.width=pw*.8;ph.shadow.height=pw*.25;ph.shadow.alpha=.22;flames(f,ph,game);}}
-  else{const i=opt.frameAt(f.age,f.phase,p);v.body.texture=fr[i];v.body.scale.set(f.dir*scale,scale);v.flash.texture=fr[i];v.flash.scale.copyFrom(v.body.scale);
+    ph.ring.width=ph.ring.height=pw*(1.05+.08*pulse);ph.ring.rotation=tt*.8;ph.ring.alpha=.10+.09*pulse;ph.ring2.width=ph.ring2.height=pw*1.35;ph.ring2.rotation=-tt*.5;ph.ring2.alpha=.06+.04*(1-pulse);
+    ph.shadow.position.set(s*.3,s*.9);ph.shadow.width=pw*.8;ph.shadow.height=pw*.25;ph.shadow.alpha=.22;if(!quietBird?.matches)flames(f,ph,game,dt);}}
+  else{const frame=still||fr[opt.frameAt(f.age,f.phase,p)];v.body.texture=frame;v.body.scale.set(f.dir*scale,scale);v.flash.texture=frame;v.flash.scale.copyFrom(v.body.scale);
    if(/toad/i.test(f.name)){const br=1+.025*Math.sin(game.time*3+f.phase);v.body.scale.set(f.dir*scale*br,scale*br);v.flash.scale.copyFrom(v.body.scale);}}
-  if(f.health<v.hp)v.flashT=.12;v.hp=f.health;v.flashT=Math.max(0,v.flashT-1/60);
+  if(f.health<v.hp)v.flashT=.12;v.hp=f.health;v.flashT=Math.max(0,v.flashT-dt);
   const tilt=Math.atan2(f.vy??Math.sin(f.age*2+f.phase)*12,f.speed)*.75;v.root.position.set(f.x,f.y);v.under.position.set(f.x,f.y);
   v.body.rotation=tilt;v.flash.rotation=tilt;v.flash.alpha=v.flashT/.12*.85;v.glow.rotation=tilt;v.shadow.rotation=tilt;
-  const bw=v.mesh?v.body.__w*Math.abs(v.body.scale.y):p.width*scale,bh=v.mesh?v.body.__h*Math.abs(v.body.scale.y)*.8:p.height*scale;v.shadow.position.set(s*.22,s*.34);v.shadow.width=bw*.9;v.shadow.height=bh*.55;v.shadow.alpha=f.giant?.28:.38;
+  const bw=v.mesh?v.body.__w*Math.abs(v.body.scale.y):(still||p).width*scale,bh=v.mesh?v.body.__h*Math.abs(v.body.scale.y)*.8:(still||p).height*scale;v.shadow.position.set(s*.22,s*.34);v.shadow.width=bw*.9;v.shadow.height=bh*.55;v.shadow.alpha=f.giant?.28:.38;
   const pulse=.5+.5*Math.sin(game.time*3+f.phase);v.glow.width=bw*(f.special?1.35:1.12);v.glow.height=bh*(f.special?1.35:1.05);v.glow.alpha=(f.special?.30+.18*pulse:.12+.05*pulse)+(v.mesh?v.flashT*3:0);
   if(v.zap)electric(v,f,bw,bh,game,pulse);
   if(v.ring){v.ring.rotation=game.time*.8;v.ring2.rotation=-game.time*.5;v.ring2.alpha=.55+.25*pulse;}
-  v.root.zIndex=f.giant||f.monk?1:f.special?3:2;}
+  v.root.zIndex=f.giant||f.monk?5:f.special?3:2;}
  L.fish.sortableChildren=true;
  for(const [id,v] of fishViews)if(!seen.has(id)){v.under.destroy({children:true});const r=v.root;fishViews.delete(id);
   if(r.x>-60&&r.x<W+60&&r.y>-60&&r.y<H+60){dying.push({r,v,t:0,dir:Math.sign(v.body.scale.x)||1});v.flashT=.12;}else r.destroy({children:true});}
- defeats(1/60);}
+ defeats(dt);}
 
 function trail(f,game){// gold sparkles shed by the Lucky Monk as he crosses
  trailAcc+=1;if(trailAcc%3||sparks.length>=SPARK_MAX)return;const s=new P.Sprite(tex.spark);s.anchor.set(.5);s.blendMode='add';s.tint=Math.random()<.5?0xffd04a:0xfff3c0;
@@ -294,7 +331,7 @@ function render(game,x={}){if(!GDPixi.active)return;const now=performance.now()/
  for(const m of motes){m.x+=m.vx*dt;m.y+=m.vy*dt;m.alpha=.15+.3*(.5+.5*Math.sin(now*1.3+m.ph));if(m.y<-10){m.y=H+10;m.x=Math.random()*W}if(m.x<-10)m.x=W+10;if(m.x>W+10)m.x=-10;}
  waterFilter.scale.x=frozen?2:9;waterFilter.scale.y=frozen?1.5:7;vignette.tint=ice?0xbfe6ff:0xffffff;
  // Layer 4
- drawFish(game);
+ drawFish(game,dt);
  if(x.clock!==undefined){const sc=x.scene||{};walker('mummy',sc.x??-999,sc.y??470,142,false,sc.mummyAlpha||0,x.clock,0x65bd66);walker('cat',W+100-(x.clock*29)%(W+220),470,145,true,1,x.clock,0xbba452);}
  // Layer 5
  if(x.recoil){drawShots(game);drawCannons(game,x);drawBeams(game,x);}

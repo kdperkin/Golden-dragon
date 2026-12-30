@@ -28,11 +28,32 @@
   }
 
   // ---- pots strip: hidden until real pots exist ----
-  function setPots(p) { state.pots = p || null; bars.forEach(draw); (window.CWLive.onPots || []).forEach(function (f) { f(state.pots); }); }
+  function setPots(p) { state.pots = p && TIERS.every(t => Number.isFinite(p[t]) && p[t]>=0) ? p : null; bars.forEach(draw); (window.CWLive.onPots || []).forEach(function (f) { f(state.pots); }); }
   function draw(bar) {
     bar.hidden = !state.pots;
     if (!state.pots) return;
-    TIERS.forEach(function (t) { var b = bar.querySelector('[data-t=' + t + '] b'), v = usd(state.pots[t] || 0); if (b.textContent !== v) { b.textContent = v; } });
+    TIERS.forEach(function (tier) {
+      const amount = bar.querySelector('[data-t=' + tier + '] b');
+      const value = usd(state.pots[tier]);
+      const previous = amount.textContent;
+      if (previous === value) return;
+      amount.classList.toggle('long', value.length > 10);
+      if (!bar.closest('#cwHud,.cwstrip') || !previous || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        amount.textContent = value;
+        return;
+      }
+      // Roll only changed places, directly to the server's digits, including resets.
+      amount.replaceChildren(...Array.from(value, (digit,i) => {
+        const reel = document.createElement('i');
+        reel.style.cssText = 'display:inline-block;font-style:normal';
+        reel.textContent = digit;
+        if (/\d/.test(digit) && digit !== previous[i+previous.length-value.length]) {
+          reel.animate?.([{transform:'translateY(-70%) rotateX(70deg)',opacity:.35},{transform:'none',opacity:1}],
+            {duration:280,delay:(value.length-i)*12,easing:'ease-out',fill:'backwards'});
+        }
+        return reel;
+      }));
+    });
   }
   function css() {
     if (document.getElementById('cwLiveCss')) return;
@@ -64,8 +85,16 @@
     if (host() === document.body) el.style.position = 'fixed';
     var total = wins.reduce(function (a, w) { return a + w.amount; }, 0);
     el.innerHTML = '<div><small>' + wins.map(function (w) { return w.tier.toUpperCase(); }).join(' + ') + ' JACKPOT</small><b>' + whole(total) + '</b><small>PAID TO YOUR BALANCE</small></div>';
+    if (window.GDJackpotArt && document.getElementById('field')) {
+      el.style.cssText += ';overflow:hidden;container-type:size;background:radial-gradient(ellipse,#632403ed,#10051afb)';
+      el.firstElementChild.style.cssText = 'position:relative;top:29%;padding:1.1cqh 4cqw;border-width:0.45cqh;max-width:94%;box-sizing:border-box';
+      el.querySelector('b').style.fontSize='min(8cqh,10cqw)';
+      el.querySelectorAll('small').forEach(function(s){s.style.fontSize='min(2.8cqh,3.2cqw)'});
+      window.GDJackpotArt(el);
+    }
     el.onclick = function () { el.remove(); };
     host().appendChild(el); setTimeout(function () { el.remove(); }, 5000);
+    try { window.SlotShow?.jackpot(el); } catch { /* keep the credited amount visible */ }
   }
   function note(wins) {
     css(); var old = document.getElementById('cwNote'); if (old) old.remove();
