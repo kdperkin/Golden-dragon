@@ -1,13 +1,59 @@
-// Six-layer PixiJS renderer: wiring, layer order and safe fallback (runs without a browser).
+// PixiJS renderer: wiring, layer order and safe fallback (runs without a browser).
 const fs=require('fs'),assert=require('assert');
 const src=fs.readFileSync(__dirname+'/pixi-layers.js','utf8'),html=fs.readFileSync(__dirname+'/index.html','utf8'),game=fs.readFileSync(__dirname+'/game.js','utf8'),server=fs.readFileSync(__dirname+'/server/server.js','utf8');
 const order=[...src.matchAll(/for\(const n of \[([^\]]+)\]\)L\[n\]/g)][0][1].replace(/'/g,'').split(',');
 assert.deepEqual(order,['ocean','scenery','water','fish','fx'],'layers 1-5 in order; HTML HUD is layer 6');
 assert(html.indexOf('vendor/pixi.min.js')<html.indexOf('pixi-layers.js')&&html.indexOf('pixi-layers.js')<html.indexOf('src="game.js"'),'script order');
-assert(/if\(pixi\)\{c\.clearRect\(0,0,W,H\);GDPixi\.render\(game,/.test(game)&&/if\(!pixi\)\{if\(scene\.mummyAlpha/.test(game)&&/else\{background\(\);for\(let f of game\.fish\)fish\(f\);\}/.test(game),'classic renderer kept as fallback');
+assert(/if\(pixi\)\{c\.clearRect\(0,0,W,H\);GDPixi\.render\(game,/.test(game)&&/if\(!pixi\)\{if\(scene\.mummyAlpha/.test(game)&&/else\{background\(\);for\(let f of game\.fish\)if\(!f.giant&&!f.monk&&!f.special\)fish\(f\);\}/.test(game),'classic renderer kept as fallback');
 assert(/classic/.test(src)&&/fellBack=true/.test(src)&&/setQuality\('low'\)/.test(src),'?classic, auto low quality and auto fallback');
 assert(/'pixi-layers\.js','vendor\/pixi\.min\.js'/.test(server),'server serves the renderer');
 // no PixiJS in Node: init must refuse quietly
 global.location={search:''};require('./pixi-layers.js');
 globalThis.GDPixi.init({W:1280,H:720}).then(ok=>{assert.equal(ok,false);assert.equal(globalThis.GDPixi.active,false);assert(/function drawCannons/.test(src)&&/function drawShots/.test(src)&&/function drawBeams/.test(src)&&/function walker/.test(src),'cannons, shots, laser and walkers in WebGL');
-console.log('Layer checks passed: 5 WebGL layers + HTML HUD, cannons/shots/laser/walkers in WebGL, script order, classic fallback, auto quality, served files');});
+console.log('Layer checks passed: WebGL stage order + HTML HUD, cannons/shots/laser/walkers in WebGL, script order, classic fallback, auto quality, served files');});
+
+// Verify actual stage order as well as creation order. Lighting goes below the cannons.
+assert(src.includes('stage.addChild(world,L.water,L.under,L.fish,L.legend,L.cannons,L.shots,L.fx)'));
+assert(src.includes('stage.addChildAt(L.lights,stage.getChildIndex(L.cannons))'));
+assert(src.includes('f.giant||f.monk?5:f.special?3:2'));
+
+// Exercise the foreground with deterministic time and inert controls. No network or wallet.
+const vm=require('node:vm');
+const noop=()=>{};
+for(const width of [1280,1560]){
+ const labels=[];
+ let depth=0,now=0;
+ const canvas=new Proxy({
+   save(){depth++},restore(){assert(depth>0);depth--},
+   fillText(t){labels.push(t)},createLinearGradient(){return {addColorStop:noop}},
+   createRadialGradient(){return {addColorStop:noop}}
+ },{get:(o,k)=>o[k]??noop});
+ const el={style:{},hidden:true,classList:{toggle:noop,add:noop,remove:noop},querySelectorAll:()=>[],addEventListener:noop,appendChild:noop,append:noop,getContext:()=>canvas};
+ const sandbox={GD_W:width,performance:{now:()=>now},requestAnimationFrame:noop,
+   document:{querySelector:()=>el,getElementById:()=>el,addEventListener:noop,createElement:()=>({...el}),querySelectorAll:()=>[]},
+   Image:class{constructor(){this.complete=true;this.naturalWidth=200;this.naturalHeight=150}},
+   location:{search:'',hash:''},setTimeout:noop,setInterval:noop,localStorage:{getItem:noop},
+   addEventListener:noop,matchMedia:()=>({matches:false}),navigator:{},GDFront:{active:true}};
+ sandbox.window=sandbox;vm.createContext(sandbox);
+ const run=s=>vm.runInContext(s,sandbox);
+ for(const name of ['engine','animation','visual','audio','cinematic','game'])
+   run(fs.readFileSync(__dirname+'/'+name+'.js','utf8'));
+ function frame(t){now=t;labels.length=0;run('overlays()');assert.equal(depth,0)}
+ run('window.CW={active:true};game.fish=[];let dragon=game.spawn(28,280);dragon.y=350');
+ frame(0);frame(650);
+ assert(labels.includes('ELECTRIC BLUE DRAGON'));
+ assert(!labels.includes('BIG CATCH'));
+ run('game.award(dragon,2,450,5)');
+ frame(750);frame(1500);
+ assert(labels.includes('BIG CATCH')&&labels.includes('$450'));
+ assert(!labels.includes('BIG WIN'));
+ run('game.award(game.spawn(5,380),2,460,4)');
+ frame(1600);frame(2200);
+ assert(labels.includes('MUMMY BONUS')&&labels.includes('×4'));
+ assert(!labels.includes('BIG CATCH'));
+ frame(8500);assert(!run('bigWin||monkShow||bonusShow||treasureShow||giantWarn'));
+ const score=run('game.score[2]');
+ frame(9000);assert.equal(run('game.score[2]'),score);
+ assert(!run('seenGiants.size'));
+}
+console.log('Two-width foreground checks passed');
