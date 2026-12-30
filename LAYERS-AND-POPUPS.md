@@ -24,11 +24,11 @@ Pixi builds the first eight layers in pixi-layers.js. The fallback in game.js us
 
 | Trigger | Display | Lifetime |
 | --- | --- | --- |
-| Giant or monk enters | Upper arrival card, name, portrait, rotating crest, light sparks | 2.6 s |
+| Giant or monk enters | Upper arrival card, anonymous portrait, rotating crest, light sparks | 2.6 s |
 | Giant or monk present | Fortune clouds and rays in Pixi | 1.5 s in and out |
 | Local regular burst of at least 150 with no major feature | Cat springs above Big Win and amount | 2.3 s |
-| Golden shark bonus or live Gold Ring Shark bonus | Mummy Bonus, multiplier and result | 3.2 s |
-| Guardian treasure | Mummy Treasure, ribbon and total | 3.4 s |
+| Golden shark bonus or live Gold Ring Shark bonus | Bonus, multiplier and result | 3.2 s |
+| Guardian treasure | Treasure, ribbon and total | 3.4 s |
 | Dragon or phoenix catch | Color-coded legendary ribbon with the creature above the title | 3.4 s |
 | Monk catch | Monk tableau, target pull where applicable, result and multiplier | 5.5 s |
 | Azure ray sweep in practice | Beam chain and seat tally | 2.2 s |
@@ -47,7 +47,7 @@ Other surfaces include the target picker, room selector, audio, purchase panel, 
 - cw-gate.js handles shared account access. cashworld.js sends the bet and shot ID to POST /api/dragon/shot. A positive result triggers game.award. The display layer never calls that endpoint.
 - In kdperkin/cashworld-backend, cashworld 21/src/routes/dragon.js and routes/galaxy.js use galaxy/service.js and resolveGalaxyShot. The same player wallet and pacing rules span the two games. Dragon uses the galaxy:dragon: reference prefix. Changes to that shared service require regression checks in both games.
 - cw-live.js listens to /api/balance/stream. cw-hud.js presents wallet and jackpot information. Review URL token handling and access-log redaction before release. No exposure was verified. The practice room server and multiplayer snapshots remain separate from cash settlement.
-- This review did not exercise production payments, accounts, or network play. No changes to backend, player balances, odds, art files or sound.
+- This review did not exercise production payments, accounts, or network play. First pass preserved backend, player balances, odds, art files and sound.
 
 ## Checks and release decision
 
@@ -62,3 +62,9 @@ Stage L8 now samples the leading giant or monk each frame. The edge-light envelo
 The legendary and treasure results use a bounded silk ribbon with jeweled ends. The central label scales to the available width. No new game textures, network requests or wallet changes are needed.
 
 QA covers both canvas widths, actor entry without a score, server-style award fixtures, recovery to neutral lighting, reduced motion and rendering stack balance. The standalone offline study uses seven scripted practice scenes and embedded artwork. The accompanying silent highlight reel shows four of the scenes. They omit the login, live HUD and payment flows. The Canvas harness passed controls and render checks. Live WebGL, physical device performance and multiplayer staging remain open.
+
+## Third pass
+
+The table uses artwork in place of creature names. Practice jackpots and personal live jackpot results use monk_gold_big.png with a wrist pivot, glints, notes and coins. The shared stream's other-player notification stays separate. The live jackpot frame keeps its original total, dismissal and five-second timeout. Live payout rules remain server-side.
+
+Practice HP rounds to 65% of the previous value, minimum one. Live mode retains its original health values and adds a limited aim assist when not locked. It does not change the paid catch probability. Both rendering paths fan coins out before collection. See MUSIC_CREDITS.md for playback controls. Test gameplay, layers, music and jackpots with fixtures before any deployment. Verify audio performance and overlay sizing on actual devices.
