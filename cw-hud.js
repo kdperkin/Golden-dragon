@@ -9,6 +9,7 @@
   const $ = id => document.getElementById(id);
   const whole = n => '$' + Math.round(n || 0).toLocaleString('en-US');
   const W = 1672, H = 941;                                   // size of the lobby art
+  let rail = null;
   let CW, live = { pots: null, winners: [], biggestToday: 0, me: { wonToday: 0, betToday: 0 } };
   const put = (id, t) => { const e = $(id); if (e && e.textContent !== t) e.textContent = t; };
   function el(tag, attrs = {}, ...kids) {
@@ -133,8 +134,8 @@ html.cw #front{container-type:size}
   function fab(id, label, icon, onclick, text) { const b = el('button', { id, class: 'fab', 'aria-label': label, onclick }); b.innerHTML = icon + (text ? text : ''); return b; }
   function buildHud() {
     const hud = el('div', { id: 'cwHud' });
-    const top = el('div', { class: 'top' }); CWLive.potsBar(top);
-    hud.append(fab('hudMenu', 'Menu', ICON.menu, menu), top,
+    rail = JackpotRail.mount(hud);
+    hud.append(fab('hudMenu', 'Menu', ICON.menu, menu),
       el('div', { class: 'pillbox won' }, el('div', {}, el('small', {}, 'WON TODAY'), el('b', { id: 'hudWonToday' }, '$0'))),
       el('div', { class: 'pillbox bal' }, el('div', {}, el('small', {}, 'BALANCE'), el('b', { id: 'hudBal' }, '')), el('button', { class: 'mini add', 'aria-label': 'Add funds', onclick: funds }, '+')),
       el('div', { id: 'hudPop' }),
@@ -181,14 +182,14 @@ html.cw #front{container-type:size}
     else { bar('tBar1', 'YOUR BALANCE', whole(CW.balance)); bar('tBar2', 'TOP WIN TODAY', whole(live.biggestToday)); bar('tPlate', 'BETS FROM', '$1'); }
     put('themeBal', whole(CW.balance)); put('themeName', CW.username); put('tWon', whole(live.me.wonToday));
   }
-  async function pull() { try { live = await CW.api('/api/arcade/live'); CWLive.setPots(live.pots); drawBars(); } catch {} }
+  async function pull() { try { live = await CW.api('/api/arcade/live'); CWLive.setPots(live.pots); rail.set(live); drawBars(); } catch {} }
 
   function start(cw) {
     CW = cw;
     document.documentElement.classList.add('cw');
     document.head.append(el('style', {}, CSS));
     buildHud(); buildLobby(); pull();
-    CWLive.onPots.push(drawBars);
+    CWLive.onPots.push(p => { rail.set({ pots: p }); drawBars(); });
     CW.api('/api/player/progress').then(p => put('tLevel', 'LV ' + p.level)).catch(() => {});
     setInterval(() => { if (!document.hidden) pull(); }, 30000);
     setInterval(() => { if (window.GDFront.active) drawBars(); }, 250);

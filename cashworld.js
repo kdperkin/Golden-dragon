@@ -137,6 +137,7 @@
     f.health = Math.max(0.5, f.health - 0.01);                      // makes the character flash (drawing only)
   }
 
+  const TW = window.GD_W || 1280;      // the table is as wide as the screen (mobile.js)
   let hpCanvas = null;
   function drawHealth() {
     requestAnimationFrame(drawHealth);
@@ -144,13 +145,14 @@
     if (!field) return;
     if (!hpCanvas) {
       hpCanvas = document.createElement('canvas');
-      hpCanvas.width = 1280; hpCanvas.height = 720; hpCanvas.id = 'cwHealth';
+      hpCanvas.width = TW; hpCanvas.height = 720; hpCanvas.id = 'cwHealth';
       hpCanvas.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3';
       field.parentElement.appendChild(hpCanvas);
     }
     const g = hpCanvas.getContext('2d');
-    g.clearRect(0, 0, 1280, 720);
+    g.clearRect(0, 0, TW, 720);
     if (!CW.active || (window.GDFront && GDFront.active)) return;
+    drawValues(g);
     for (const f of game.fish) {
       if (!(f.cwHp < 1) || f.cwClaimed) continue;
       const w = Math.max(36, Math.min(130, f.size * 1.1)), h = 7, x = f.x - w / 2, y = f.y - f.size * 0.72 - 14;
@@ -158,6 +160,22 @@
       g.fillStyle = f.cwHp > 0.5 ? '#48e06a' : f.cwHp > 0.25 ? '#ffc93a' : '#ff4b3a';
       g.fillRect(x, y, w * f.cwHp, h);
       g.strokeStyle = 'rgba(255,230,150,.9)'; g.lineWidth = 1; g.strokeRect(x - 1.5, y - 1.5, w + 3, h + 3);
+    }
+  }
+
+  // What a character pays at the current bet (its value x the bet, up to the $500 catch limit): on the bigger ones, and on
+  // whichever one is being shot. Changes with the bet.
+  function drawValues(g) {
+    if (!CW.targets) return;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const f of game.fish) {
+      const v = CW.targets[f.name];
+      if (!v || f.cwClaimed || (v < 12 && !(f.cwHp < 1))) continue;
+      const text = money(Math.min(500, v * bet())), big = v >= 25, px = big ? 26 : 18;
+      const y = Math.min(700, f.y + f.size * 0.75 + 12), beat = 1 + 0.05 * Math.sin(game.time * 4 + (f.phase || 0));
+      g.save(); g.translate(f.x, y); g.scale(beat, beat); g.font = '900 ' + px + 'px system-ui';
+      g.lineWidth = px / 4; g.lineJoin = 'round'; g.strokeStyle = '#3a1200'; g.strokeText(text, 0, 0);
+      g.fillStyle = big ? '#ffd23a' : '#fff0b0'; g.fillText(text, 0, 0); g.restore();
     }
   }
 
@@ -185,6 +203,9 @@
           } else f = pickFish(mult, aim);
           if (f) f.cwClaimed = true;
           game.award(f, 2, r.points, Math.max(1, Math.round(mult / (f ? baseMult(f) : mult))));
+          // How big the show is depends on the win in bets and the size of the character, not on the dollar amount.
+          const fx = game.effects.filter(e => e.kind === 'burst').pop();
+          if (fx) { fx.show = mult * 10; fx.size = f ? f.size : 50; fx.color = f ? f.color : '#ffd04a'; }
           const now = performance.now();
           CW.last = now - CW.lastAt < 80 ? CW.last + r.points : r.points;
           CW.lastAt = now;

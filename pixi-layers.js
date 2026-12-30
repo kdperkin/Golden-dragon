@@ -167,15 +167,17 @@ function electric(v,f,bw,bh,game,pulse){v.eaura.position.set(0,0);v.eaura.width=
  if(game.time-v.zapAt>.07){v.zapAt=game.time;v.zap.clear();const n=2+((Math.random()*3)|0);for(let i=0;i<n;i++){const ax=(Math.random()-.5)*bw*.85,ay=(Math.random()-.5)*bh*.6,bx=ax+(Math.random()-.5)*bw*.5,by=ay+(Math.random()-.5)*bh*.5;zigzag(v.zap,ax,ay,bx,by,26);}
   if(Math.random()<.25)lightAt(f.x+(Math.random()-.5)*bw*.6,f.y+(Math.random()-.5)*bh*.4,0x4fb8ff,340,.12);}}
 // ---- Defeat: caught creatures flash white, spin and shrink away (L3/L4) ----
-function defeats(dt){for(let i=dying.length-1;i>=0;i--){const d=dying[i];d.t+=dt;const u=d.t/.45;if(u>=1){d.r.destroy({children:true});dying.splice(i,1);continue}
+function defeats(dt){for(let i=dying.length-1;i>=0;i--){const d=dying[i];d.t+=dt;
+ if(root.CW?.active){const u=d.t/.17;if(u>=1){d.r.destroy({children:true});dying.splice(i,1);continue}d.r.scale.set(1+.38*u);d.r.rotation=Math.sin(d.t*90)*.07;if(d.v.flash&&!d.v.mesh)d.v.flash.alpha=u;continue}// CashWorld: swells, flashes, then pops into coins
+ const u=d.t/.45;if(u>=1){d.r.destroy({children:true});dying.splice(i,1);continue}
  d.r.rotation+=dt*7*d.dir;d.r.scale.set(1-u*.75);d.r.alpha=1-u*u;if(d.v.flash&&!d.v.mesh)d.v.flash.alpha=.9*(1-u);}}
 // ---- 3D-style spinning coins that fly to the catcher's seat (L7) ----
 function coinTex(){return canvasTex(96,96,(g,w)=>{const c=w/2;let r=g.createRadialGradient(c*.8,c*.7,4,c,c,c);r.addColorStop(0,'#fff6c0');r.addColorStop(.45,'#ffd24a');r.addColorStop(.85,'#c7860c');r.addColorStop(1,'#7a4a00');g.fillStyle=r;g.beginPath();g.arc(c,c,c-2,0,7);g.fill();
  g.lineWidth=5;g.strokeStyle='#8a5200';g.beginPath();g.arc(c,c,c-6,0,7);g.stroke();g.lineWidth=2;g.strokeStyle='#fff0a0';g.beginPath();g.arc(c,c,c-11,0,7);g.stroke();
  g.fillStyle='#7a4a00';g.fillRect(c-11,c-11,22,22);g.strokeStyle='#ffe58a';g.lineWidth=2;g.strokeRect(c-11,c-11,22,22);});}
 const SEATS=[[105,48],[(root.GD_W||1280)-105,48],[105,672],[(root.GD_W||1280)-105,672]];
-function spawnCoins(e){const n=Math.min(16,3+Math.round((e.points||0)/40)),seat=SEATS[e.owner]||SEATS[2];for(let k=0;k<n&&coins.length<140;k++){const s=new P.Sprite(tex.coin);s.anchor.set(.5);const a=k/n*Math.PI*2+Math.random()*.4,sp=60+Math.random()*90;
- coins.push({s,x0:e.x,y0:e.y,mx:e.x+Math.cos(a)*sp,my:e.y+Math.sin(a)*sp-50,x1:seat[0],y1:seat[1],t:-k*.03,dur:1.05+Math.random()*.25,ph:Math.random()*7,sz:.26+Math.random()*.08});L.fx.addChild(s);}}
+function spawnCoins(e){const pop=e.show!==undefined,size=e.size||50,n=pop?Math.round(Math.min(80,10+size*.22+Math.sqrt(e.show)*1.6)):Math.min(16,3+Math.round((e.points||0)/40)),seat=SEATS[e.owner]||SEATS[2];for(let k=0;k<n&&coins.length<(pop?240:140);k++){const s=new P.Sprite(tex.coin);s.anchor.set(.5);const a=k/n*Math.PI*2+Math.random()*.4,sp=pop?size*(.7+Math.random()*1.7)+30:60+Math.random()*90;
+ coins.push({s,x0:e.x,y0:e.y,mx:e.x+Math.cos(a)*sp,my:e.y+Math.sin(a)*sp-50,x1:seat[0],y1:seat[1],t:pop?-.13-Math.random()*.12:-k*.03,dur:1.05+Math.random()*.25,ph:Math.random()*7,sz:.26+Math.random()*.08});L.fx.addChild(s);}}
 function stepCoins(dt){for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.t+=dt;const u=c.t/c.dur;if(u<0){c.s.visible=false;continue}c.s.visible=true;if(u>=1){c.s.destroy();coins.splice(i,1);continue}
  let x,y;if(u<.3){const k=1-Math.pow(1-u/.3,2);x=c.x0+(c.mx-c.x0)*k;y=c.y0+(c.my-c.y0)*k;}else{const k=(u-.3)/.7,e=k*k;x=c.mx+(c.x1-c.mx)*e;y=c.my+(c.y1-c.my)*e-Math.sin(k*Math.PI)*40;}
  c.s.position.set(x,y);const spin=Math.cos(c.t*14+c.ph);c.s.scale.set(c.sz*(.18+.82*Math.abs(spin)),c.sz);c.s.tint=spin>0?0xffffff:0xe0b050;c.s.alpha=u>.9?(1-u)/.1:1;}}
@@ -237,10 +239,11 @@ function burst(x,y,points,color,big){const n=Math.min(big?60:26,SPARK_MAX-sparks
 
 function effects(game,dt){const now=performance.now();
  for(const e of game.effects){if(e.kind!=='burst'&&e.kind!=='hit')continue;const k=e.kind+(e.x|0)+','+(e.y|0)+','+(e.points||0);if(fxSeen.has(k))continue;fxSeen.set(k,now+4000);
-  if(e.kind==='burst'&&(e.points||0)>=1000){burst(e.x,e.y,e.points,0xff7a1a,true);burst(e.x,e.y,e.points,0xffd04a,true);}
-  if(e.kind==='burst'){const big=(e.points||0)>=150;lightAt(e.x,e.y,big?0xffc04a:0xffe6a8,big?520:300,big?.7:.4);if(big)flashScene(Math.min(.35,(e.points||0)/2500));}
+  const pts=e.show??e.points??0;if(e.show!==undefined){burst(e.x,e.y,pts,hexColor(e.color),true);lightAt(e.x,e.y,0xffd04a,Math.max(260,(e.size||50)*5),.45);}
+  if(e.kind==='burst'&&pts>=1000){burst(e.x,e.y,e.points,0xff7a1a,true);burst(e.x,e.y,e.points,0xffd04a,true);}
+  if(e.kind==='burst'){const big=pts>=150;lightAt(e.x,e.y,big?0xffc04a:0xffe6a8,big?520:300,big?.7:.4);if(big)flashScene(Math.min(.35,pts/2500));}
   if(e.kind==='burst')spawnCoins(e);
-  if(e.kind==='burst')burst(e.x,e.y,e.points,(e.points||0)>=150?0xffd04a:0xffe9a0,(e.points||0)>=150);else if(sparks.length<SPARK_MAX-40)burst(e.x,e.y,0,0x9fe6ff,false);}
+  if(e.kind==='burst')burst(e.x,e.y,pts,pts>=150?0xffd04a:0xffe9a0,pts>=150);else if(sparks.length<SPARK_MAX-40)burst(e.x,e.y,0,0x9fe6ff,false);}
  for(const [k,t] of fxSeen)if(t<now)fxSeen.delete(k);
  for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.life-=dt;if(s.life<=0){s.destroy();sparks.splice(i,1);continue}s.vx*=.96;s.vy=s.vy*.96+220*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;const u=s.life/s.max;s.alpha=s.flame?u*.9:u;s.scale.set(s.flame?s.size*(.5+(1-u)*1.6):s.size*(.4+u*.6));}
  for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.life-=dt;if(r.life<=0){r.destroy();rings.splice(i,1);continue}const u=1-r.life/r.max;r.width=r.height=20+r.grow*u;r.alpha=(r.flash?.9:.8)*(1-u);}}
