@@ -1,12 +1,6 @@
 // Golden Dragon — PixiJS / WebGL layered renderer (28 Dec 2026).
-// Draws the table in the owner's six-layer plan. Gameplay, multiplayer and the HTML HUD are unchanged:
-//   Layer 1  Ocean background      temple art, room tint, slow breathing
-//   Layer 2  Coral & scenery       swaying edge coral (its own water warp) + rising bubbles
-//   Layer 3  Water & lighting      moving water warp, two scrolling caustic sheets, god rays, light motes, vignette
-//   Layer 4  Animated fish/bosses  16-frame atlases, soft depth shadow, colour glow, rotating magic ring on specials
-//   Layer 5  Cannons & explosions  catch sparks, shockwaves and flashes here; cannons, shots, laser, banners stay on
-//                                  the 2D canvas (#field) that sits directly above this one
-//   Layer 6  Player interface      the existing HTML HUD on top of everything
+// Table depth follows the L0–L9 contract in build(). Pixi draws through L7,
+// #field carries foreground results, and HTML holds the interactive controls.
 // If PixiJS or WebGL is missing, or the URL has ?classic, the game keeps its original 2D renderer.
 (function(root){
 'use strict';
@@ -203,8 +197,12 @@ function fishView(f){let v=fishViews.get(f.id);if(v)return v;
  if(t.eaura)t.under.addChild(t.eaura);t.under.addChild(t.shadow,t.glow);if(t.ring)t.under.addChild(t.ring2,t.ring);t.root.addChild(t.body);if(!t.mesh)t.root.addChild(t.flash);if(t.zap)t.root.addChild(t.zap);if(t.phx)t.root.addChild(t.phx.g);
  L.under.addChild(t.under);(t.legend?L.legend:L.fish).addChild(t.root);fishViews.set(f.id,t);return t;}
 
-function drawFish(game){const seen=new Set();
- for(const f of game.fish){const key=opt.fishArt[f.name],p=opt.profiles[key],fr=key&&frames(key);if(!fr){continue}seen.add(f.id);const v=fishView(f),s=f.size,disp=s*2.45,scale=disp/p.baseWidth;
+function drawFish(game,dt){const seen=new Set();
+ for(const f of game.fish){const key=opt.fishArt[f.name],p=opt.profiles[key],fr=key&&frames(key);// Late atlases must not leave an invisible target in the arena.
+  const still=fr?null:texOf(opt.art[key]);
+  if(!fr&&!still)continue;
+  seen.add(f.id);
+  const v=fishView(f),s=f.size,disp=s*2.45,scale=disp/(still?still.width:p.baseWidth);
   if(v.mesh){const k=s*2.45*1.15/(v.body.__w*.97);animateMonk(v.body,game.time+f.phase,v.style);v.body.scale.set(f.dir*k,k);v.body.y=Math.sin(game.time*2+f.phase)*6;trail(f,game);
    const ph=v.phx;if(ph){const tt=game.time+f.phase,pw=s*2.45*1.104,pk=pw/ph.mesh.__w,pulse=.5+.5*Math.sin(tt*3);animatePhoenix(ph.mesh,tt);
     ph.mesh.scale.set(f.dir*pk,pk);ph.halo.scale.set(f.dir*pk*1.07,pk*1.07);ph.halo.alpha=.38+.25*pulse;ph.g.position.set(f.dir*s*2.3,-s*.15+Math.sin(tt*2.1)*10);
@@ -212,20 +210,20 @@ function drawFish(game){const seen=new Set();
     ph.aura.width=pw*1.9;ph.aura.height=pw*1.5;ph.aura.alpha=.5+.25*pulse;ph.core.width=ph.core.height=pw*.75;ph.core.alpha=.55+.3*pulse;
     ph.ring.width=ph.ring.height=pw*(1.05+.08*pulse);ph.ring.rotation=tt*.8;ph.ring.alpha=.45+.3*pulse;ph.ring2.width=ph.ring2.height=pw*1.35;ph.ring2.rotation=-tt*.5;ph.ring2.alpha=.25+.2*(1-pulse);
     ph.shadow.position.set(s*.3,s*.9);ph.shadow.width=pw*.8;ph.shadow.height=pw*.25;ph.shadow.alpha=.22;flames(f,ph,game);}}
-  else{const i=opt.frameAt(f.age,f.phase,p);v.body.texture=fr[i];v.body.scale.set(f.dir*scale,scale);v.flash.texture=fr[i];v.flash.scale.copyFrom(v.body.scale);
+  else{const frame=still||fr[opt.frameAt(f.age,f.phase,p)];v.body.texture=frame;v.body.scale.set(f.dir*scale,scale);v.flash.texture=frame;v.flash.scale.copyFrom(v.body.scale);
    if(/toad/i.test(f.name)){const br=1+.025*Math.sin(game.time*3+f.phase);v.body.scale.set(f.dir*scale*br,scale*br);v.flash.scale.copyFrom(v.body.scale);}}
-  if(f.health<v.hp)v.flashT=.12;v.hp=f.health;v.flashT=Math.max(0,v.flashT-1/60);
+  if(f.health<v.hp)v.flashT=.12;v.hp=f.health;v.flashT=Math.max(0,v.flashT-dt);
   const tilt=Math.atan2(f.vy??Math.sin(f.age*2+f.phase)*12,f.speed)*.75;v.root.position.set(f.x,f.y);v.under.position.set(f.x,f.y);
   v.body.rotation=tilt;v.flash.rotation=tilt;v.flash.alpha=v.flashT/.12*.85;v.glow.rotation=tilt;v.shadow.rotation=tilt;
-  const bw=v.mesh?v.body.__w*Math.abs(v.body.scale.y):p.width*scale,bh=v.mesh?v.body.__h*Math.abs(v.body.scale.y)*.8:p.height*scale;v.shadow.position.set(s*.22,s*.34);v.shadow.width=bw*.9;v.shadow.height=bh*.55;v.shadow.alpha=f.giant?.28:.38;
+  const bw=v.mesh?v.body.__w*Math.abs(v.body.scale.y):(still||p).width*scale,bh=v.mesh?v.body.__h*Math.abs(v.body.scale.y)*.8:(still||p).height*scale;v.shadow.position.set(s*.22,s*.34);v.shadow.width=bw*.9;v.shadow.height=bh*.55;v.shadow.alpha=f.giant?.28:.38;
   const pulse=.5+.5*Math.sin(game.time*3+f.phase);v.glow.width=bw*(f.special?1.35:1.12);v.glow.height=bh*(f.special?1.35:1.05);v.glow.alpha=(f.special?.30+.18*pulse:.12+.05*pulse)+(v.mesh?v.flashT*3:0);
   if(v.zap)electric(v,f,bw,bh,game,pulse);
   if(v.ring){v.ring.rotation=game.time*.8;v.ring2.rotation=-game.time*.5;v.ring2.alpha=.55+.25*pulse;}
-  v.root.zIndex=f.giant||f.monk?1:f.special?3:2;}
+  v.root.zIndex=f.giant||f.monk?5:f.special?3:2;}
  L.fish.sortableChildren=true;
  for(const [id,v] of fishViews)if(!seen.has(id)){v.under.destroy({children:true});const r=v.root;fishViews.delete(id);
   if(r.x>-60&&r.x<W+60&&r.y>-60&&r.y<H+60){dying.push({r,v,t:0,dir:Math.sign(v.body.scale.x)||1});v.flashT=.12;}else r.destroy({children:true});}
- defeats(1/60);}
+ defeats(dt);}
 
 function trail(f,game){// gold sparkles shed by the Lucky Monk as he crosses
  trailAcc+=1;if(trailAcc%3||sparks.length>=SPARK_MAX)return;const s=new P.Sprite(tex.spark);s.anchor.set(.5);s.blendMode='add';s.tint=Math.random()<.5?0xffd04a:0xfff3c0;
@@ -291,7 +289,7 @@ function render(game,x={}){if(!GDPixi.active)return;const now=performance.now()/
  for(const m of motes){m.x+=m.vx*dt;m.y+=m.vy*dt;m.alpha=.15+.3*(.5+.5*Math.sin(now*1.3+m.ph));if(m.y<-10){m.y=H+10;m.x=Math.random()*W}if(m.x<-10)m.x=W+10;if(m.x>W+10)m.x=-10;}
  waterFilter.scale.x=frozen?2:9;waterFilter.scale.y=frozen?1.5:7;vignette.tint=ice?0xbfe6ff:0xffffff;
  // Layer 4
- drawFish(game);
+ drawFish(game,dt);
  if(x.clock!==undefined){const sc=x.scene||{};walker('mummy',sc.x??-999,sc.y??470,142,false,sc.mummyAlpha||0,x.clock,0x65bd66);walker('cat',W+100-(x.clock*29)%(W+220),470,145,true,1,x.clock,0xbba452);}
  // Layer 5
  if(x.recoil){drawShots(game);drawCannons(game,x);drawBeams(game,x);}
