@@ -95,8 +95,8 @@ html.cw #notice{top:22%}
 
 /* Lobby 2 */
 html.cw #lobbyPage{background:#14061f}
-html.cw #lobbyPage::before{content:'';position:absolute;inset:-20px;background:url(assets/lobby-theme.jpg) center/cover;filter:blur(16px) brightness(.45)}
-html.cw #themeStage{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100%,calc(100cqh*1.7768));aspect-ratio:1672/941;background:url(assets/lobby-theme.jpg) 0 0/100% 100%;container-type:inline-size}
+html.cw #lobbyPage::before{content:'';position:absolute;inset:-20px;background:url(assets/lobby-theme-2.jpg) center/cover;filter:blur(16px) brightness(.45)}
+html.cw #themeStage{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100%,calc(100cqh*1.7768));aspect-ratio:1672/941;background:url(assets/lobby-theme-2.jpg) 0 0/100% 100%;container-type:inline-size}
 html.cw #front{container-type:size}
 #themeStage .t{position:absolute;display:flex;align-items:center;justify-content:center;gap:.6em;pointer-events:none;white-space:nowrap;color:#fff;font:900 2cqw/1 system-ui;text-shadow:0 .12cqw .2cqw #000;font-variant-numeric:tabular-nums}
 #themeStage .t em{font-style:normal;color:#ffe45a}#themeStage .t.s{font-size:1.45cqw}#themeStage .t.l{justify-content:flex-start}#themeStage .t.r{justify-content:flex-end}#themeStage .t.g{color:#5dff9a;font-size:1.12cqw}
@@ -125,14 +125,14 @@ html.cw #front{container-type:size}
 
   const GAMES = [
     { id: 'mummy', name: 'Cleopatra’s Mummy', kind: 'Fish table', play: () => GDShell.enter(0) },
-    { id: 'meow', name: 'Kung Fu Meow', kind: 'Fish table', play: () => GDShell.enter(2) },
     { id: 'depths', name: 'Amethyst Depths', kind: 'Fish table', play: () => GDShell.enter(1) },
-    { id: 'dynasty', name: 'Golden Dynasty', kind: 'Golden Slots', play: go('slots.html') },
-    { id: 'fortune', name: 'Fortune Ways', kind: '243-ways slot', play: go('fortune-ways.html') },
+    { id: 'dynasty', name: 'Golden Dynasty', kind: '243-ways slot', play: go('fortune-ways.html') },
+    { id: 'slots', name: 'Golden Slots', kind: 'Slot machines', play: go('slots.html') },
   ];
+  const PLAY = Object.fromEntries(GAMES.map(g => [g.id, g.play]));
   const fav = new Set((() => { try { return JSON.parse(localStorage.getItem('gdFav') || '[]'); } catch { return []; } })());
   function toggleFav(id) { fav.has(id) ? fav.delete(id) : fav.add(id); try { localStorage.setItem('gdFav', JSON.stringify([...fav])); } catch {} drawFavs(); }
-  function drawFavs() { for (const id of ['mummy', 'dynasty', 'meow']) put('fav-' + id, fav.has(id) ? '♥' : ''); }
+  function drawFavs() { for (const id of ['mummy', 'dynasty', 'slots']) put('fav-' + id, fav.has(id) ? '♥' : ''); }
   function games(onlyFav) {
     const list = GAMES.filter(g => !onlyFav || fav.has(g.id));
     panel(onlyFav ? 'Your favorites' : 'All games', ...(list.length ? list.map(g => row(g.name, 'PLAY', () => { close(); g.play(); }, g.kind)) : [el('p', {}, 'No favorites yet. Tap the heart under a game to add it.')]));
@@ -229,11 +229,11 @@ html.cw #front{container-type:size}
     const hit = (label, x, y, w, h, fn) => at(el('button', { class: 'hs', 'aria-label': label, onclick: fn }), x, y, w, h);
     const text = (id, cls, x, y, w, h, t = '') => at(el('span', { id, class: 't ' + cls }, t), x, y, w, h);
     hit('Winners list', 48, 4, 378, 58, winners); hit('How to play', 1586, 4, 64, 60, help);
-    hit('All games', 15, 228, 106, 100, () => games(false)); hit('Favorites', 15, 332, 106, 96, () => games(true)); hit('Golden Slots', 15, 432, 106, 94, GAMES[3].play);
-    hit('Cleopatra’s Mummy', 15, 530, 106, 96, GAMES[0].play); hit('Fortune Ways', 15, 630, 106, 98, GAMES[4].play); hit('More games', 134, 406, 54, 172, () => games(false));
-    hit('High Roller: Cleopatra’s Mummy', 188, 130, 424, 620, GAMES[0].play);
-    hit('Cleopatra’s Mummy', 632, 165, 335, 592, GAMES[0].play); hit('Golden Dynasty slots', 994, 170, 308, 586, GAMES[4].play); hit('Kung Fu Meow', 1330, 165, 312, 592, GAMES[1].play);
-    for (const [id, x] of [['mummy', 634], ['dynasty', 996], ['meow', 1334]]) { text('fav-' + id, 'fav', x, 694, 74, 64); hit('Favorite', x, 694, 74, 64, () => toggleFav(id)); }
+    hit('All games', 15, 228, 106, 100, () => games(false)); hit('Favorites', 15, 332, 106, 96, () => games(true)); hit('Golden Slots', 15, 432, 106, 94, PLAY.slots);
+    hit('Cleopatra’s Mummy', 15, 530, 106, 96, PLAY.mummy); hit('Golden Dynasty', 15, 630, 106, 98, PLAY.dynasty); hit('More games', 134, 406, 54, 172, () => games(false));
+    hit('High Roller: Cleopatra’s Mummy', 188, 130, 424, 620, PLAY.mummy);
+    hit('Cleopatra’s Mummy', 632, 165, 335, 592, PLAY.mummy); hit('Golden Dynasty slots', 994, 170, 308, 586, PLAY.dynasty); hit('Golden Slots card', 1330, 165, 312, 592, PLAY.slots);
+    for (const [id, x] of [['mummy', 634], ['dynasty', 996], ['slots', 1334]]) { text('fav-' + id, 'fav', x, 694, 74, 64); hit('Favorite', x, 694, 74, 64, () => toggleFav(id)); }
     hit('Need help?', 20, 82, 350, 74, help); hit('Need help?', 20, 82, 150, 134, help);
     hit('Your level', 646, 770, 178, 165, level); hit('Your history', 850, 780, 145, 155, history); hit('Shop: add funds', 1030, 770, 140, 165, funds);
     hit('Leaderboard', 1188, 762, 170, 172, winners); hit('Redeem', 1384, 762, 150, 172, go(ARCADE + '/?panel=redeem')); hit('Menu', 1560, 830, 88, 86, menu);
