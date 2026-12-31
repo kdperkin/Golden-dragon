@@ -20,7 +20,14 @@
   const pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r() * a.length))];
   const nextFish = r => { if (r() < .7) { const l = LOOKS[pick(MIX, r)]; if (lookReady(l.look)) { next = l; return l.type; } } return plain(r); };
   const plain = r => r() < .88 ? pick(TOPS, r) : pick(SIDES, r);
-  const COUNT = 27;
+  const COUNT = 17;                                                     // fewer fish: the bosses are the show (owner, 2026-12-31)
+  // About a third of the ordinary fish are scenery: worth nothing, dim and deep, no price, and no shot is ever spent on one
+  // (cashworld.js canTarget). A paid shot always goes to a character that can be won.
+  const SCENERY = .35;
+  // The gods: the owner's animated bosses, centre stage. Each carries the server's price and odds of a boss it already knows.
+  const GODS = [{ god: 'anubis', type: 13, art: ['godAnubis'], color: '#b03cff' }, { god: 'falcon', type: 14, art: ['godFalcon', 'godFalcon2'], color: '#ffc21f' }, { god: 'cleopatra', type: 27, art: ['godCleopatra'], color: '#19c7c0' }];
+  let godTurn = 0, nextG = null; const STAY = 17;
+  const nextGod = () => { for (let i = 0; i < GODS.length; i++) { const g = GODS[(godTurn + i) % GODS.length]; if (g.art.every(lookReady)) { godTurn += i + 1; nextG = g; return g.type; } } return -1; };
   // The owner's reef fish (2026-12-30): extra looks for characters the server already knows, so values and odds are theirs.
   // look: art key. type: number in engine.js. size: drawn size.
   const LOOKS = [{ look: 'reefMandarin', type: 4, size: 81, kind: 'top' }, { look: 'reefTang', type: 2, size: 73, kind: 'top' }, { look: 'reefTrigger', type: 25, size: 85, kind: 'top' },
@@ -34,12 +41,17 @@
 
   // ---------- 1. Steering ----------
   function enter(f, W, H, r, inside) {
+    if (nextG && nextG.type === f.type) {
+      const g = nextG; nextG = null; Object.assign(f, { god: g.god, godArt: g.art, color: g.color, giant: true, special: true, monk: false, phoenix: false, size: 152, kind: 'god', depth: 3, dir: 1, turn: 0, swim: 0, pitch: 0, show: 0, h: 0, v: 0, v0: 0, cx: W / 2, side: r() < .5 ? -1 : 1 });
+      f.x = f.cx; f.y = 335; return;
+    }
     const L0 = next && next.type === f.type ? next : null; next = null; if (L0) { f.look = L0.look; f.size = L0.size; }
     const k = f.kind = L0 ? L0.kind : kindOf(f.name), big = f.giant || f.monk, R = f.size * (f.monk ? 4.2 : f.giant ? 2.8 : 1.7);
     f.depth = big ? 3 : f.special ? 2 : f.school ? 0 : Math.floor(r() * 3);
     if (!big && !f.special && !f.school) f.size *= [.84, 1, 1.14][f.depth];
     if (f.phoenix) f.steady = true;                                    // the phoenix and monk fly level
     if (f.name === 'Nile serpent dragon') f.size *= .8;                // still the longest thing on the table
+    if (!big && !f.special && !f.school && r() < SCENERY) { f.decor = true; f.depth = 0; f.size *= .84; }
     f.near = !big && f.depth === 2 && r() < .45;                       // a few swim in front of the scenery; the rest pass behind it
     f.v0 = f.v = f.speed * (FREE.has(k) ? 1.25 : 1.1); f.turn = 0; f.swim = r() * 10; f.w1 = .35 + r() * .4; f.w2 = r() * TAU;
     if (FREE.has(k)) {
@@ -58,6 +70,10 @@
     f.dir = Math.cos(f.h) >= 0 ? 1 : -1;
   }
   function move(f, dt, t) {
+    if (f.god) {                                                       // rises in the middle, paces the floor, strikes a pose, goes
+      const a = f.age, on = ss(0, .55, a) * (1 - ss(STAY - .5, STAY, a)), w = ss(.8, 3, a), x0 = f.x; f.show = on * (1 + .18 * Math.sin(Math.min(1, a / .55) * Math.PI));
+      f.x = f.cx + f.side * Math.sin((a - .8) * .5) * W0() * .17 * w; f.y = 335 + Math.sin(a * 1.0) * 22 * w - Math.abs(Math.sin(a * 2.8)) * 9 * w; f.pitch = cl((f.x - x0) / Math.max(1e-4, dt) / 900, -.12, .12) + Math.sin(a * 2.8) * .035; f.swim += dt; return;
+    }
     const x0 = f.x, y0 = f.y;
     if (f.way) {
       let w = f.way[0]; const near = Math.max(90, f.size * 1.3);
@@ -84,7 +100,8 @@
     if (dt <= 0) return; const p = cl(Math.atan2(f.y - y0, Math.abs(f.x - x0) + 1e-5), -.75, .75), h = f.dir > 0 ? p : Math.PI - p, old = f.pitch ?? 0;
     f.pitch = old + (p - old) * Math.min(1, dt * 6); f.turn += (cl((f.pitch - old) / dt, -1, 1) - f.turn) * Math.min(1, dt * 4); f.h = h; f.v = f.v || f.speed;
   }
-  const gone = (f, W, H) => { const m = f.size * (f.monk ? 5 : f.giant ? 3.2 : 2.4) + 40; return f.age > 1.5 && (f.x < -m || f.x > W + m || f.y < -m || f.y > H + m); };
+  const W0 = () => root.GD_W || 1280;
+  const gone = (f, W, H) => { if (f.god) return f.age > STAY; const m = f.size * (f.monk ? 5 : f.giant ? 3.2 : 2.4) + 40; return f.age > 1.5 && (f.x < -m || f.x > W + m || f.y < -m || f.y > H + m); };
   // crouch, leap, land
   function hop(age) { const c = (age / 1.7) % 1; if (c < .22) return { up: 0, sq: ss(0, .18, c) * (1 - ss(.17, .22, c)) }; if (c < .7) { const u = (c - .22) / .48; return { up: Math.sin(u * Math.PI), sq: -.55 * Math.sin(u * Math.PI) }; } const u = (c - .7) / .3; return { up: 0, sq: .8 * Math.sin(Math.min(1, u * 1.6) * Math.PI) * (1 - u) }; }
 
@@ -158,6 +175,6 @@
       out[i] = X; out[i + 1] = Y;
     }
   }
-  root.GDSwim = { enter, move, gone, bend, wing, BEAT, kindOf, nextFish, LOOKS, hop, FREE, UPRIGHT, COUNT, NX, NY };
+  root.GDSwim = { GODS, STAY, nextGod, enter, move, gone, bend, wing, BEAT, kindOf, nextFish, LOOKS, hop, FREE, UPRIGHT, COUNT, NX, NY };
   if (typeof module !== 'undefined') module.exports = root.GDSwim;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -26,7 +26,8 @@ async function play(){
  if(player.getAttribute('src')!==url)player.src=url;
  try{await player.play()}catch{if(n===version){playing=false;label(true)}}
 }
-toggle.onclick=()=>{playing=!playing;play()};
+toggle.onclick=()=>{playing=!playing;window.GDSoundOff=!playing;play()};
+window.GDDuck=on=>{player.volume=on?.03:.28};
 next.onclick=()=>{manual=true;track=(track+1)%tracks.length;playing=true;play()};
 document.addEventListener('visibilitychange',()=>{if(playing)play()});
 window.addEventListener('pagehide',()=>{playing=false;play()});

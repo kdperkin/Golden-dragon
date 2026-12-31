@@ -79,7 +79,7 @@
   /** The player's own jackpot, from the result of their bet. */
   function celebrate(wins) {
     if (!wins || !wins.length) return;
-    css(); var show = window.JackpotScene ? JackpotScene.seconds * 1000 : 5000; ownUntil = Date.now() + show;
+    css(); var scene = null, show = window.JackpotScene ? JackpotScene.seconds * 1000 : 5000; ownUntil = Date.now() + show;
     var old = document.getElementById('cwJackpot'); if (old) old.remove();
     var el = document.createElement('div'); el.id = 'cwJackpot'; el.setAttribute('role', 'status');
     if (host() === document.body) el.style.position = 'fixed';
@@ -89,7 +89,7 @@
       el.firstElementChild.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;padding:0;border:0;opacity:0';      // read aloud; the scene draws it
       el.style.cssText += ';overflow:hidden;background:none;display:block';
       host().appendChild(el);
-      JackpotScene.play(el, { title: wins.map(function (w) { return w.tier.toUpperCase(); }).join(' + ') + ' JACKPOT', amount: total });
+      scene = JackpotScene.play(el, { title: wins.map(function (w) { return w.tier.toUpperCase(); }).join(' + ') + ' JACKPOT', amount: total, tiers: wins.map(function (w) { return w.tier; }) });
     } else if (window.GDJackpotArt && document.getElementById('field')) {
       el.style.cssText += ';overflow:hidden;container-type:size;background:radial-gradient(ellipse,#632403ed,#10051afb)';
       el.firstElementChild.style.cssText = 'position:relative;top:29%;padding:1.1cqh 4cqw;border-width:0.45cqh;max-width:94%;box-sizing:border-box';
@@ -97,7 +97,7 @@
       el.querySelectorAll('small').forEach(function(s){s.style.fontSize='min(2.8cqh,3.2cqw)'});
       window.GDJackpotArt(el);
     }
-    el.onclick = function () { el.remove(); };
+    el.onclick = function () { el.remove(); if (scene) scene.stop(); };
     if (!el.isConnected) host().appendChild(el); setTimeout(function () { el.remove(); }, show);
     try { if (!window.JackpotScene) window.SlotShow?.jackpot(el); } catch { /* keep the credited amount visible */ }
   }

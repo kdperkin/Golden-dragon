@@ -219,6 +219,7 @@ html.cw #front{container-type:size}
       p.textContent = '+' + whole(r.points) + multiple; p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
     if(r.jackpots?.length) stopFiring();
     CWLive.celebrate(r.jackpots);
+    if (window.GDEvents) GDEvents.win(r);
   }
 
   // ---------- Game Lobby 2 ----------

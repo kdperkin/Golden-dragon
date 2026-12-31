@@ -109,7 +109,7 @@
   // shown on that same character. A health bar drops on every hit that does not catch; it only empties on a catch
   // the server confirmed. The browser never decides a win.
   const alive = f => !!f && game.fish.includes(f) && !f.cwClaimed;
-  const canTarget = f => alive(f) && CW.targets && CW.targets[f.name] > 0;
+  const canTarget = f => alive(f) && !f.decor && CW.targets && CW.targets[f.name] > 0;
 
   // The character a shot will reach: the laser goes to the one nearest the aim point; a bullet to the first one on its path.
   function aimedFish(aim, useLaser) {
@@ -144,10 +144,9 @@
 
   CW.touched = aim => aimedFish(aim, true);      // lock-on uses the same rule as a tap
 
-  // A hit that did not catch: the character flashes. There is no health bar; the server decides every catch.
+  // A hit that did not catch: it already flashed when the shot landed. There is no health bar; the server decides every catch.
   function wound(f) {
     f.cwHits = (f.cwHits || 0) + 1;
-    f.health = Math.max(0.5, f.health - 0.01);                      // makes the character flash (drawing only)
   }
 
   const TW = window.GD_W || 1280;      // the table is as wide as the screen (mobile.js)
@@ -183,9 +182,9 @@
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const f of game.fish) {
       const v = CW.targets[f.name];
-      if (!v || f.cwClaimed || (v < 25 && !f.cwHits)) continue;
+      if (!v || f.decor || f.cwClaimed || (v < 25 && !f.cwHits)) continue;
       const text = money(prizeNow(f.name)), big = v >= 25, px = big ? 26 : 18;
-      const y = Math.min(700, f.y + f.size * 0.75 + 12), beat = 1 + 0.05 * Math.sin(game.time * 4 + (f.phase || 0));
+      const y = Math.min(700, f.y + f.size * (f.god ? 1.12 : 0.75) + 12), beat = 1 + 0.05 * Math.sin(game.time * 4 + (f.phase || 0));
       g.save(); g.translate(f.x, y); g.scale(beat, beat); g.font = '900 ' + px + 'px system-ui';
       g.lineWidth = px / 4; g.lineJoin = 'round'; g.strokeStyle = '#3a1200'; g.strokeText(text, 0, 0);
       g.fillStyle = big ? '#ffd23a' : '#fff0b0'; g.fillText(text, 0, 0); g.restore();
@@ -217,6 +216,7 @@
               .reduce((a, x) => !a || Math.hypot(x.x - aim.x, x.y - aim.y) < Math.hypot(a.x - aim.x, a.y - aim.y) ? x : a, null);
           } else f = pickFish(mult, aim);
           if (f) f.cwClaimed = true;
+          if (f && f.god) window.GDLastGod = { god: f.god, t: performance.now() };
           // The multiplier on the result card is the real one: what the shot paid divided by the bet.
           game.award(f, 2, r.points, targeted ? Number(mult.toFixed(2)) : Math.max(1, Math.round(mult / (f ? baseMult(f) : mult))));
           // How big the show is depends on the win in bets and the size of the character, not on the dollar amount.

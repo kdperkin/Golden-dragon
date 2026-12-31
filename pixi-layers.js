@@ -93,6 +93,7 @@ function build(){
  tex.shadow=radial(128,[[0,'rgba(0,0,12,.85)'],[.6,'rgba(0,0,12,.35)'],[1,'rgba(0,0,12,0)']]);
  tex.spark=radial(32,[[0,'rgba(255,255,255,1)'],[.35,'rgba(255,230,150,.8)'],[1,'rgba(255,200,80,0)']]);
  tex.flame=radial(64,[[0,'rgba(255,255,255,1)'],[.3,'rgba(255,220,140,.85)'],[.65,'rgba(255,120,30,.35)'],[1,'rgba(255,60,0,0)']]);tex.ray=rt;
+ tex.spike=canvasTex(256,256,(g,w)=>{g.translate(w/2,w/2);for(let i=0;i<12;i++){const l=(i%3?.6:1)*w*.48,q=g.createLinearGradient(0,0,l,0);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.4,'rgba(255,255,255,.7)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.beginPath();g.moveTo(0,-w*.035);g.lineTo(l,0);g.lineTo(0,w*.035);g.fill();g.rotate(Math.PI/6);}});
  tex.ring=canvasTex(256,256,(g,w)=>{g.strokeStyle='rgba(255,255,255,1)';g.lineWidth=10;g.shadowColor='#fff';g.shadowBlur=18;g.beginPath();g.arc(w/2,w/2,w/2-20,0,Math.PI*2);g.stroke();});
  causTop=new P.TilingSprite({texture:ct,width:W,height:H});causTop.tileScale.set(1.9);causTop.alpha=.08;causTop.blendMode='add';
  causTop.alpha=.06;L.lights=new P.Container({label:'L4-top-water-light'});stage.addChildAt(L.lights,root.GDSwim&&opt.swim?stage.getChildIndex(L.fish):stage.getChildIndex(L.cannons));L.lights.addChild(causTop);
@@ -214,21 +215,36 @@ function boss3D(v,f,s,game){const B=root.GDBoss3D;if(!B||!models.has(f.name)||B.
  v.d3.texture.source.update();const free=root.GDSwim.FREE.has(f.kind),w=s*B.size(f.name),hit=1+v.flashT*.5;v.d3.width=v.d3.height=w*hit;v.d3s.width=v.d3s.height=w;
  const tilt=free?0:f.dir*(f.pitch||0);v.d3.rotation=tilt;v.d3s.rotation=tilt;v.d3s.position.set(20,s*.12+30);
  for(const x of [v.body,v.flash,v.cast,v.tw?.outer,v.tw?.inner,v.tw?.hot])if(x&&!x.destroyed)x.visible=false;return true;}
+// The character's own outline in solid white, drawn over it while a hit burns.
+const calmHit=root.matchMedia?.('(prefers-reduced-motion: reduce)'),whites=new Map();let whiteFx=null;
+function whiteOf(t){let w=whites.get(t);if(w)return w;try{if(!whiteFx){whiteFx=new P.ColorMatrixFilter();whiteFx.matrix=[0,0,0,0,1, 0,0,0,0,.97, 0,0,0,0,.86, 0,0,0,1,0];}
+ const s=new P.Sprite(t),k=Math.min(1,320/Math.max(t.width,t.height));s.scale.set(k);s.filters=[whiteFx];const c=new P.Container();c.addChild(s);w=P.RenderTexture.create({width:Math.ceil(t.width*k),height:Math.ceil(t.height*k)});app.renderer.render({container:c,target:w,clear:true});c.destroy({children:true});}catch(e){w=P.Texture.EMPTY;}
+ whites.set(t,w);return w;}
+function whiteHot(v){const F=v.flashT/.12;if(F<=0){if(v.white)for(const w of v.white)w.visible=false;return;}
+ const bodies=[v.body];if(v.phx)bodies.push(v.phx.mesh);
+ if(!v.white)v.white=bodies.map(b=>{const t=b.__tx||b.texture,w=b.__buf?new P.Mesh({geometry:b.geometry,texture:whiteOf(t)}):new P.Sprite(whiteOf(t));if(!b.__buf)w.anchor.set(.5);w.blendMode='add';b.parent.addChildAt(w,b.parent.getChildIndex(b)+1);return w;});
+ v.white.forEach((w,i)=>{const b=bodies[i];w.visible=b.visible;if(b.__buf)w.pivot.copyFrom(b.pivot);else{const t=b.texture;w.texture=whiteOf(t);}w.position.copyFrom(b.position);w.rotation=b.rotation;w.alpha=F*F*(v.god?.42:v.legend?.8:.75);
+  if(b.__buf)w.scale.copyFrom(b.scale);else w.scale.set(b.scale.x*b.texture.width/w.texture.width,b.scale.y*b.texture.height/w.texture.height);});}
+// ---- The gods (owner's animated bosses, assets/jackpots/*-boss.png): 6 x 4 frames of 384 px, one action every 1.12 s ----
+const GODP={baseWidth:384,width:300,height:330},godSheets=new Map();
+function godFrames(f){let g=godSheets.get(f.god);if(g)return g;g=[];for(const k of f.godArt){const t=texOf(opt.art[k]);if(!t)return null;const u=t.source.width/6;for(let i=0;i<24;i++)g.push(new P.Texture({source:t.source,frame:new P.Rectangle(i%6*u,Math.floor(i/6)*u,u,u)}));}godSheets.set(f.god,g);return g;}
+// the height of the action: a ring and a glow in the god's colour from the floor
+function godPower(f){const c=hexColor(f.color);for(let i=0;i<2;i++){const r=new P.Sprite(tex.ring);r.anchor.set(.5);r.blendMode='add';r.tint=i?0xffe28a:c;r.x=f.x;r.y=f.y+f.size*.55;r.life=r.max=.6+i*.2;r.grow=420+i*160;r.flat=.36;L.under.addChild(r);rings.push(r);}lightAt(f.x,f.y,c,560,.6);}
 function fishView(f){let v=fishViews.get(f.id);if(v)return v;
  const t=v={id:f.id,root:new P.Container(),under:new P.Container(),shadow:new P.Sprite(tex.shadow),glow:new P.Sprite(tex.glow),body:new P.Sprite(),flash:new P.Sprite(),ring:null,ring2:null,hp:f.health,flashT:0,legend:!!(f.special||f.giant||f.monk)};
  for(const s of [t.shadow,t.glow,t.body,t.flash])s.anchor.set(.5);t.flash.blendMode='add';t.flash.alpha=0;
  t.glow.blendMode='add';t.glow.tint=/toad/i.test(f.name)?0xffb020:hexColor(f.color);
  if(f.monk){const m=meshFrom(f.phoenix?opt.art.monkCarp:opt.art.monkGold,26);if(m){t.body.destroy();t.body=m;t.mesh=true;t.style=f.phoenix?'recline':'wave';if(f.phoenix)t.phx=phoenixRig();}}
- else if(opt.swim&&f.kind){const own=f.look?texOf(opt.art[f.look]):f.kind==='bird'&&texOf(opt.art.phoenix),fr=own?null:frames(opt.fishArt[f.name]),p=lookProfile(f)||opt.profiles[opt.fishArt[f.name]];if(own||fr)swimMesh(t,own||fr[0],p,f);}
+ else if(opt.swim&&f.kind&&!f.god){const own=f.look?texOf(opt.art[f.look]):f.kind==='bird'&&texOf(opt.art.phoenix),fr=own?null:frames(opt.fishArt[f.name]),p=lookProfile(f)||opt.profiles[opt.fishArt[f.name]];if(own||fr)swimMesh(t,own||fr[0],p,f);}
  if(/electric/i.test(f.name)){t.zap=new P.Graphics();t.zap.blendMode='add';t.zapAt=0;t.eaura=new P.Sprite(tex.glow);t.eaura.anchor.set(.5);t.eaura.blendMode='add';t.eaura.tint=0x3fa8ff;}
  if(f.special&&!f.giant&&!f.monk){t.ring=new P.Graphics();const s=f.size;t.ring.circle(0,0,s*1.02).stroke({width:3,color:0xff7be7,alpha:.75}).circle(0,0,s*1.18).stroke({width:3,color:0xff7be7,alpha:.75});
   const pts=[];for(let i=0;i<=6;i++){const a=i*Math.PI/3;pts.push(Math.cos(a)*s*1.18,Math.sin(a)*s*1.18)}t.ring.poly(pts).stroke({width:2.5,color:0xffa6f1,alpha:.7});
   t.ring2=new P.Sprite(tex.ring);t.ring2.anchor.set(.5);t.ring2.blendMode='add';t.ring2.tint=0xff59de;t.ring2.width=t.ring2.height=s*2.7;t.ring.blendMode='add';}
  if(t.eaura)t.under.addChild(t.eaura);if(t.swim)t.shadow.visible=false;t.under.addChild(t.shadow,t.glow);if(t.swim)t.root.addChild(t.cast);if(t.ring)t.under.addChild(t.ring2,t.ring);t.root.addChild(t.body);if(t.tw)t.root.addChild(t.tw.hot);if(!t.mesh||t.swim)t.root.addChild(t.flash);if(t.zap)t.root.addChild(t.zap);if(t.phx)t.root.addChild(t.phx.reins,t.phx.g);
- L.under.addChild(t.under);(t.legend?L.legend:L.near&&f.near?L.near:L.fish).addChild(t.root);fishViews.set(f.id,t);if(t.body.__tx)alphaOf(t.body);if(t.phx)alphaOf(t.phx.mesh);return t;}
+ L.under.addChild(t.under);(t.legend?L.legend:L.near&&f.near?L.near:L.fish).addChild(t.root);fishViews.set(f.id,t);if(f.god){const g=godFrames(f);if(g){alphaOf({__tx:g[0]});alphaOf({__tx:g[12]});}}if(t.body.__tx)alphaOf(t.body);if(t.phx)alphaOf(t.phx.mesh);return t;}
 
 function drawFish(game,dt){const seen=new Set();
- for(const f of game.fish){const key=opt.fishArt[f.name],lp=lookProfile(f),p=lp||opt.profiles[key],fr=lp?[texOf(opt.art[f.look])]:key&&frames(key);// Late atlases must not leave an invisible target in the arena.
+ for(const f of game.fish){const key=opt.fishArt[f.name],gd=f.god?godFrames(f):null,lp=gd?GODP:lookProfile(f),p=lp||opt.profiles[key],fr=gd||(lp?[texOf(opt.art[f.look])]:key&&frames(key));// Late atlases must not leave an invisible target in the arena.
   const still=fr?null:texOf(opt.art[key]);
   if(!fr&&!still&&!(P.MeshPlane&&f.monk&&ready(f.phoenix?opt.art.monkCarp:opt.art.monkGold)))continue;
   // A placeholder can arrive before the reclining monk artwork.
@@ -249,14 +265,19 @@ function drawFish(game,dt){const seen=new Set();
     ph.mesh.scale.set(f.dir*pk,pk);ph.shadow.scale.copyFrom(ph.mesh.scale);ph.shadow.rotation=ph.rot;ph.shadow.position.set(26,44);fireDraw(ph.tw,ph.mesh,tt,quality==='low');
     ph.aura.width=pw*1.7;ph.aura.height=pw*1.5;ph.aura.alpha=.42+.12*beat;ph.core.position.set(f.dir*pw*.1,0);ph.core.width=pw*.62;ph.core.height=pw*.3;ph.core.alpha=.5+.15*beat;
     reins(ph.reins,f.dir,s,px,py,pw,tt);if(!quietBird?.matches)flames(f,ph,game,dt);}}
+  else if(gd){const n=Math.floor(f.age/1.12*24),i=n%gd.length,k=scale*Math.max(.01,f.show),hit=1+v.flashT*.5;v.body.texture=v.flash.texture=gd[i];v.body.scale.set(k*hit);v.flash.scale.set(k*hit);
+   if(i%24===10&&v.beat!==n&&f.show>.9){v.beat=n;godPower(f);}}
   else{const frame=still||fr[opt.frameAt(f.age,f.phase,p)];v.body.texture=frame;v.body.scale.set(f.dir*scale,scale);v.flash.texture=frame;v.flash.scale.copyFrom(v.body.scale);
    if(/toad/i.test(f.name)){const br=1+.025*Math.sin(game.time*3+f.phase);v.body.scale.set(f.dir*scale*br,scale*br);v.flash.scale.copyFrom(v.body.scale);}}
   bossModels();if(v.legend&&opt.swim)boss3D(v,f,s,game);
-  if(f.health<v.hp)v.flashT=.12;v.hp=f.health;v.flashT=Math.max(0,v.flashT-dt);
-  const tilt=v.swim?v.rot:f.steady?0:f.kind?f.dir*(f.pitch||0)*.6:Math.atan2(f.vy??Math.sin(f.age*2+f.phase)*12,f.speed)*.75;v.root.position.set(f.x,f.y);v.under.position.set(f.x,f.y);
-  v.body.rotation=tilt;v.flash.rotation=tilt;v.flash.alpha=v.flashT/.12*.85;if(v.cast)v.cast.rotation=tilt;v.glow.rotation=tilt;v.shadow.rotation=tilt;
+  // The moment a shot lands: a white-hot flash in the character's own shape. Bosses burn brighter, longer, and shudder.
+  if(f.health<v.hp||(f.struck||0)!==(v.struck||0))v.flashT=.12;v.hp=f.health;v.struck=f.struck;v.flashT=Math.max(0,v.flashT-dt*.12/(v.legend?.34:.2));
+  const tilt=v.swim?v.rot:f.steady?0:f.kind?f.dir*(f.pitch||0)*.6:Math.atan2(f.vy??Math.sin(f.age*2+f.phase)*12,f.speed)*.75;{const q=v.legend&&!calmHit?.matches?v.flashT/.12*7:0;v.root.position.set(f.x+Math.sin(game.time*95)*q,f.y+Math.cos(game.time*83)*q*.6);}v.under.position.set(f.x,f.y);
+  v.body.rotation=tilt;v.flash.rotation=tilt;v.god=!!f.god;v.flash.alpha=v.flashT/.12*(f.god?.6:.85);whiteHot(v);if(v.cast)v.cast.rotation=tilt;v.glow.rotation=tilt;v.shadow.rotation=tilt;
   const bw=v.swim?p.baseWidth*scale*.95:v.mesh?v.body.__w*Math.abs(v.body.scale.y):(still||p).width*scale,bh=v.swim?p.height*scale*.7:v.mesh?v.body.__h*Math.abs(v.body.scale.y)*.8:(still||p).height*scale;v.shadow.position.set(s*.22,s*.34);v.shadow.width=bw*.9;v.shadow.height=bh*.55;v.shadow.alpha=f.giant?.28:.38;
   const pulse=.5+.5*Math.sin(game.time*3+f.phase);v.glow.width=bw*(f.special?1.35:1.12);v.glow.height=bh*(f.special?1.35:1.05);v.glow.alpha=(f.special?.30+.18*pulse:.12+.05*pulse)+(v.mesh?v.flashT*3:0);
+  if(gd){v.shadow.position.set(0,s*1.02);v.shadow.width=s*1.7*f.show;v.shadow.height=s*.3;v.shadow.alpha=.55*f.show;v.glow.alpha*=1.5*f.show;}
+  if(f.decor)v.root.alpha=v.under.alpha=.5;
   if(v.zap)electric(v,f,bw,bh,game,pulse);
   if(v.ring){v.ring.rotation=game.time*.8;v.ring2.rotation=-game.time*.5;v.ring2.alpha=.55+.25*pulse;}
   v.root.zIndex=f.giant||f.monk?5:f.kind?(f.special?3.5:1+(f.depth||0)):f.special?3:2;}
@@ -310,21 +331,25 @@ function swimDraw(v,f,p,s,game,dt){const S=root.GDSwim,k=s*2.45/p.baseWidth,free
 function trail(f,game){// gold sparkles shed by the Lucky Monk as he crosses
  trailAcc+=1;if(trailAcc%3||sparks.length>=SPARK_MAX)return;const s=new P.Sprite(tex.spark);s.anchor.set(.5);s.blendMode='add';s.tint=Math.random()<.5?0xffd04a:0xfff3c0;
  s.x=f.x-f.dir*(f.size*.9)+(Math.random()-.5)*f.size*.8;s.y=f.y+(Math.random()-.5)*f.size*1.2;s.vx=-f.dir*(20+Math.random()*30);s.vy=-10-Math.random()*25;s.life=s.max=.7+Math.random()*.6;s.size=.35+Math.random()*.5;L.fx.addChild(s);sparks.push(s);}
+// Where the shot lands: a spiked star of light, a ring and sparks in the character's colour; twice the size on a boss.
+function impact(e){const c=hexColor(e.color||'#9fe6ff'),b=e.boss;burst(e.x,e.y,0,b?0xffd04a:c,!!b);
+ for(let i=0;i<(b?2:1);i++){const s=new P.Sprite(tex.spike);s.anchor.set(.5);s.blendMode='add';s.tint=i?c:0xffffff;s.x=e.x;s.y=e.y;s.rotation=Math.random()*6;s.life=s.max=b?.34:.2;s.grow=(b?430:190)*(i?1.35:1);s.flash=true;L.fx.addChild(s);rings.push(s);}
+ lightAt(e.x,e.y,b?0xffe0a0:c,b?520:240,b?.34:.2);}
 function burst(x,y,points,color,big){const n=Math.min(big?60:26,SPARK_MAX-sparks.length);for(let i=0;i<n;i++){const s=new P.Sprite(tex.spark);s.anchor.set(.5);s.blendMode='add';s.tint=i%3?color:0xffffff;const a=Math.random()*Math.PI*2,sp=(big?260:150)*(.35+Math.random());
   s.x=x;s.y=y;s.vx=Math.cos(a)*sp;s.vy=Math.sin(a)*sp-40;s.life=s.max=.55+Math.random()*(big?.7:.4);s.size=(big?.9:.6)*(.5+Math.random());L.fx.addChild(s);sparks.push(s);}
  const r=new P.Sprite(tex.ring);r.anchor.set(.5);r.blendMode='add';r.tint=color;r.x=x;r.y=y;r.life=r.max=big?.8:.45;r.grow=big?520:240;L.fx.addChild(r);rings.push(r);
  const fl=new P.Sprite(tex.glow);fl.anchor.set(.5);fl.blendMode='add';fl.tint=0xfff2c0;fl.x=x;fl.y=y;fl.life=fl.max=.3;fl.grow=big?420:200;fl.flash=true;L.fx.addChild(fl);rings.push(fl);}
 
 function effects(game,dt){const now=performance.now();
- for(const e of game.effects){if(e.kind!=='burst'&&e.kind!=='hit')continue;const k=e.kind+(e.x|0)+','+(e.y|0)+','+(e.points||0);if(fxSeen.has(k))continue;fxSeen.set(k,now+4000);
+ for(const e of game.effects){if(e.kind!=='burst'&&e.kind!=='hit')continue;const k=e.kind+(e.x|0)+','+(e.y|0)+','+(e.points||0)+','+(e.n||'');if(fxSeen.has(k))continue;fxSeen.set(k,now+4000);
   const pts=e.show??e.points??0;if(e.show!==undefined){burst(e.x,e.y,pts,hexColor(e.color),true);lightAt(e.x,e.y,0xffd04a,Math.max(260,(e.size||50)*5),.45);}
   if(e.kind==='burst'&&pts>=1000){burst(e.x,e.y,e.points,0xff7a1a,true);burst(e.x,e.y,e.points,0xffd04a,true);}
   if(e.kind==='burst'){const big=pts>=150;lightAt(e.x,e.y,big?0xffc04a:0xffe6a8,big?520:300,big?.7:.4);if(big)flashScene(Math.min(.35,pts/2500));}
   if(e.kind==='burst')spawnCoins(e);
-  if(e.kind==='burst')burst(e.x,e.y,pts,pts>=150?0xffd04a:0xffe9a0,pts>=150);else if(sparks.length<SPARK_MAX-40)burst(e.x,e.y,0,0x9fe6ff,false);}
+  if(e.kind==='burst')burst(e.x,e.y,pts,pts>=150?0xffd04a:0xffe9a0,pts>=150);else if(sparks.length<SPARK_MAX-40)impact(e);}
  for(const [k,t] of fxSeen)if(t<now)fxSeen.delete(k);
  for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.life-=dt;if(s.life<=0){s.destroy();sparks.splice(i,1);continue}s.vx*=.96;s.vy=s.vy*.96+220*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;const u=s.life/s.max;s.alpha=s.flame?u*.9:u;s.scale.set(s.flame?s.size*(.5+(1-u)*1.6):s.size*(.4+u*.6));}
- for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.life-=dt;if(r.life<=0){r.destroy();rings.splice(i,1);continue}const u=1-r.life/r.max;r.width=r.height=20+r.grow*u;r.alpha=(r.flash?.9:.8)*(1-u);}}
+ for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.life-=dt;if(r.life<=0){r.destroy();rings.splice(i,1);continue}const u=1-r.life/r.max;r.width=r.height=20+r.grow*u;if(r.flat)r.height*=r.flat;r.alpha=(r.flash?.9:.8)*(1-u);}}
 
 function lightAt(x,y,color,size,life){if(pointLights.length>14)return;const l=new P.Sprite(tex.glow);l.anchor.set(.5);l.blendMode='add';l.tint=color;l.x=x;l.y=y;l.width=l.height=size;l.life=l.max=life;L.fx.addChild(l);pointLights.push(l);}
 function flashScene(a){flash.alpha=Math.max(flash.alpha,a)}
@@ -396,7 +421,9 @@ function meshDistance(m,ox,oy,x,y){const D=(m.__buf||m.geometry.attributes.aPosi
  for(let r=0;r<ny;r++)for(let q=0;q<nx;q++){const i=r*nx+q;if(q<nx-1&&r<ny-1&&(tri(i,i+1,i+nx)||tri(i+1,i+nx+1,i+nx)))return 0;
   if(at(R[i*2],R[i*2+1])>110){const u=(D[i*2]-px)*kx,v=(D[i*2+1]-py)*ky,d=u*u+v*v;if(d<best)best=d;}}
  return Math.max(1,Math.sqrt(best));}
-GDPixi.touch=(f,x,y)=>{const v=fishViews.get(f.id);if(!v)return Math.max(0,Math.hypot(f.x-x,f.y-y)-f.size*.8);
+GDPixi.touch=(f,x,y)=>{const v=fishViews.get(f.id);
+ if(v&&f.god){const g=godFrames(f),k=v.body.scale.x*g[0].width,u=(x-f.x)/k+.5,w=(y-f.y)/k+.5;if(u>0&&u<1&&w>0&&w<1){const i=(w*A|0)*A+(u*A|0);if(alphaOf({__tx:g[0]})[i]>90||alphaOf({__tx:g[12]})[i]>90)return 0;}return Math.max(1,Math.hypot((f.x-x)/.8,(f.y-y)/1.05)-f.size);}
+ if(!v)return Math.max(0,Math.hypot(f.x-x,f.y-y)-f.size*.8);
  if(!v.body||!v.body.__rest)return Math.max(0,Math.hypot((f.x-x)/1.15,(f.y-y)/.75)-f.size);let d=meshDistance(v.body,f.x+v.body.x,f.y+v.body.y,x,y);if(v.phx)d=Math.min(d,meshDistance(v.phx.mesh,f.x+v.phx.g.x,f.y+v.phx.g.y,x,y));return d;};
 // True when a is drawn over b (their real order in the scene).
 GDPixi.over=(a,b)=>{const path=f=>{const p=[];let o=fishViews.get(f.id)?.root;while(o&&o.parent){p.unshift(o.parent.getChildIndex(o));o=o.parent;}return p;},p=path(a),q=path(b);for(let i=0;i<p.length&&i<q.length;i++)if(p[i]!==q[i])return p[i]>q[i];return p.length>q.length;};

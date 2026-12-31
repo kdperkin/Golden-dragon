@@ -112,3 +112,13 @@ Slots and Fortune Ways include cabinet palettes, opt-in original MP3 playback an
 
 - The temple cat walks on 32 real poses (tools/make-cat-walk.py): each paw plants and moves back with the ground, and she travels 71 px a second to match her stride, so her feet do not slide.
 - Taps: a shot goes to the character under the finger by its drawn, bent shape (GDPixi.touch), not by the distance to its centre.
+
+## Gods, jackpots and events (owner's GIFs, 2026-12-31)
+- Art: `assets/source/jackpots/*.gif` -> `tools/make-jackpot-stars.py` -> `assets/jackpots/*.png` (24 smooth frames each). Then run `tools/make-webp.py`.
+- Bosses in play (`GODS` in swim.js): Anubis carries the server's Nile serpent price and odds, the Sun Falcon the Golden phoenix's, Cleopatra the Golden lucky monk's. One at a time, centre stage, 17 s, then 9 s off.
+- Scenery fish (`SCENERY`, `f.decor`): worth nothing, dim, no price. `canTarget` in cashworld.js keeps every paid shot off them. Never remove that check: a player must not pay for a shot that cannot win.
+- Jackpots (jackpot-scene.js): Scarab minor, Sun God major, Anubis grand, Cleopatra mega. Ways in, moves, letterings and backdrops are mixed at random. Amounts are always what the server paid.
+- Event pop-ups (`GDEvents`): boss arrives, school arrives, triple catch, boss caught or a catch worth 15 bets or more.
+- Music: `tools/make-jackpot-music.py`, original, timed to the scene (hits from 1.5 s every .75 s, slam at 5.25 s). Plays unless the player switched sound off.
+- Impact flash: fires when the shot lands (`f.struck`), in the character's own outline; bosses burn longer and shudder.
+- Lettering: Cinzel Decorative, SIL Open Font License (`assets/fonts`).
