@@ -188,7 +188,7 @@
     let bar = $('cwMults');
     if (!bar) {
       const style = document.createElement('style');
-      style.textContent = '#cwHud #cwMults{position:absolute;left:28%;width:44%;top:var(--it,0px);aspect-ratio:1400/470;container-type:inline-size;pointer-events:none;background:url(assets/mult-banner.webp) center/100% 100% no-repeat;filter:drop-shadow(0 .4cqw .6cqw #0009)}'
+      style.textContent = '#cwHud #cwMults{position:absolute;left:34%;width:32%;top:var(--it,0px);aspect-ratio:1400/470;container-type:inline-size;pointer-events:none;background:url(assets/mult-banner.webp) center/100% 100% no-repeat;filter:drop-shadow(0 .4cqw .6cqw #0009)}'
         + '#cwMults b{position:absolute;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-weight:900;font-style:italic;font-family:"Arial Black",Impact,system-ui,sans-serif;line-height:1;color:#fff36a;-webkit-text-stroke:.55cqw #7a1600;paint-order:stroke fill;text-shadow:0 0 1.2cqw #ffb300,0 0 2.6cqw #ff5e00}'
         + '#cwMults b.pop{animation:cwMultPop .45s ease-out}@keyframes cwMultPop{0%{transform:scale(1.7);filter:brightness(2.2)}100%{transform:scale(1)}}'
         + '@media (prefers-reduced-motion:reduce){#cwMults b.pop{animation:none}}';
