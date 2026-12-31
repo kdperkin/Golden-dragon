@@ -167,7 +167,8 @@
     }
   }
 
-  let shotSeq = 0;
+  const PAID_SHOT_MS = 500;
+  let shotSeq = 0, lastPaid = 0;
   function sendShot(aim, cost, tf) {
     const shotId = Date.now().toString(36) + '-' + (++shotSeq).toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     const targetName = tf ? tf.name : null;
@@ -222,11 +223,13 @@
         if (tap) openFunds(false);
         return false;
       }
+      if (performance.now() - lastPaid < PAID_SHOT_MS) { if (tap) pendingTap = Math.min(pendingTap + 1, 1); return false; }   // money lasts: 2 paid shots a second
       if (CW.inflight >= 6) { if (tap) pendingTap = Math.min(pendingTap + 1, 3); return false; }
       const t = target();
       const tf = aimedFish(t, laser);          // before firing: the character this shot is going to
       const ok = game.fire(2, t.x, t.y, laser) !== false;
       if (!ok) { if (tap) pendingTap = Math.min(pendingTap + 1, 3); return false; }
+      lastPaid = performance.now();
       sendShot({ x: t.x, y: t.y }, cost, tf);
       return true;
     };
