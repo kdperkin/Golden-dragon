@@ -203,7 +203,8 @@
     var way = pick(Object.keys(IN)), side = Math.random() < .5 ? -1 : 1, keys = Object.keys(MOVES).sort(function () { return Math.random() - .5; }), backs = Object.keys(BACK).sort(function () { return Math.random() - .5; }), styles = Object.keys(WORDS).sort(function () { return Math.random() - .5; });
     var music = window.GDJackpotMusic ? GDJackpotMusic('jackpot-' + tier) : null;
     var c = cv.getContext('2d'), t0 = performance.now(), alive = true, coins = [], last = 0, nextHit = 0, cx = W / 2, cy = H * .43, S = Math.min(1, W / 1000);
-    var sums = []; SHARE.reduce(function (a, s, i) { var v = i === 4 ? win.amount : Math.round(win.amount * (a + s)); sums.push(v); return a + s; }, 0);
+    var cents = Math.round(win.amount * 100) % 100 !== 0, usd = function (n) { return cents ? '$' + n.toFixed(2) : '$' + Math.round(n).toLocaleString('en-US'); };
+    var sums = []; SHARE.reduce(function (a, s, i) { var v = i === 4 ? win.amount : cents ? Math.round(win.amount * (a + s) * 100) / 100 : Math.round(win.amount * (a + s)); sums.push(v); return a + s; }, 0);
     var ring = []; for (var i = 0; i < 46; i++) { var a = i / 46 * TAU; ring.push({ a: a, r: .93 + .15 * ((i * 7) % 5) / 5, s: 1.05 + .6 * ((i * 11) % 7) / 7, d: i * 1.7 }); }
     function gush(n, x, y, p) { for (var i = 0; i < n && coins.length < 260; i++) { var a = -Math.PI / 2 + (Math.random() - .5) * 2.5, v = p * (.5 + Math.random() * .8); coins.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: (9 + Math.random() * 11) * S, s: Math.random() * 6, w: 7 + Math.random() * 9 }); } }
     function frame(now) {
