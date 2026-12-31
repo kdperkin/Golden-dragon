@@ -167,8 +167,9 @@
     drawMults();
   }
 
-  // Multipliers across the top of the table (no prices on the characters). For the bigger characters on screen, and any
-  // being shot: what a catch really pays at the current bet (server rules.js aimedCatch), divided by the bet.
+  // The mummy banner across the top of the table: its three displays show the three best multipliers among the characters
+  // on screen (biggest in the middle). A multiplier is what a catch really pays at the current bet (server rules.js
+  // aimedCatch), divided by the bet. No prices on the characters.
   function payTimes(name) {
     const v = CW.targets[name], share = CW.shares && CW.shares[name] ? CW.shares[name][bet()] ?? 1 : 1;
     const p = Math.min(500, v * bet()) * share * (v > 10 ? CW.payScale ?? 1 : 1);
@@ -178,28 +179,40 @@
   async function refreshPay() {
     try { const c = await api('/api/dragon/config'); if (c.shares) CW.shares = c.shares; if (c.payScale > 0) CW.payScale = c.payScale; } catch {}
   }
+  // Where the three black displays sit inside assets/mult-banner.webp: left, top, width, height (%), text size.
+  const DISPLAYS = [[32.7, 72.3, 35.8, 16, 6.4], [4.7, 78.6, 24, 13.5, 4.8], [72.3, 78.6, 23.5, 13, 4.8]];   // middle, left, right
   let multsKey = '';
   function drawMults() {
     const hud = $('cwHud');
     if (!hud || !CW.targets) return;
     let bar = $('cwMults');
     if (!bar) {
+      const style = document.createElement('style');
+      style.textContent = '#cwHud #cwMults{position:absolute;left:28%;width:44%;top:var(--it,0px);aspect-ratio:1400/470;container-type:inline-size;pointer-events:none;background:url(assets/mult-banner.webp) center/100% 100% no-repeat;filter:drop-shadow(0 .4cqw .6cqw #0009)}'
+        + '#cwMults b{position:absolute;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-weight:900;font-style:italic;font-family:"Arial Black",Impact,system-ui,sans-serif;line-height:1;color:#fff36a;-webkit-text-stroke:.55cqw #7a1600;paint-order:stroke fill;text-shadow:0 0 1.2cqw #ffb300,0 0 2.6cqw #ff5e00}'
+        + '#cwMults b.pop{animation:cwMultPop .45s ease-out}@keyframes cwMultPop{0%{transform:scale(1.7);filter:brightness(2.2)}100%{transform:scale(1)}}'
+        + '@media (prefers-reduced-motion:reduce){#cwMults b.pop{animation:none}}';
+      document.head.append(style);
       bar = document.createElement('div'); bar.id = 'cwMults'; bar.setAttribute('aria-label', 'Multipliers');
-      bar.style.cssText = 'position:absolute;left:16.5%;width:66%;top:calc(.65cqw + var(--it, 0px));display:flex;justify-content:center;gap:.6cqw;pointer-events:none';
+      bar.append(...DISPLAYS.map(([x, y, w, h, size]) => {
+        const b = document.createElement('b');
+        b.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%;font-size:${size}cqw`;
+        return b;
+      }));
       hud.append(bar); multsKey = '';
     }
     const names = new Set();
-    for (const f of game.fish) if (CW.targets[f.name] && !f.decor && !f.cwClaimed && (CW.targets[f.name] >= 25 || f.cwHits)) names.add(f.name);
-    const list = [...new Set([...names].map(payTimes))].sort((a, b) => b - a).slice(0, 6);   // numbers only, each once
+    for (const f of game.fish) if (CW.targets[f.name] && !f.decor && !f.cwClaimed) names.add(f.name);
+    const list = [...new Set([...names].map(payTimes))].sort((a, b) => b - a).slice(0, 3);   // numbers only, each once
     const key = list.join('|');
     if (key === multsKey) return;
     multsKey = key;
-    bar.replaceChildren(...list.map(times => {
-      const chip = document.createElement('span'), label = document.createElement('b');
-      chip.style.cssText = 'display:flex;align-items:center;height:4.6cqw;padding:0 1.6cqw;border-radius:99px;border:.18cqw solid #ffd873;background:#1c0730d9';
-      label.textContent = '×' + times; label.style.cssText = 'font:900 1.8cqw/1 system-ui;color:#ffdc60';
-      chip.append(label); return chip;
-    }));
+    [...bar.children].forEach((b, i) => {
+      const text = list[i] ? '×' + list[i] : '';
+      if (b.textContent === text) return;
+      b.textContent = text;
+      b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    });
   }
 
   const PAID_SHOT_MS = 500;
