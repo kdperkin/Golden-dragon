@@ -39,6 +39,76 @@
   // Places on the temple picture (1600 x 900) where something stands to swim behind.
   const HIDE = [[555, 185], [1090, 185], [380, 170], [1270, 170], [685, 165], [965, 165], [120, 190], [1510, 210], [60, 330], [1555, 390], [70, 570], [1540, 610], [230, 800], [1340, 780], [420, 800]];
 
+  // ---------- The Nile serpent's show (owner, 2026-12-31: "a random animation, enter the scene dramatic, moving majestically, old game graphic") ----------
+  // Like the long dragon bosses of old arcade games: the head leads along a path and every part of the body follows it.
+  // One of five entrances, never the same twice running. pose: the point of the path where it stops, rears up and roars.
+  const ROUTES = {
+    rise: { pose: 3, p: [[.27, 1.12], [.29, .86], [.37, .5], [.53, .3], [.68, .44], [.73, .68], [.88, .76], [1.12, .6]] },               // bursts up out of the water
+    dive: { pose: 4, p: [[.24, -.12], [.22, .2], [.28, .56], [.45, .74], [.62, .6], [.62, .34], [.76, .26], [.93, .4], [1.12, .5]] },     // drops from above
+    coil: { pose: 6, p: [[-.1, .6], [.16, .66], [.4, .78], [.6, .7], [.66, .45], [.52, .26], [.36, .36], [.36, .6], [.54, .7], [.8, .55], [1.12, .42]] },   // one great loop in the middle
+    sweep: { pose: 3, p: [[-.1, .42], [.2, .37], [.48, .36], [.72, .38], [.84, .54], [.68, .72], [.42, .7], [.22, .58], [.3, .4], [.58, .42], [.85, .5], [1.12, .46]] },   // back and forth across the whole table
+    gate: { pose: 3, p: [[.5, .33], [.43, .37], [.36, .5], [.44, .66], [.62, .68], [.78, .54], [.92, .42], [1.12, .4]], portal: true }      // pours out of a gate of light, far away and small, then close
+  };
+  let lastRoute = '';
+  // The art's own centre line (picture pixels), used to straighten the body before it is laid along the path.
+  const SPINE = [[0, 108], [60, 108], [110, 128], [145, 185], [200, 236], [270, 250], [330, 226], [400, 180], [470, 158], [530, 178], [590, 215], [650, 234], [700, 220], [750, 178], [800, 148], [948, 146]], HEAD = 790;
+  const spineY = [], spineS = [], spineA = [];
+  for (let x = 0, s = 0; x <= 948; x++) { const y = i => { i = cl(i, 0, 948); let k = 0; while (k < SPINE.length - 2 && SPINE[k + 1][0] <= i) k++; const a = SPINE[k], b = SPINE[k + 1], u = ss(0, 1, (i - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * (u * .5 + (i - a[0]) / (b[0] - a[0]) * .5); }; const sl = (y(x + 6) - y(x - 6)) / 12; spineY.push(y(x)); spineA.push(Math.atan(sl)); spineS.push(s); s += Math.hypot(1, sl); }
+  const SLEN = spineS[948];
+  function startShow(f, W, H, r) {
+    const names = Object.keys(ROUTES).filter(n => n !== lastRoute), name = f.forceRoute || pick(names, r), R = ROUTES[name]; lastRoute = name;
+    const q = R.p.map(([x, y]) => [(f.dir > 0 ? x : 1 - x) * W, cl(y, -.12, 1.12) * H]), pts = [], tab = []; let poseAt = 0;
+    for (let i = 0; i < q.length - 1; i++) {                                       // a smooth curve through the points, then measured
+      const a = q[Math.max(0, i - 1)], b = q[i], c = q[i + 1], d = q[Math.min(q.length - 1, i + 2)]; if (i === R.pose) poseAt = pts.length;
+      for (let k = 0; k < 40; k++) { const t = k / 40, h = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); pts.push([h(0), h(1)]); }
+    }
+    let len = 0; pts.forEach((p, i) => { if (i) len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); tab.push(len); });
+    Object.assign(f, { route: name, portal: !!R.portal, path: pts, tab, len, d: 0, poseD: tab[poseAt], roar: -1, turn: 0, pitch: 0, h: 0, v: 0, swim: r() * 6, body: SLEN * f.size * 2.45 / 948 });
+    const o = along(f, -f.body * .2, [0, 0, 0]); f.x = o[0]; f.y = o[1]; f.vy = 0;
+  }
+  // Point and direction at distance d along the path. Before the start: straight back, or still inside the gate.
+  function along(f, d, o) {
+    const P = f.path, T = f.tab, n = P.length - 1; let i;
+    if (d <= 0) i = 0; else if (d >= f.len) i = n - 1; else { let a = 0, b = n; while (b - a > 1) { const m = a + b >> 1; if (T[m] <= d) a = m; else b = m; } i = a; }
+    const a = P[i], b = P[i + 1], l = T[i + 1] - T[i] || 1, u = (d - T[i]) / l, j = Math.max(0, i - 3), k = Math.min(n, i + 4); let u1 = u; if (d < 0 && f.portal) u1 = 0;
+    o[0] = a[0] + (b[0] - a[0]) * u1; o[1] = a[1] + (b[1] - a[1]) * u1; const c = cl(u, 0, 1), p = P[Math.min(n, j + 1)], q = P[Math.min(n, k + 1)];
+    o[2] = Math.atan2((P[k][1] + (q[1] - P[k][1]) * c) - (P[j][1] + (p[1] - P[j][1]) * c), (P[k][0] + (q[0] - P[k][0]) * c) - (P[j][0] + (p[0] - P[j][0]) * c)); return o;
+  }
+  const ROAR = 2.3;
+  function moveShow(f, dt) {
+    const o = [0, 0, 0]; let v;
+    if (f.d < f.poseD) v = 150 + 210 * (1 - ss(f.poseD * .45, f.poseD, f.d));                      // the rush in, easing to a stop
+    else if (f.roar < 0) { f.roar = 0; v = 20; }
+    else if (f.roar < ROAR) { f.roar += dt; v = 16; }                                                // holds, rears up, roars
+    else { f.roar += dt; v = 16 + 112 * ss(ROAR, ROAR + 1.6, f.roar) * (1 + .16 * Math.sin(f.age * .8)); }     // then glides on, slow and grand
+    f.v = v; f.d += v * dt; f.swim += dt * (.7 + v / 260);
+    const y0 = f.y; along(f, f.d - f.body * .2, o); f.x = o[0]; f.y = o[1]; f.vy = (f.y - y0) / Math.max(1e-4, dt); f.h = o[2]; f.done = f.d > f.len + f.body * 1.05;
+  }
+  const rearUp = f => f.roar < 0 ? 0 : ss(0, .45, f.roar) * (1 - ss(ROAR - .5, ROAR + .4, f.roar));
+  /** The body laid along the path. Writes mesh points around f.x, f.y in picture units (pivot in the middle). */
+  function bendShow(rest, out, w, h, f, k) {
+    const o = [0, 0, 0], e = [0, 0, 0], up = rearUp(f), jaw = up * Math.sin(f.roar * 26) * .035, grow = f.portal ? .3 + .7 * ss(0, f.poseD * .9, f.d) : 1, K = k * grow, q = f.dir, nose = spineS[HEAD];
+    const wave = (b, t) => (5 + 30 * Math.min(1, b * 1.2)) * ss(0, .1, b) * Math.sin(t * 2.1 - b * 8.5) * grow;
+    const place = (s, lat, c) => {                                                                     // s: distance back from the head, on screen
+      const b = s / f.body; along(f, f.d - s, o); const a = o[2] + Math.atan((wave(b + .01, f.swim) - wave(b - .01, f.swim)) / (.02 * f.body)) * -1, wv = wave(b, f.swim), hid = f.portal && f.d - s <= 0 ? 0 : 1;
+      c[0] = o[0] - Math.sin(o[2]) * wv * hid - Math.sin(a) * lat * q * hid; c[1] = o[1] + Math.cos(o[2]) * wv * hid + Math.cos(a) * lat * q * hid; return c;
+    };
+    // The head and the tail fin keep their shape: each turns as one piece around its joint on the body.
+    const near = (a, b) => ((a - b + Math.PI * 3) % TAU + TAU) % TAU - Math.PI, joint = (x, lead, more) => {
+      const c = [0, 0], s = Math.max(0, (nose - spineS[x]) * K); place(s, 0, c); along(f, f.d - s, o); const a0 = o[2]; along(f, f.d - s + lead, o);
+      const a = a0 + near(o[2], a0) * .55 + more - q * spineA[x] * (x < 400 ? 1 : 0); return { x, y: spineY[x], X: c[0], Y: c[1], c: Math.cos(a), s: Math.sin(a) };
+    };
+    const NK = joint(645, 60, -q * up * .5 + jaw + q * .05 * Math.sin(f.swim * 1.3)), TL = joint(132, -30, q * .12 * Math.sin(f.swim * 2.1 - 7)), hs = K * (1 + .14 * up), hidTail = f.portal && f.d - (nose - spineS[132]) * K <= 0 ? 0 : 1;
+    for (let i = 0; i < rest.length; i += 2) {
+      const x = rest[i] / w * 948, y = rest[i + 1] / h * 316, c = Math.round(cl(x, 0, 948)), off = y - spineY[c], ang = spineA[c], headish = ss(590, 700, x), tailish = 1 - ss(108, 160, x);
+      let X = 0, Y = 0;
+      if (headish < 1 && tailish < 1) { place(Math.max(0, (nose - spineS[c] - off * Math.sin(ang) * .8) * K), off * Math.cos(ang) * K, e); X = e[0]; Y = e[1]; }
+      const J = headish > 0 ? NK : TL, on = headish > 0 ? headish : tailish, z = headish > 0 ? hs : K * hidTail;
+      if (on > 0) { const a = (x - J.x) * z, b = (y - J.y) * z * q; X += (J.X + a * J.c - b * J.s - X) * on; Y += (J.Y + a * J.s + b * J.c - Y) * on; }
+      out[i] = (X - f.x) / k + w / 2; out[i + 1] = (Y - f.y) / k + h / 2;
+    }
+  }
+
   // ---------- 1. Steering ----------
   function enter(f, W, H, r, inside) {
     if (nextG && nextG.type === f.type) {
@@ -50,7 +120,7 @@
     f.depth = big ? 3 : f.special ? 2 : f.school ? 0 : Math.floor(r() * 3);
     if (!big && !f.special && !f.school) f.size *= [.84, 1, 1.14][f.depth];
     if (f.phoenix) f.steady = true;                                    // the phoenix and monk fly level
-    if (f.name === 'Nile serpent dragon') f.size *= .8;                // still the longest thing on the table
+    if (f.name === 'Nile serpent dragon') { f.size *= .8; f.depth = 3; f.v0 = f.speed; return startShow(f, W, H, r); }     // still the longest thing on the table
     if (!big && !f.special && !f.school && r() < SCENERY) { f.decor = true; f.depth = 0; f.size *= .84; }
     f.near = !big && f.depth === 2 && r() < .45;                       // a few swim in front of the scenery; the rest pass behind it
     f.v0 = f.v = f.speed * (FREE.has(k) ? 1.25 : 1.1); f.turn = 0; f.swim = r() * 10; f.w1 = .35 + r() * .4; f.w2 = r() * TAU;
@@ -70,6 +140,7 @@
     f.dir = Math.cos(f.h) >= 0 ? 1 : -1;
   }
   function move(f, dt, t) {
+    if (f.path) return moveShow(f, dt);
     if (f.god) {                                                       // rises in the middle, paces the floor, strikes a pose, goes
       const a = f.age, on = ss(0, .55, a) * (1 - ss(STAY - .5, STAY, a)), w = ss(.8, 3, a), x0 = f.x; f.show = on * (1 + .18 * Math.sin(Math.min(1, a / .55) * Math.PI));
       f.x = f.cx + f.side * Math.sin((a - .8) * .5) * W0() * .17 * w; f.y = 335 + Math.sin(a * 1.0) * 22 * w - Math.abs(Math.sin(a * 2.8)) * 9 * w; f.pitch = cl((f.x - x0) / Math.max(1e-4, dt) / 900, -.12, .12) + Math.sin(a * 2.8) * .035; f.swim += dt; return;
@@ -101,7 +172,7 @@
     f.pitch = old + (p - old) * Math.min(1, dt * 6); f.turn += (cl((f.pitch - old) / dt, -1, 1) - f.turn) * Math.min(1, dt * 4); f.h = h; f.v = f.v || f.speed;
   }
   const W0 = () => root.GD_W || 1280;
-  const gone = (f, W, H) => { if (f.god) return f.age > STAY; const m = f.size * (f.monk ? 5 : f.giant ? 3.2 : 2.4) + 40; return f.age > 1.5 && (f.x < -m || f.x > W + m || f.y < -m || f.y > H + m); };
+  const gone = (f, W, H) => { if (f.path) return !!f.done; if (f.god) return f.age > STAY; const m = f.size * (f.monk ? 5 : f.giant ? 3.2 : 2.4) + 40; return f.age > 1.5 && (f.x < -m || f.x > W + m || f.y < -m || f.y > H + m); };
   // crouch, leap, land
   function hop(age) { const c = (age / 1.7) % 1; if (c < .22) return { up: 0, sq: ss(0, .18, c) * (1 - ss(.17, .22, c)) }; if (c < .7) { const u = (c - .22) / .48; return { up: Math.sin(u * Math.PI), sq: -.55 * Math.sin(u * Math.PI) }; } const u = (c - .7) / .3; return { up: 0, sq: .8 * Math.sin(Math.min(1, u * 1.6) * Math.PI) * (1 - u) }; }
 
@@ -175,6 +246,6 @@
       out[i] = X; out[i + 1] = Y;
     }
   }
-  root.GDSwim = { GODS, STAY, nextGod, enter, move, gone, bend, wing, BEAT, kindOf, nextFish, LOOKS, hop, FREE, UPRIGHT, COUNT, NX, NY };
+  root.GDSwim = { ROUTES, bendShow, rearUp, ROAR, SHOW_NX: 72, SHOW_NY: 8, GODS, STAY, nextGod, enter, move, gone, bend, wing, BEAT, kindOf, nextFish, LOOKS, hop, FREE, UPRIGHT, COUNT, NX, NY };
   if (typeof module !== 'undefined') module.exports = root.GDSwim;
 })(typeof window !== 'undefined' ? window : globalThis);
