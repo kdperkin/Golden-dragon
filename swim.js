@@ -46,7 +46,7 @@
     rise: { pose: 3, p: [[.27, 1.12], [.29, .86], [.37, .5], [.53, .3], [.68, .44], [.73, .68], [.88, .76], [1.12, .6]] },               // bursts up out of the water
     dive: { pose: 4, p: [[.24, -.12], [.22, .2], [.28, .56], [.45, .74], [.62, .6], [.62, .34], [.76, .26], [.93, .4], [1.12, .5]] },     // drops from above
     coil: { pose: 6, p: [[-.1, .6], [.16, .66], [.4, .78], [.6, .7], [.66, .45], [.52, .26], [.36, .36], [.36, .6], [.54, .7], [.8, .55], [1.12, .42]] },   // one great loop in the middle
-    sweep: { pose: 3, p: [[-.1, .42], [.2, .37], [.48, .36], [.72, .38], [.84, .54], [.68, .72], [.42, .7], [.22, .58], [.3, .4], [.58, .42], [.85, .5], [1.12, .46]] },   // back and forth across the whole table
+    sweep: { pose: 3, p: [[-.1, .42], [.2, .37], [.48, .36], [.72, .38], [.84, .54], [.7, .76], [.42, .77], [.2, .62], [.27, .37], [.56, .34], [.85, .5], [1.12, .46]] },   // back and forth across the whole table
     gate: { pose: 3, p: [[.5, .33], [.43, .37], [.36, .5], [.44, .66], [.62, .68], [.78, .54], [.92, .42], [1.12, .4]], portal: true }      // pours out of a gate of light, far away and small, then close
   };
   let lastRoute = '';
@@ -98,9 +98,9 @@
       const c = [0, 0], s = Math.max(0, (nose - spineS[x]) * K); place(s, 0, c); along(f, f.d - s, o); const a0 = o[2]; along(f, f.d - s + lead, o);
       const a = a0 + near(o[2], a0) * .55 + more - q * spineA[x] * (x < 400 ? 1 : 0); return { x, y: spineY[x], X: c[0], Y: c[1], c: Math.cos(a), s: Math.sin(a) };
     };
-    const NK = joint(645, 60, -q * up * .5 + jaw + q * .05 * Math.sin(f.swim * 1.3)), TL = joint(132, -30, q * .12 * Math.sin(f.swim * 2.1 - 7)), hs = K * (1 + .14 * up), hidTail = f.portal && f.d - (nose - spineS[132]) * K <= 0 ? 0 : 1;
+    const NK = joint(645, 60, -q * up * .5 + jaw + q * .05 * Math.sin(f.swim * 1.3)), TL = joint(150, -14, q * .12 * Math.sin(f.swim * 2.1 - 7)), hs = K * (1 + .14 * up), hidTail = f.portal && f.d - (nose - spineS[150]) * K <= 0 ? 0 : 1;
     for (let i = 0; i < rest.length; i += 2) {
-      const x = rest[i] / w * 948, y = rest[i + 1] / h * 316, c = Math.round(cl(x, 0, 948)), off = y - spineY[c], ang = spineA[c], headish = ss(590, 700, x), tailish = 1 - ss(108, 160, x);
+      const x = rest[i] / w * 948, y = rest[i + 1] / h * 316, c = Math.round(cl(x, 0, 948)), off = y - spineY[c], ang = spineA[c], headish = ss(590, 700, x), tailish = 1 - ss(100, 205, x);
       let X = 0, Y = 0;
       if (headish < 1 && tailish < 1) { place(Math.max(0, (nose - spineS[c] - off * Math.sin(ang) * .8) * K), off * Math.cos(ang) * K, e); X = e[0]; Y = e[1]; }
       const J = headish > 0 ? NK : TL, on = headish > 0 ? headish : tailish, z = headish > 0 ? hs : K * hidTail;
