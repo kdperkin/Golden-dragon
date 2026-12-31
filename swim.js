@@ -18,13 +18,14 @@
   // Fish chosen by type number (engine.js): mostly face-down ones.
   const TOPS = [17, 17, 18, 18, 19, 19, 20, 20, 21, 23, 24, 24, 25, 25], SIDES = [0, 1, 2, 3, 4, 7, 8, 9, 10, 11, 22, 29];
   const pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r() * a.length))];
-  const nextFish = r => { if (r() < .42) { const l = pick(LOOKS, r); if (lookReady(l.look)) { next = l; return l.type; } } return plain(r); };
+  const nextFish = r => { if (r() < .7) { const l = LOOKS[pick(MIX, r)]; if (lookReady(l.look)) { next = l; return l.type; } } return plain(r); };
   const plain = r => r() < .88 ? pick(TOPS, r) : pick(SIDES, r);
   const COUNT = 27;
   // The owner's reef fish (2026-12-30): extra looks for characters the server already knows, so values and odds are theirs.
   // look: art key. type: number in engine.js. size: drawn size.
-  const LOOKS = [{ look: 'reefMandarin', type: 4, size: 66, kind: 'top' }, { look: 'reefTang', type: 2, size: 60, kind: 'top' }, { look: 'reefTrigger', type: 25, size: 70, kind: 'top' },
-    { look: 'reefIdol', type: 11, size: 70, kind: 'top' }, { look: 'reefStriped', type: 29, size: 38, kind: 'top' }, { look: 'reefOctopus', type: 10, size: 54, kind: 'topocto' }];
+  const LOOKS = [{ look: 'reefMandarin', type: 4, size: 81, kind: 'top' }, { look: 'reefTang', type: 2, size: 73, kind: 'top' }, { look: 'reefTrigger', type: 25, size: 85, kind: 'top' },
+    { look: 'reefIdol', type: 11, size: 85, kind: 'top' }, { look: 'reefStriped', type: 29, size: 42, kind: 'top' }, { look: 'reefOctopus', type: 10, size: 59, kind: 'topocto' }];
+  const MIX = [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5];                 // the sharpest art most often
   let next = null;
   const lookReady = k => typeof root.GDArtReady === 'function' && root.GDArtReady(k);
 
@@ -137,8 +138,13 @@
       if (kind === 'ray') { const m = cl(Math.abs(cx) / (L * .62), 0, 1.2), fl = Math.sin(wt - m * 1.5); out[i] = w / 2 + cx * (1 - .1 * m * (.5 + .5 * Math.cos(wt - m * 1.5))); out[i + 1] = rest[i + 1] - h * .3 * Math.pow(m, 1.7) * fl + h * .05 * fl; continue; }
       if (kind === 'lion') { const leg = ss(.6, .95, rest[i + 1] / h), fr = u > .5 ? 0 : 2.4, g = Math.sin(wt * 1.5 + fr), pit = .07 * Math.sin(wt * 1.5 + .8); out[i] = rest[i] + leg * w * .075 * g - lat0 * pit; out[i + 1] = rest[i + 1] - leg * h * .05 * Math.max(0, Math.cos(wt * 1.5 + fr)) + cx * pit - Math.abs(Math.sin(wt * .75)) * h * .045 + (u < .28 ? Math.sin(wt * 2 - u * 9) * h * .04 * (1 - u / .28) : 0); continue; }
       if (kind === 'toad') { const s = hp.sq, up = 1 - rest[i + 1] / h, fire = ss(.62, 1, up); out[i] = w / 2 + cx * (1 + .13 * s) + fire * Math.sin(f.age * 7 + up * 9 + u * 6) * w * .012; out[i + 1] = h - (h - rest[i + 1]) * (1 - .15 * s); continue; }
-      if (kind === 'top') lat *= 1 - .2 * ss(.35, 1, q) * (.5 + .5 * Math.sin(wt * .5 + a * 5 + (sgn > 0 ? .5 : 0)));                                    // side fins open and fold
-      let fx = 0;
+      let row = 0;
+      if (kind === 'top' && f.look) {                                   // front fins row on their hinge; the rear pair and tail follow
+        const fin = ss(.4, .56, q) * ss(.3, .22, Math.abs(u - .59)), th = fin * (.12 + .42 * Math.sin(wt * .55 + (sgn > 0 ? .35 : 0)) + (f.turn || 0) * sgn * .35), hx = .665 * w - rest[i], hy = Math.abs(lat0) - .4 * h / 2;
+        const c1 = Math.cos(th), s1 = Math.sin(th), nx = hx * c1 + hy * s1, ny = hy * c1 - hx * s1; row = fin > .001 ? hx - nx : 0; if (fin > .001) lat = sgn * (.4 * h / 2 + ny) * (1 - .1 * fin * (.5 + .5 * Math.cos(wt * .55)));
+        lat *= 1 + (f.turn || 0) * sgn * .1;                            // leans into the turn
+      } else if (kind === 'top') lat *= 1 - .2 * ss(.35, 1, q) * (.5 + .5 * Math.sin(wt * .5 + a * 5 + (sgn > 0 ? .5 : 0)));                                    // side fins open and fold
+      let fx = row;
       if (kind === 'topray') { const z1 = Math.sin(wt - q * 1.5 - a); lat *= 1 - .3 * Math.pow(q, 1.2) * (.5 + .5 * z1); fx = -L * .085 * Math.pow(q, 1.5) * Math.cos(wt - q * 1.5 - a); }
       if (kind === 'bird') { const z1 = Math.sin(wt - q * 1.25), wing = ss(.16, .9, q) * ss(1.02, .72, a); lat *= 1 - .36 * wing * (.5 + .5 * z1); fx = -L * .15 * wing * q * Math.cos(wt - q * 1.25); lat *= 1 + .06 * wing * Math.sin(wt * 2 - q * 2); }
       if (kind === 'side') { lat *= 1 + sz[col] / L * .5; fx = -Math.pow(q, 1.6) * L * .05 * (1 + Math.sin(wt * .8 - q * 2.2 + a * 3)); }                // tail comes nearer and goes away; top and bottom fins trail

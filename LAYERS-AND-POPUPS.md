@@ -101,3 +101,5 @@ Slots and Fortune Ways include cabinet palettes, opt-in original MP3 playback an
 
 - Six face-down fish from the owner's art: mandarin, yellow tang, Picasso trigger, Moorish idol, orange striped fish and octopus (assets/sprites/reef_*.png, LOOKS in swim.js). They are extra looks for characters the server already knows, so values and catch odds are those characters': mandarin, trigger, idol and octopus 5x, tang 3x, striped 2x.
 - The striped fish and octopus come from a small GIF. Larger originals would look sharper.
+- Lit in WebGL: each has a depth map (tools/make-fish-depth.py, reef_*_n.png) so the body is round, shines wet, picks up rippling sunlight and lets light through the fins. Front fins row. A device that can't run the shader shows the plain picture.
+- They are the main fish: about 7 in 10 of the regular swimmers. The moving water light is drawn under all fish on the CashWorld table.

@@ -95,7 +95,7 @@ function build(){
  tex.flame=radial(64,[[0,'rgba(255,255,255,1)'],[.3,'rgba(255,220,140,.85)'],[.65,'rgba(255,120,30,.35)'],[1,'rgba(255,60,0,0)']]);tex.ray=rt;
  tex.ring=canvasTex(256,256,(g,w)=>{g.strokeStyle='rgba(255,255,255,1)';g.lineWidth=10;g.shadowColor='#fff';g.shadowBlur=18;g.beginPath();g.arc(w/2,w/2,w/2-20,0,Math.PI*2);g.stroke();});
  causTop=new P.TilingSprite({texture:ct,width:W,height:H});causTop.tileScale.set(1.9);causTop.alpha=.08;causTop.blendMode='add';
- causTop.alpha=.06;L.lights=new P.Container({label:'L4-top-water-light'});stage.addChildAt(L.lights,root.GDSwim&&opt.swim?stage.getChildIndex(L.legend):stage.getChildIndex(L.cannons));L.lights.addChild(causTop);
+ causTop.alpha=.06;L.lights=new P.Container({label:'L4-top-water-light'});stage.addChildAt(L.lights,root.GDSwim&&opt.swim?stage.getChildIndex(L.fish):stage.getChildIndex(L.cannons));L.lights.addChild(causTop);
  flash=new P.Sprite(P.Texture.WHITE);flash.width=W;flash.height=H;flash.blendMode='add';flash.tint=0xffe2a0;flash.alpha=0;L.fx.addChild(flash);
  // layer 5 pieces: cannons, shots, laser
  beamG=new P.Graphics();beamG.blendMode='add';L.shots.addChild(beamG);
@@ -221,7 +221,7 @@ function fishView(f){let v=fishViews.get(f.id);if(v)return v;
  if(f.special&&!f.giant&&!f.monk){t.ring=new P.Graphics();const s=f.size;t.ring.circle(0,0,s*1.02).stroke({width:3,color:0xff7be7,alpha:.75}).circle(0,0,s*1.18).stroke({width:3,color:0xff7be7,alpha:.75});
   const pts=[];for(let i=0;i<=6;i++){const a=i*Math.PI/3;pts.push(Math.cos(a)*s*1.18,Math.sin(a)*s*1.18)}t.ring.poly(pts).stroke({width:2.5,color:0xffa6f1,alpha:.7});
   t.ring2=new P.Sprite(tex.ring);t.ring2.anchor.set(.5);t.ring2.blendMode='add';t.ring2.tint=0xff59de;t.ring2.width=t.ring2.height=s*2.7;t.ring.blendMode='add';}
- if(t.eaura)t.under.addChild(t.eaura);if(t.swim)t.shadow.visible=false;t.under.addChild(t.shadow,t.glow);if(t.swim)t.root.addChild(t.cast);if(t.ring)t.under.addChild(t.ring2,t.ring);t.root.addChild(t.body);if(t.tw)t.root.addChild(t.tw.hot);if(t.sheen)t.root.addChild(t.sheen);if(!t.mesh||t.swim)t.root.addChild(t.flash);if(t.zap)t.root.addChild(t.zap);if(t.phx)t.root.addChild(t.phx.reins,t.phx.g);
+ if(t.eaura)t.under.addChild(t.eaura);if(t.swim)t.shadow.visible=false;t.under.addChild(t.shadow,t.glow);if(t.swim)t.root.addChild(t.cast);if(t.ring)t.under.addChild(t.ring2,t.ring);t.root.addChild(t.body);if(t.tw)t.root.addChild(t.tw.hot);if(!t.mesh||t.swim)t.root.addChild(t.flash);if(t.zap)t.root.addChild(t.zap);if(t.phx)t.root.addChild(t.phx.reins,t.phx.g);
  L.under.addChild(t.under);(t.legend?L.legend:L.fish).addChild(t.root);fishViews.set(f.id,t);return t;}
 
 function drawFish(game,dt){const seen=new Set();
@@ -264,17 +264,44 @@ function drawFish(game,dt){const seen=new Set();
 
 // ---- Bending characters (swim.js): body, white hit flash and cast shadow share one moving mesh ----
 const lookProfile=f=>{const t=f.look&&texOf(opt.art[f.look]);return t?{baseWidth:t.width,width:t.width,height:t.height,frames:1,fps:1}:null;};
+// ---- Lit fish: the picture gives the colour, its depth map (tools/make-fish-depth.py) gives the shape. The light stays
+// put while the fish turns and bends, so the shine slides over the body. Thin fins let light through.
+const LIT_V=`#version 300 es
+precision highp float;in vec2 aPosition;in vec2 aUV;out vec2 vUV;uniform mat3 uProjectionMatrix,uWorldTransformMatrix,uTransformMatrix;out vec2 vW;
+void main(){mat3 w=uWorldTransformMatrix*uTransformMatrix;vec3 p=w*vec3(aPosition,1.);vW=p.xy;gl_Position=vec4((uProjectionMatrix*p).xy,0.,1.);vUV=aUV;}`;
+const LIT_F=`#version 300 es
+precision highp float;in vec2 vUV;in vec2 vW;out vec4 o;uniform sampler2D uTexture,uNormal;uniform float uTime,uFlash,uRoll,uDeep;uniform vec2 uSize;uniform vec3 uRim;uniform vec4 uWorldColorAlpha;
+float web(vec2 p){float t=uTime*.9;p+=vec2(sin(p.y*1.3+t),cos(p.x*1.1-t*.8))*.9;p+=vec2(sin(p.y*2.1-t*.7),cos(p.x*1.9+t))*.45;float a=abs(sin(p.x*1.6)+cos(p.y*1.5));return pow(1.-clamp(a*.75,0.,1.),3.);}
+void main(){vec4 c=texture(uTexture,vUV);if(c.a<.01)discard;vec3 col=c.rgb/c.a,m=texture(uNormal,vUV).rgb;float body=m.b;vec2 n=m.rg*2.-1.;float nz=sqrt(max(.02,1.-dot(n,n)));
+ vec2 P=vUV*uSize,dx=dFdx(P),dy=dFdy(P),wx=vec2(dFdx(vW.x),dFdy(vW.y));vec2 g=vec2(dot(n,dx)*sign(wx.x),dot(n,dy)*sign(wx.y))/max(1e-4,.5*(length(dx)+length(dy)));
+ vec3 N=normalize(vec3(g+vec2(0.,uRoll*.18),nz)),L=normalize(vec3(-.42,-.62,.72)),V=vec3(0.,0.,1.),Hv=normalize(L+V);
+ float lum=dot(col,vec3(.3,.59,.11));col=max(vec3(0.),mix(vec3(lum),col,1.22));
+ float d=clamp(dot(N,L)*.72+.28,0.,1.),nh=max(0.,dot(N,Hv)),edge=pow(1.-N.z,2.4)*body;
+ vec3 amb=mix(vec3(.30,.24,.52),vec3(.62,.60,.78),N.z*.5+.5);
+ vec3 lit=col*(amb*.62+vec3(1.12,1.06,.96)*d*1.02);
+ lit+=vec3(1.,.97,.88)*(pow(nh,46.)*.62+pow(nh,9.)*.13)*body;                       // wet shine
+ lit+=uRim*edge*(.55+.45*clamp(dot(N.xy,vec2(.6,.7)),0.,1.));                          // coloured light from below around the edge
+ lit+=(col*.7+.2)*web(vW*.028)*max(0.,N.z)*.5*(.35+.65*body);                         // sunlight rippling over the back
+ float thin=1.-body;lit+=col*thin*.24*(.7+.3*sin(uTime*3.+vUV.x*20.));float a=c.a*mix(.8,1.,smoothstep(0.,.35,body));
+ lit=mix(lit,lit*vec3(.66,.72,1.),uDeep);lit=mix(lit,vec3(1.,.55,.42)*1.25,clamp(uFlash,0.,1.)*.6);
+ o=vec4(min(lit,vec3(1.))*a,a)*uWorldColorAlpha.a;}`;
+const RIMS={reefMandarin:[.1,.85,1],reefTang:[1,.62,.1],reefTrigger:[.35,.7,1],reefIdol:[.6,.75,1],reefStriped:[1,.5,.2],reefOctopus:[1,.35,.5]};let litProgram=null,litOk=null;
+// Compile once by hand first: a phone that can't run it keeps the plain picture, never an invisible fish.
+function litSupported(){if(litOk!==null)return litOk;litOk=false;try{const g=app.renderer.gl;if(!(g instanceof WebGL2RenderingContext))return false;const mk=(t,src)=>{const x=g.createShader(t);g.shaderSource(x,src);g.compileShader(x);return x;},p=g.createProgram(),a=mk(g.VERTEX_SHADER,LIT_V),b=mk(g.FRAGMENT_SHADER,LIT_F);g.attachShader(p,a);g.attachShader(p,b);g.linkProgram(p);litOk=!!g.getProgramParameter(p,g.LINK_STATUS);if(!litOk)console.warn('lit fish off',g.getShaderInfoLog(b)||g.getShaderInfoLog(a));g.deleteShader(a);g.deleteShader(b);g.deleteProgram(p);}catch{}return litOk;}
+function litFish(m,texture,normal,f){if(!normal||!P.Shader||!P.UniformGroup||!litSupported())return null;try{
+ const u=new P.UniformGroup({uTime:{value:0,type:'f32'},uFlash:{value:0,type:'f32'},uRoll:{value:0,type:'f32'},uDeep:{value:[.75,.3,0][f.depth]||0,type:'f32'},uSize:{value:[texture.width,texture.height],type:'vec2<f32>'},uRim:{value:RIMS[f.look]||[.5,.8,1],type:'vec3<f32>'}});
+ litProgram=litProgram||P.GlProgram.from({vertex:LIT_V,fragment:LIT_F,name:'lit-fish'});const x=new P.Mesh({geometry:m.geometry,shader:new P.Shader({glProgram:litProgram,resources:{lit:u,uTexture:texture.source,uNormal:normal.source}})});x.pivot.copyFrom(m.pivot);x.__u=u;return x;}catch(e){console.warn('lit fish',e);return null;}}
 function swimMesh(t,texture,p,f){if(!P.MeshPlane||!P.Mesh)return;const S=root.GDSwim,m=new P.MeshPlane({texture,verticesX:S.NX,verticesY:S.NY});
  const buf=m.geometry.getBuffer?m.geometry.getBuffer('aPosition'):m.geometry.attributes.aPosition.buffer;m.__buf=buf;m.__rest=Float32Array.from(buf.data);m.__w=texture.width;m.__h=texture.height;m.pivot.set(texture.width/2,texture.height/2);
  const twin=()=>{const x=new P.Mesh({geometry:m.geometry,texture});x.pivot.copyFrom(m.pivot);return x;};
  t.body.destroy();t.flash.destroy();t.body=m;t.flash=twin();t.flash.blendMode='add';t.flash.alpha=0;t.cast=twin();t.cast.tint=0x05000f;t.cast.alpha=f.giant?.36:.3;t.mesh=true;t.swim=true;if(f.kind==='bird'){t.tw=fireTwins(m);t.root.addChild(t.tw.outer,t.tw.inner);t.bird={mesh:m,g:{x:0,y:0},free:true,emission:0};}
- if(f.look){m.tint=f.depth===0?0xd6deff:0xffffff;t.sheen=new P.Mesh({geometry:m.geometry,texture});t.sheen.pivot.copyFrom(m.pivot);t.sheen.blendMode='add';t.sheen.alpha=f.depth===0?.1:.26;}
+ if(f.look){const lit=litFish(m,texture,texOf(opt.art[f.look+'N']),f);if(lit){t.body=lit;lit.__buf=buf;lit.__rest=m.__rest;lit.__w=m.__w;lit.__h=m.__h;}else m.tint=f.depth===0?0xd6deff:0xffffff;}
  else if(f.depth===0)m.tint=0xa9b6ea;else if(f.depth===1)m.tint=0xe2e6ff;}
 function swimDraw(v,f,p,s,game,dt){const S=root.GDSwim,k=s*2.45/p.baseWidth,free=S.FREE.has(f.kind),m=v.body;
  S.bend(m.__rest,m.__buf.data,m.__w,m.__h,p.baseWidth,f,k);m.__buf.update();
  v.rot=free?f.h:S.UPRIGHT.has(f.kind)?f.dir*(f.pitch||0)*.18:f.dir*(f.pitch||0);
  const hit=1+v.flashT*.5,kx=(free?1:f.dir)*k*hit;m.scale.set(kx,k*hit);v.flash.scale.set(kx,k*hit);v.cast.scale.set(kx*1.01,k*1.01);
- m.rotation=v.rot;if(v.sheen){v.sheen.scale.copyFrom(m.scale);v.sheen.rotation=v.rot;}if(v.tw){fireDraw(v.tw,m,f.swim,quality==='low');v.bird.t=f.swim;v.bird.rot=v.rot;if(!quietBird?.matches)flames(f,v.bird,game,dt*.8);}
+ m.rotation=v.rot;if(m.__u){const u=m.__u.uniforms;u.uTime=game.time;u.uFlash=v.flashT/.12;u.uRoll+=(Math.max(-1,Math.min(1,(f.turn||0)*1.3))-u.uRoll)*.1;}if(v.tw){fireDraw(v.tw,m,f.swim,quality==='low');v.bird.t=f.swim;v.bird.rot=v.rot;if(!quietBird?.matches)flames(f,v.bird,game,dt*.8);}
  const up=8+(f.depth||0)*9+(f.giant?14:0);v.cast.position.set(up*.6,up+s*.1);}
 
 function trail(f,game){// gold sparkles shed by the Lucky Monk as he crosses
