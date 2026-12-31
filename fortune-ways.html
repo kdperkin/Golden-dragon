@@ -15,7 +15,7 @@ header a,header button,.bar button{background:#3a0c0c;border:1px solid #d7a24a;b
 .cell.hit{filter:drop-shadow(0 0 8px #ffd35b) brightness(1.15)}
 .cwbar{display:flex;gap:8px;justify-content:center;align-items:center;margin:8px 0 0}.cwbar[hidden]{display:none}.cwbar button{background:#3a0c0c;border:1px solid #d7a24a;border-radius:8px;padding:8px 12px;font:700 14px system-ui;color:#ffe49a}.cwbar button:disabled{opacity:.6}.cwbar .meter{min-width:120px}#addFunds{font-weight:800}
 .dim .cell:not(.hit) img{filter:brightness(.55) drop-shadow(0 4px 4px #000a)}
-.logo{position:absolute;left:-2%;top:-6%;width:24%;z-index:4;filter:drop-shadow(0 0 10px #000)}
+.logo{position:absolute;left:-2%;top:0;width:17%;z-index:4;filter:drop-shadow(0 0 10px #000)}
 .ways{position:relative;margin:4px auto 0;width:70%;z-index:3}
 .bar{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:10px;align-items:center;margin-top:10px}
 .meter{background:linear-gradient(#24471f,#0f2410);border:2px solid #e3b25b;border-radius:12px;padding:6px;min-height:58px}
@@ -31,13 +31,14 @@ dialog{width:min(560px,92vw);color:#fff5e2;background:#2a0c0c;border:2px solid #
 dialog::backdrop{background:#120404cc}
 dialog table{width:100%;border-collapse:collapse;font-size:13px}dialog td,dialog th{padding:6px;border-bottom:1px solid #5a2a2a}
 dialog img.sym{width:48px;height:48px;object-fit:contain;vertical-align:middle}
-@media(max-width:600px){.bar{grid-template-columns:1fr 1fr 1fr}.logo{width:30%}}
+@media(max-width:600px){.bar{grid-template-columns:1fr 1fr 1fr}}
+@media(max-width:600px) and (orientation:portrait){.cab{margin-top:24.5%}.logo{width:40%;left:30%;top:-45%}}
 @media(orientation:landscape) and (max-height:560px){main{width:100%;max-width:none;min-height:100dvh;margin:0;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));display:grid;grid-template-columns:auto minmax(240px,1fr);column-gap:12px;row-gap:6px;align-content:center;align-items:center}main>*{grid-column:2;margin:0!important;min-width:0}.cwstrip .cwpots{flex-wrap:wrap}.cwstrip .cwpots span{flex:1 1 40%;min-width:0}.cwbar{flex-wrap:wrap;gap:6px}main>.cab{grid-column:1;grid-row:1/20;width:min(calc(100vw - 290px),calc((100dvh - 24px)*1.86));align-self:center}main>.ways{display:none}#spin img{max-width:74px}.meter{min-height:44px;padding:4px}main .bar{gap:6px}#result{font-size:13px;min-height:18px}.tag{display:none}.logo{width:18%}}
 </style><link rel="stylesheet" href="slot-style.css"></head><body><main>
 <header><a href="index.html">‹ Game room</a><span class="tag">PRACTICE · NO CASH VALUE</span><button id="info">PAY TABLE</button><div class="soundRack"><button id="slotMusic" aria-pressed="false">♫ Music</button><button id="slotNext" aria-label="Next music track" title="Next track">Lantern Run ▸</button></div></header>
 <div class="cab" id="cab">
-  <img class="frame" src="slots-web/fortune-pack/cabinet.webp" alt="">
-  <img class="logo" src="slots-web/fortune-pack/logo.webp" alt="Golden Dragon Fortune">
+  <img class="frame" src="slots-web/fortune-pack/cabinet.webp?v=2" alt="">
+  <img class="logo" src="slots-web/fortune-pack/logo.webp?v=2" alt="Golden Dragon Fortune">
 </div>
 <img class="ways" src="slots-web/fortune-pack/ways.webp" alt="243 ways to win">
 <div id="result" role="status" aria-live="polite">Press spin.</div>
