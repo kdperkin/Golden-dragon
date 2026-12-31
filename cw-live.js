@@ -88,6 +88,7 @@
     var el = document.createElement('div'); el.id = 'cwJackpot'; el.setAttribute('role', 'status');
     if (host() === document.body) el.style.position = 'fixed';
     var total = wins.reduce(function (a, w) { return a + w.amount; }, 0);
+    if (window.GDSound) GDSound.jackpot(wins.map(function (w) { return w.tier; }));
     el.innerHTML = '<div><small>' + wins.map(function (w) { return w.tier.toUpperCase(); }).join(' + ') + ' JACKPOT</small><b>' + whole(total) + '</b><small>PAID TO YOUR BALANCE</small></div>';
     if (window.JackpotScene) {
       el.firstElementChild.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;padding:0;border:0;opacity:0';      // read aloud; the scene draws it

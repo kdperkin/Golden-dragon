@@ -1,0 +1,186 @@
+'use strict';
+// ============================================================
+//  Music, button sounds, effects and the announcer for every Golden Dragon page (lobby, fish table, both slots).
+//  Files are web copies of the CashWorld (Unity) sounds: tools/make-sounds.sh.
+//  Starts on the player's first tap (phones do not allow sound before that) and remembers their choices.
+//  It only follows what the games already show. It never decides or changes a result.
+//    GDSound.play(name, {gain, rate})   one effect          GDSound.say(line, delay, important)   the announcer
+//    GDSound.win(times, {boss})         by win / bet        GDSound.scene('lobby'|'table'|...)    picks the song
+//  Owner's rules from Galaxy Raid: no lever click on shots, no metal clank on hits.
+// ============================================================
+(function (root) {
+  const DIR = 'assets/audio/';
+  const SONGS = [['01', '60s Pop Rock Soul'], ['02', 'Gazing R&B'], ['03', 'Soulful Afternoon'], ['04', 'My Obsession'], ['05', 'Suite Room'], ['06', 'Lofi Chill'], ['07', 'Chill Soul'], ['08', 'Funtey'], ['09', 'Neo Soul'], ['10', 'Guitar Melody'], ['11', 'Soulfully']];
+  // The song each place opens with. After it, the list plays on.
+  const SCENES = { lobby: 2, table: 0, ways: 1, dragon: 3, monk: 8, mummy: 6, phoenix: 7, lion: 4, serpent: 10, ocean: 5 };
+  // loudness of each effect in the mix, and the shortest gap between two of the same (seconds)
+  const FX = {
+    click: [.75, .04], lever: [.8, .2], reels: [.3, .3], stop: [.4, .05], coin: [.6, .12], pickup: [.5, .1], tray: [.5, .4], shower: [.7, 1],
+    burst: [.5, .5], jingle: [.5, 2], bigwin: [.8, 1], shot: [.3, .12], laser: [.3, .16], freeze: [.45, 1], enter: [.5, .3],
+  };
+  const LINES = ['Welcome', 'Boss_Approaching', 'Big_Win', 'Mega_Win', 'Jackpot_Minor', 'Jackpot_Major', 'Jackpot_Grand', 'Jackpot_Mega'];
+  const MUSIC = .5;                                   // music sits under the effects
+
+  const store = (() => { try { return JSON.parse(localStorage.getItem('gdSound')) || {}; } catch { return {}; } })();
+  const session = (() => { try { return JSON.parse(sessionStorage.getItem('gdSong')) || {}; } catch { return {}; } })();
+  const st = { music: store.music !== false, fx: store.fx !== false, song: SONGS[session.song] ? session.song : 2, picked: !!session.picked, scene: null, vol: { music: 1, effects: 1 } };
+  const save = () => { try { localStorage.setItem('gdSound', JSON.stringify({ music: st.music, fx: st.fx })); } catch {} };
+  const mark = () => { try { sessionStorage.setItem('gdSong', JSON.stringify({ song: st.song, at: tape ? tape.currentTime : 0, picked: st.picked, on: st.music && live })); } catch {} };
+
+  let ac = null, fxBus, voiceBus, musicBus, tape = null, live = false, hold = 0, duckers = 0, speaking = null, speakFree = 0, first = null;
+  const files = {}, buffers = {}, last = {}, ears = [];
+  const tell = () => { root.GDSoundOff = !st.fx; ears.forEach(f => f(api)); };
+  const now = () => performance.now() / 1000;
+
+  // ---------- files ----------
+  const path = n => DIR + (LINES.includes(n) ? 'voice/' : 'fx/') + n + '.mp3';
+  function get(n) { return files[n] || (files[n] = fetch(path(n)).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { delete files[n]; return null; })); }
+  function buffer(n) {
+    return buffers[n] || (buffers[n] = get(n).then(b => b && new Promise((y, no) => ac.decodeAudioData(b.slice(0), y, no))).then(b => { if (b) buffers[n].ready = b; else delete buffers[n]; return b; }).catch(() => { delete buffers[n]; return null; }));
+  }
+
+  // ---------- start ----------
+  function wake() {
+    if (document.hidden) return;
+    if (!ac) {
+      const K = root.AudioContext || root.webkitAudioContext; if (!K) return;
+      ac = new K();
+      const bus = v => { const g = ac.createGain(); g.gain.value = v; g.connect(ac.destination); return g; };
+      fxBus = bus(st.vol.effects); voiceBus = bus(1); musicBus = bus(0);
+      tape = new Audio(); tape.preload = 'none'; tape.onended = () => { song(st.song + 1); };
+      ac.createMediaElementSource(tape).connect(musicBus);      // through the mixer, so iPhones can lower it too
+      ac.onstatechange = begin;
+    }
+    if (ac.state !== 'running') ac.resume().then(begin, () => {});
+    begin();
+  }
+  function begin() {
+    if (!ac || ac.state !== 'running') return;
+    if (!live) {
+      live = true;
+      Object.keys(FX).forEach(buffer);
+      setTimeout(() => LINES.forEach(buffer), 1500);
+      if (first && now() - first.t < .4) { const p = first; first = null; play(p.n, p.o); }
+      let greeted = true; try { greeted = sessionStorage.getItem('gdHello'); sessionStorage.setItem('gdHello', '1'); } catch {}
+      if (!greeted) say('Welcome', .9);
+    }
+    if (st.music && tape.paused) roll();
+  }
+
+  // ---------- music ----------
+  const level = () => !st.music ? 0 : MUSIC * st.vol.music * (duckers ? .12 : now() < hold ? .35 : 1);
+  function mix(t) { if (musicBus) musicBus.gain.setTargetAtTime(level(), ac.currentTime, t || .15); }
+  function roll(from) {
+    if (!live || !st.music || document.hidden) return;
+    const url = DIR + 'music/' + SONGS[st.song][0] + '.mp3';
+    if (tape.getAttribute('src') !== url) {
+      tape.src = url;
+      const at = from != null ? from : session.song === st.song && session.at > 1 ? session.at : 0; session.at = 0;
+      if (at) tape.addEventListener('loadedmetadata', () => { try { if (at < tape.duration - 5) tape.currentTime = at; } catch {} }, { once: true });
+    }
+    tape.play().then(() => mix(.6), () => {});
+  }
+  function song(i, by) { st.song = (i + SONGS.length) % SONGS.length; if (by) st.picked = true; if (tape) { tape.pause(); roll(0); } mark(); tell(); }
+  function scene(name) {
+    if (st.scene === name) return; const first = st.scene === null; st.scene = name;
+    if (st.picked || !(name in SCENES) || first && session.song === SCENES[name]) return;      // the player's own pick is kept
+    if (st.song !== SCENES[name]) song(SCENES[name]);
+  }
+  function setMusic(on) { st.music = !!on; save(); if (on) { wake(); roll(); } else if (tape) { mix(.05); tape.pause(); } mark(); tell(); }
+  function setFx(on) { st.fx = !!on; save(); if (on) wake(); else { hush(); if (speaking) try { speaking.stop(); } catch {} } tell(); }
+  function duck(on) { duckers = Math.max(0, duckers + (on ? 1 : -1)); mix(.12); }
+
+  // ---------- effects ----------
+  function play(n, o = {}) {
+    if (!st.fx || !FX[n]) return null;
+    if (!live) { first = ac ? { n, o, t: now() } : null; return null; }      // the very first tap: played as soon as sound is allowed
+    const t = now(); if (t - (last[n] ?? -9) < FX[n][1]) return null; last[n] = t;
+    const hit = { stop() { hit.off = true; if (hit.g) { hit.g.gain.setTargetAtTime(0, ac.currentTime, .05); try { hit.s.stop(ac.currentTime + .3); } catch {} } } };
+    const go = b => {
+      if (!b || hit.off || !st.fx || now() - t > .35) return;      // too late to match the picture
+      const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = !!o.loop; s.playbackRate.value = o.rate || 1;
+      g.gain.value = FX[n][0] * (o.gain ?? 1); s.connect(g); g.connect(fxBus); s.start(ac.currentTime + (o.delay || 0)); hit.s = s; hit.g = g;
+    };
+    if (buffers[n]?.ready) go(buffers[n].ready); else buffer(n).then(go);
+    return hit;
+  }
+
+  // ---------- announcer: one line at a time, music dips while she talks ----------
+  function say(line, delay = 0, important = false) {
+    if (!st.fx || !live || !important && now() < speakFree) return false;
+    if (speaking) try { speaking.stop(); } catch {}
+    speakFree = now() + delay + (important ? 3 : 5); const asked = now();
+    buffer(line).then(b => {
+      if (!b || !st.fx) return; const wait = Math.max(0, delay - (now() - asked)); if (now() - asked > delay + 1.5) return;
+      const s = speaking = ac.createBufferSource(); s.buffer = b; s.connect(voiceBus); s.start(ac.currentTime + wait);
+      setTimeout(() => { hold = now() + b.duration + .2; mix(.08); setTimeout(() => mix(.4), (b.duration + .25) * 1000); }, wait * 1000);
+    });
+    return true;
+  }
+
+  // ---------- wins, by how many times the bet came back ----------
+  function win(times, o = {}) {
+    if (!(times > 0)) return;
+    if (times < 1) play('coin', { gain: .5 });                  // less than the bet came back: no celebration
+    else if (times < 10) play(o.fish ? 'pickup' : 'coin');
+    else if (times < 25) { play('tray'); }
+    else if (times < 60) { play('tray'); play('burst'); if (!o.fish) play('bigwin'); say('Big_Win', .35); }
+    else { play('shower'); play('burst'); if (!o.fish) play('jingle'); say('Mega_Win', .35, true); }
+  }
+  function jackpot(tiers) { const t = ['mega', 'grand', 'major', 'minor'].find(x => tiers.includes(x)); if (t) { hush(); say('Jackpot_' + t[0].toUpperCase() + t.slice(1), .35, true); play('shower', { delay: .2, gain: .7 }); } }
+
+  // ---------- reels ----------
+  let reels = null, reelsEnd = 0;
+  function spin() { hush(); reels = play('reels', { loop: true }); clearTimeout(reelsEnd); reelsEnd = setTimeout(hush, 6000); }
+  function hush() { if (reels) reels.stop(); reels = null; clearTimeout(reelsEnd); }
+  function stop(i, end) { play('stop', { rate: .92 + .05 * (i || 0) }); if (end) hush(); }
+
+  // ---------- fish table: what the game engine reports. Returns true when a sound was played for it here. ----------
+  function fish(kind, d = {}) {
+    if (!live) return false;
+    const g = d.owner !== undefined && d.owner !== 2 ? .3 : 1;
+    if (kind === 'shot') return play('shot', { gain: g, rate: .96 + Math.random() * .08 }), true;
+    if (kind === 'laser') return play('laser', { gain: g, rate: .97 + Math.random() * .06 }), true;
+    if (kind === 'freeze') return play('freeze'), true;
+    if (kind === 'reward') { if (!(root.CW && root.CW.active)) play('pickup', { gain: g }); return true; }     // real-money catches: win(), with the paid amount
+    return false;                                                                    // hits, arrivals: the game's own soft sounds
+  }
+
+  // ---------- every button ----------
+  const words = e => ((e.getAttribute('aria-label') || '') + ' ' + (e.textContent || '')).trim().toLowerCase();
+  function press(e) {
+    if (e.closest('[data-quiet]')) return;
+    const w = words(e), id = e.id || '';
+    if (id === 'spin') play('lever');
+    else if (/^(close|×)|^(back|cancel|ok)$|lobby|‹|^leave/.test(w)) play('click', { rate: .82 });
+    else if (/raise|^\+$|betup/.test(w + id.toLowerCase())) play('click', { rate: 1.18 });
+    else if (/lower|^−$|betdown/.test(w + id.toLowerCase())) play('click', { rate: .92 });
+    else if (/i paid|^\$\d/.test(w)) play('pickup');
+    else if (e.matches('[data-enter],.hall-room,[data-play]') || /^(golden slots|cleopatra|golden dynasty)|^sign in|play$/.test(w)) play('enter');
+    else play('click');
+  }
+  document.addEventListener('click', ev => {
+    if (!ev.isTrusted) return;                              // one press, one sound: buttons that press another button stay quiet
+    const e = ev.target.closest && ev.target.closest('button,a[href],summary,[role=button],input[type=submit]');
+    if (e && !e.disabled) press(e);
+  }, true);
+
+  ['pointerup', 'touchend', 'keydown', 'click'].forEach(n => root.addEventListener(n, () => { if (!live || ac.state !== 'running') wake(); }, { passive: true, capture: true }));
+  document.addEventListener('visibilitychange', () => {
+    if (!ac) return;
+    if (document.hidden) { mark(); hush(); tape.pause(); ac.suspend().catch(() => {}); } else ac.resume().then(() => { mix(.3); roll(); }, () => {});
+  });
+  root.addEventListener('pagehide', mark);
+
+  const api = {
+    play, say, win, jackpot, spin, stop, hush, fish, scene, duck, setMusic, setFx, wake,
+    next: () => { if (!st.music) setMusic(true); song(st.song + 1, true); },
+    volume: (k, v) => { if (k === 'music') { st.vol.music = v / .4; mix(); } if (k === 'effects') { st.vol.effects = v / .65; if (fxBus) fxBus.gain.value = st.vol.effects; } },
+    onchange: f => { ears.push(f); f(api); },
+    get music() { return st.music; }, get fx() { return st.fx; }, get songName() { return SONGS[st.song][1]; }, get live() { return live; },
+    state: () => ({ live, song: st.song, scene: st.scene, playing: !!tape && !tape.paused, at: tape ? tape.currentTime : 0, level: musicBus ? musicBus.gain.value : 0, ready: Object.keys(buffers).filter(k => buffers[k].ready) }),
+  };
+  root.GDSound = api; root.GDDuck = duck; root.GDSoundOff = !st.fx;
+  Object.keys(FX).forEach(get);                             // fetched early, so the very first tap is heard
+  if (session.on) wake();                                   // coming from another Golden Dragon page: keep playing if the browser allows
+})(window);

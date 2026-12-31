@@ -4,40 +4,29 @@
 const ways=!!document.getElementById('cab');
 const stage=document.getElementById(ways?'cab':'stage');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const tracks=['Lantern-Run','After-Hours','Blue-Room'];
 const profiles={
  dragon:[0,0x401426,0xffca85],monk:[1,0x531531,0xffa694],mummy:[2,0x083d42,0x80e6cc],
  phoenix:[0,0x581b12,0xff9243],lion:[1,0x391449,0xfa92d3],serpent:[2,0x073c38,0x64ffd2],
  ocean:[2,0x082756,0x7dc8ff],ways:[0,0x4a0b10,0xffb243]
 };
-let key=ways?'ways':'dragon',hero='electric_blue_dragon',playing=false,manual=false,track=0,version=0;
-const player=new Audio(),toggle=document.getElementById('slotMusic'),next=document.getElementById('slotNext');
-player.loop=true;player.volume=.28;player.preload='none';
-function label(error=false){
- toggle.textContent=error?'Retry music':playing?'❚❚ Music':'♫ Music';
- toggle.setAttribute('aria-pressed',String(playing));
- next.textContent=tracks[track].replace('-',' ')+'  ▸';
+let key=ways?'ways':'dragon',hero='electric_blue_dragon';
+const toggle=document.getElementById('slotMusic'),next=document.getElementById('slotNext'),S=window.GDSound;
+// Music and effects: gd-sound.js. These are only its buttons.
+const fx=document.createElement('button');fx.id='slotFx';fx.type='button';toggle.after(fx);
+function label(){
+ toggle.textContent=S.music?'♫ Music on':'♫ Music off';toggle.setAttribute('aria-pressed',String(S.music));
+ fx.textContent=S.fx?'🔊 Sound on':'🔇 Sound off';fx.setAttribute('aria-pressed',String(S.fx));
+ next.textContent=S.songName+'  ▸';
 }
-async function play(){
- const n=++version;
- player.pause();label();
- if(!playing||document.hidden)return;
- const url='assets/audio/'+tracks[track]+'.mp3';
- if(player.getAttribute('src')!==url)player.src=url;
- try{await player.play()}catch{if(n===version){playing=false;label(true)}}
-}
-toggle.onclick=()=>{playing=!playing;window.GDSoundOff=!playing;play()};
-window.GDDuck=on=>{player.volume=on?.03:.28};
-next.onclick=()=>{manual=true;track=(track+1)%tracks.length;playing=true;play()};
-document.addEventListener('visibilitychange',()=>{if(playing)play()});
-window.addEventListener('pagehide',()=>{playing=false;play()});
-label();
+toggle.onclick=()=>S.setMusic(!S.music);fx.onclick=()=>S.setFx(!S.fx);next.onclick=()=>S.next();
+S.onchange(label);
+if(ways)S.scene('ways');
 function select(theme){
  key=theme.id;hero=theme.symbols[0][1];
- const [music,panel,light]=profiles[key];
+ const [,panel,light]=profiles[key];
  document.body.dataset.cabinet=key;
  document.body.style.setProperty('--cabinet','#'+panel.toString(16).padStart(6,'0'));
- if(!manual&&music!==track){track=music;play()}
+ S.scene(key);
  return {panel,light};
 }
 // The same bevel geometry and lighting as the Golden Dragon monk.
@@ -170,7 +159,9 @@ function shower(host,jackpot){
    frame=requestAnimationFrame(paint);
  }catch{clear()}
 }
-function win(points){
+// times = how many times the bet came back; it picks the sound
+function win(points,times){
+ if(points>0)S.win(times??points);
  if(points>0&&!document.getElementById('cwJackpot'))shower(stage,false);
 }
 // CWLive invokes this hook only after the server returns jackpot awards.

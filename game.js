@@ -20,7 +20,12 @@ const jackpotFish={minor:['Lucky monk','Golden lucky monk'],major:['Golden phoen
 function setText(id,t){const e=$(id);if(e.textContent!==t)e.textContent=t;}
 function moneyHud(){for(const [id,names] of Object.entries(jackpotFish)){const live=game.fish.find(f=>names.includes(f.name));setText(id,fmt(live?(live.pot||live.points):GDEngine.types.find(t=>t.name===names[0]).points));}
  setText('hudBalance',usd(ledger.balance));setText('hudCost',usd(SHOT_COST*game.cannons[currentSeat()].power));setText('hudLast',fmt(ledger.last));setText('hudWon',fmt(ledger.won));setText('hudSpent',usd(ledger.spent));setText('level',String(game.cannons[currentSeat()].power));}
-game.onEvent=(kind,data)=>{countCatch(kind,data);sound.event(kind,data);if(kind==='school'&&live())window.GDEvents?.school()};window.GDDuck=on=>{if(sound.musicGain)sound.musicGain.gain.setTargetAtTime(on?0:sound.levels.music*.48,sound.ctx.currentTime,.12)};let lastScene="idle";
+game.onEvent=(kind,data)=>{countCatch(kind,data);sound.event(kind,data);if(kind==='school'&&live())window.GDEvents?.school()};if(!window.GDSound)window.GDDuck=on=>{if(sound.musicGain)sound.musicGain.gain.setTargetAtTime(on?0:sound.levels.music*.48,sound.ctx.currentTime,.12)};
+// Music and effects come from gd-sound.js. This table's own sound engine stays for the water, soft hits and arrivals.
+if(window.GDSound){const own={enable:sound.enable.bind(sound),event:sound.event.bind(sound),volume:sound.volume.bind(sound),load:sound.loadMusic.bind(sound)};sound.style=3;
+sound.event=(k,d)=>{if(!GDSound.fish(k,d))own.event(k,d)};sound.enable=async on=>{await own.enable(on);if(GDSound.fx!==on)GDSound.setFx(on);window.GDSoundOff=!on;return on};sound.volume=(k,v)=>{own.volume(k,v);GDSound.volume(k,v)};sound.loadMusic=f=>{GDSound.setMusic(false);own.load(f)};
+const start=()=>{if(!GDSound.live)return;clearInterval(waiting);if(GDSound.fx&&!sound.enabled)sound.enable(true).catch(()=>{})},waiting=setInterval(start,300);setInterval(()=>GDSound.scene(window.GDFront?.active===false?'table':'lobby'),400);}
+let lastScene="idle";
 const bubbles=Array.from({length:45},(_,i)=>({x:(i*197+53)%W,y:(i*131)%H,r:2+i%7}));
 function ellipse(x,y,rx,ry,color){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill()}
 function poly(points,color,stroke){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=color;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}}
