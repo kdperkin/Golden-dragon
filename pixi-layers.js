@@ -122,7 +122,7 @@ function monkMesh(){const t=texOf(opt.art.monkCarp);if(!t||!P.MeshPlane)return n
 const clamp01=x=>x<0?0:x>1?1:x,bump=(x,a,b)=>clamp01(Math.min((x-a)/((b-a)*.3),(b-x)/((b-a)*.3)));
 function animateMonk(m,t,style){const R=m.__rest,D=m.__buf.data,W0=m.__w,H0=m.__h,ex=.34*W0,ey=.32*H0,wave=style==='wave',hx=wave?.33:.30,hy=wave?.08:.10,hr=wave?.18:.2,ha=wave?.24:.12,hf=wave?6:4.5,bounce=wave?.022:.012,bf=wave?3.2:2.4;
  for(let i=0;i<R.length;i+=2){const x0=R[i],y0=R[i+1],u=x0/W0,v=y0/H0;let x=x0,y=y0;
-  const wt=Math.pow(clamp01((.30-u)/.30),1.5);const tz=Math.sin(t*4.6+u*6);y+=tz*H0*.075*wt;x+=(1+tz)*W0*.05*wt;          // tail sweep
+  const wt=Math.pow(clamp01((.30-u)/.30),1.5);const ts=clamp01((.31-u)/.2),ta=ts*.5*Math.sin(t*3.6+u*5),tdx=x-.3*W0,tdy=y-.55*H0;x=.3*W0+(tdx*Math.cos(ta)-tdy*Math.sin(ta))*(1-.16*ts*(.5+.5*Math.cos(t*3.6)));y=.55*H0+tdx*Math.sin(ta)+tdy*Math.cos(ta);          // tail sweep
   if(v>.45)y+=Math.sin(t*3.2+u*5)*H0*.02*clamp01((v-.45)/.2);                                                                                 // body ripple
   const wf=clamp01((v-.80)/.15)*bump(u,.28,.68);y+=Math.sin(t*7+u*4)*H0*.03*wf;x+=Math.cos(t*7)*W0*.01*wf;               // fins flap
   const wm=clamp01((.56-v)/.56)*bump(u,.12,.92);y-=Math.abs(Math.sin(t*bf))*H0*bounce*wm;x+=Math.sin(t*bf/2)*W0*.008*wm;    // rider bounce (gold) / breathing (red)
@@ -133,22 +133,9 @@ function animateMonk(m,t,style){const R=m.__rest,D=m.__buf.data,W0=m.__w,H0=m.__
 // Art faces right. Body line v≈.48; upper wing v<.44, lower wing v>.56 (u .30–.86); tail u<.42; head u>.82.
 function meshFrom(img,n){const t=texOf(img);if(!t||!P.MeshPlane)return null;const m=new P.MeshPlane({texture:t,verticesX:n,verticesY:n});
  const buf=m.geometry.getBuffer?m.geometry.getBuffer('aPosition'):m.geometry.attributes.aPosition.buffer;m.__buf=buf;m.__rest=Float32Array.from(buf.data);m.__w=t.width;m.__h=t.height;m.pivot.set(t.width/2,t.height/2);return m;}
-// Fold the two wing panels about the breastbone with a delayed outer joint.
-// Project the lifted feathers back onto the Pixi mesh. One beat lasts 3.2 seconds.
+// Wing beat seen from above (swim.js wing): the wings sweep from swept back, through straight, to curled forward.
 const quietBird=root.matchMedia?.('(prefers-reduced-motion: reduce)');
-function wingPose(u,v,t,out){
- const phase=t*Math.PI/1.6,side=v<.49?-1:1,span=Math.max(0,Math.abs(v-.49)-.061);
- const mask=bump(u,.26,.97),s=span*mask;
- const shoulder=.48+.52*Math.sin(phase+.32*(u-.6));
- const wrist=.58+.59*Math.sin(phase-.84-.6*(.64-u));
- const inner=Math.min(.18,s),outer=s-inner;
- const z=inner*Math.sin(shoulder)+outer*Math.sin(wrist);
- const view=1/(1-z*.33);
- const tail=clamp01((.46-u)/.34)**2;
- out[0]=u+(u-.58)*(view-1)+.11*z+.012*tail*Math.cos(phase-u*6);
- out[1]=v+side*((inner*Math.cos(shoulder)+outer*Math.cos(wrist))*view-s)
-        +.045*tail*Math.sin(phase*2+u*8)+.008*Math.sin(phase+.8)*clamp01((u-.82)/.18);
-}
+const wingPose=(u,v,t,out)=>root.GDSwim?root.GDSwim.wing(u,v,t,out):(out[0]=u,out[1]=v);
 function animatePhoenix(m,t){
  const R=m.__rest,D=m.__buf.data,pt=[0,0];
  for(let i=0;i<R.length;i+=2){
@@ -157,29 +144,30 @@ function animatePhoenix(m,t){
  }
  m.__buf.update();
 }
-function phoenixRig(){const mesh=meshFrom(opt.art.phoenixJp,36);if(!mesh)return null;const g=new P.Container(),rays=new P.Container();
- for(let i=0;i<12;i++){const r=new P.Sprite(tex.ray);r.anchor.set(.5,0);r.rotation=i*Math.PI/6;r.blendMode='add';r.tint=i%2?0xffb347:0xff6a1a;r.alpha=.22;r.width=150;r.height=420;rays.addChild(r);}
- const aura=new P.Sprite(tex.glow),core=new P.Sprite(tex.glow),ring=new P.Sprite(tex.ring),ring2=new P.Sprite(tex.ring),shadow=new P.Sprite(tex.shadow);
- for(const x of [aura,core,ring,ring2,shadow])x.anchor.set(.5);for(const x of [aura,core,ring,ring2])x.blendMode='add';
- aura.tint=0xff4a00;core.tint=0xffd27a;ring.tint=0xffa030;ring2.tint=0xff5a1a;
- const halo=new P.Mesh({geometry:mesh.geometry,texture:mesh.texture});halo.pivot.copyFrom(mesh.pivot);halo.blendMode='add';halo.tint=0xff7a00;halo.alpha=.55;
- // Share the live feather positions across fire, gold rim, and highlight passes.
- const fire=new P.Mesh({geometry:mesh.geometry,texture:mesh.texture});
- fire.pivot.copyFrom(mesh.pivot);fire.tint=0xff4706;fire.blendMode='add';
- if(P.BlurFilter&&quality==='high')fire.filters=[new P.BlurFilter({strength:10,quality:2,resolution:.5})];
- const glint=new P.Mesh({geometry:mesh.geometry,texture:mesh.texture});
- glint.pivot.copyFrom(mesh.pivot);glint.blendMode='add';glint.tint=0xffdd63;
- g.addChild(shadow,rays,aura,ring,ring2,core,fire,halo,mesh,glint);
- return {g,rays,aura,core,ring,ring2,halo,mesh,shadow,fire,glint,emission:0};}
+// Fire around a bird: two soft glows and a hot highlight that share its moving feathers.
+function fireTwins(m){const mk=(tint,alpha,blur)=>{const x=new P.Mesh({geometry:m.geometry,texture:m.texture});x.pivot.copyFrom(m.pivot);x.blendMode='add';x.tint=tint;x.alpha=alpha;if(blur&&P.BlurFilter&&quality==='high')x.filters=[new P.BlurFilter({strength:blur,quality:3,resolution:.5})];return x;};
+ return {outer:mk(0xff3c00,1,30),inner:mk(0xffa826,1,9),hot:mk(0xffe9a8,.5,0)};}
+function fireDraw(tw,m,t,low){const p=.5+.5*Math.sin(t*7.3)*Math.sin(t*3.1);if(low)for(const x of [tw.outer,tw.inner])if(x.filters?.length)x.filters=null;
+ tw.outer.scale.set(m.scale.x*(low?1.1:1.05),m.scale.y*(low?1.1:1.05));tw.inner.scale.set(m.scale.x*1.02,m.scale.y*1.02);tw.hot.scale.copyFrom(m.scale);
+ tw.outer.alpha=low?.45:.9+.1*p;tw.inner.alpha=low?.5:.85+.15*p;tw.hot.alpha=.34+.2*p;for(const x of [tw.outer,tw.inner,tw.hot])x.rotation=m.rotation;}
+function phoenixRig(){const mesh=meshFrom(opt.art.phoenixJp,40);if(!mesh)return null;const g=new P.Container();
+ const aura=new P.Sprite(tex.glow),core=new P.Sprite(tex.glow),shadow=new P.Mesh({geometry:mesh.geometry,texture:mesh.texture}),reins=new P.Graphics();
+ for(const x of [aura,core]){x.anchor.set(.5);x.blendMode='add';}aura.tint=0xff5200;core.tint=0xffe08a;shadow.pivot.copyFrom(mesh.pivot);shadow.tint=0x05000f;shadow.alpha=.34;
+ const tw=fireTwins(mesh);g.addChild(shadow,aura,tw.outer,tw.inner,mesh,tw.hot,core);
+ return {g,aura,core,mesh,shadow,tw,reins,emission:0};}
+// Two burning gold ropes from the bird's body to the coin chain on the koi's collar.
+function reins(g,d,s,px,py,pw,t){g.clear();const ends=[[s*.86,s*.10],[s*.72,s*.62]];ends.forEach(([ex,ey],i)=>{const x0=px-d*pw*.03,y0=py+(i?1:-1)*pw*.035,x1=d*ex,y1=ey+Math.sin(t*2)*5,mx=(x0+x1)/2,my=(y0+y1)/2+18+Math.sin(t*4.4+i*2)*13;
+ for(const [w,c,a] of [[17,0xff5a00,.3],[8,0xffa41c,.75],[3,0xfff4c4,1]])g.moveTo(x0,y0).quadraticCurveTo(mx,my,x1,y1).stroke({width:w,color:c,alpha:a,cap:'round'});
+ for(let k=0;k<5;k++){const u=(k/5+t*.35+i*.1)%1,q=1-u,x=q*q*x0+2*q*u*mx+u*u*x1,y=q*q*y0+2*q*u*my+u*u*y1;g.circle(x,y,4+3*Math.sin(t*9+k*2)).fill({color:0xfff7d6,alpha:.95});}});}
 function flames(f,ph,game,dt){// fire shed from the tail and both wing tips
  if(sparks.length>=SPARK_MAX-8)return;ph.emission+=dt*(quality==='low'?38:105);
  const n=Math.floor(ph.emission);ph.emission-=n;if(!n)return;
  const pw=ph.mesh.__w*Math.abs(ph.mesh.scale.y),phh=ph.mesh.__h*Math.abs(ph.mesh.scale.y),gx=f.x+ph.g.x,gy=f.y+ph.g.y;
- const spots=[[.05,.55],[.14,.59],[.55,.035],[.55,.965],[.28,.5],[.71,.10],[.71,.9]];
+ const spots=[[.05,.55],[.14,.59],[.5,.04],[.5,.95],[.28,.5],[.66,.05],[.66,.94],[.46,.2],[.46,.8],[.52,.3],[.52,.7]];
  const pt=[0,0];
  for(let i=0;i<n;i++){const [u,v]=spots[(Math.random()*spots.length)|0],s=new P.Sprite(tex.flame);s.anchor.set(.5);s.blendMode='add';s.tint=[0xffe08a,0xffa030,0xff5a14,0xff3a0a][(Math.random()*4)|0];
-  wingPose(u,v,game.time+f.phase,pt);
-  s.x=gx+f.dir*(pt[0]-.5)*pw+(Math.random()-.5)*20;s.y=gy+(pt[1]-.5)*phh+(Math.random()-.5)*20;s.vx=-f.dir*(50+Math.random()*90)-f.dir*f.speed*.3;s.vy=-25-Math.random()*55;s.life=s.max=.6+Math.random()*.7;s.size=.35+Math.random()*.55;s.flame=true;L.fx.addChild(s);sparks.push(s);}
+  wingPose(u,v,ph.t,pt);const lx=(ph.free?1:f.dir)*(pt[0]-.5)*pw+(Math.random()-.5)*22,ly=(pt[1]-.5)*phh+(Math.random()-.5)*22,ca=Math.cos(ph.rot||0),sa=Math.sin(ph.rot||0),bk=70+Math.random()*120,hx=(ph.free?1:f.dir)*ca,hy=(ph.free?1:f.dir)*sa;
+  s.x=gx+lx*ca-ly*sa;s.y=gy+lx*sa+ly*ca;s.vx=-hx*bk;s.vy=-hy*bk-20-Math.random()*45;s.life=s.max=.6+Math.random()*.7;s.size=.35+Math.random()*.55;s.flame=true;L.fx.addChild(s);sparks.push(s);}
  if(Math.random()<.5){const e=new P.Sprite(tex.spark);e.anchor.set(.5);e.blendMode='add';e.tint=0xfff3c0;e.x=gx+(Math.random()-.5)*pw*.8;e.y=gy+(Math.random()-.5)*phh*.8;e.vx=(Math.random()-.5)*60;e.vy=-40-Math.random()*50;e.life=e.max=.9;e.size=.3+Math.random()*.3;L.fx.addChild(e);sparks.push(e);}}
 // ---- Electric blue dragon: crackling lightning over the body (L4) and a blue aura (L2) ----
 function zigzag(g,x0,y0,x1,y1,j){const n=9,pts=[[x0,y0]];for(let i=1;i<n;i++){const t=i/n,nx=-(y1-y0),ny=x1-x0,l=Math.hypot(nx,ny)||1,o=(Math.random()-.5)*j;pts.push([x0+(x1-x0)*t+nx/l*o,y0+(y1-y0)*t+ny/l*o]);}pts.push([x1,y1]);
@@ -214,17 +202,26 @@ function stepFortune(game,dt,now){const on=game.fish.some(f=>f.giant||f.monk),cf
  fortune.tint.alpha=.045*e;fortune.rays.alpha=.07*e;fortune.rays.rotation=now*.05;
  for(const c of fortune.clouds){c.visible=e>0;c.alpha=.85*e;c.x=c.home.x+c.side*(1-e)*760+Math.sin(now*.2+c.drift)*25;c.y=c.home.y+Math.sin(now*.3+c.drift)*6;}}
 let trailAcc=0;
+// ---- 3D bosses (vendor/boss3d.js): only the ones listed in assets/models/index.json; the rest keep the flat art ----
+let models=null;
+function bossModels(){if(models||!opt.swim)return;models=new Set();fetch('assets/models/index.json').then(r=>r.ok?r.json():[]).then(list=>{if(!list.length)return;const s=document.createElement('script');s.src='vendor/boss3d.js';s.onload=()=>{list.forEach(n=>models.add(n));};document.head.appendChild(s);}).catch(()=>{});}
+function boss3D(v,f,s,game){const B=root.GDBoss3D;if(!B||!models.has(f.name)||B.off)return false;if(!B.has(f.name)){B.load(f.name);return false;}
+ const cv=B.frame(f.name,f.id,{t:f.swim??game.time,dir:f.dir,flash:v.flashT*4,hop:f.kind==='toad'?root.GDSwim.hop(f.age):null,lag:Math.max(-1,Math.min(1,-(f.turn||0)*2))});if(!cv)return false;
+ if(!v.d3){const tx=P.Texture.from(cv);v.d3=new P.Sprite(tx);v.d3s=new P.Sprite(tx);for(const x of [v.d3s,v.d3]){x.anchor.set(.5);}v.d3s.tint=0x05000f;v.d3s.alpha=.36;v.root.addChildAt(v.d3s,0);v.root.addChildAt(v.d3,v.root.getChildIndex(v.body)+1);}
+ v.d3.texture.source.update();const free=root.GDSwim.FREE.has(f.kind),w=s*B.size(f.name),hit=1+v.flashT*.5;v.d3.width=v.d3.height=w*hit;v.d3s.width=v.d3s.height=w;
+ const tilt=free?0:f.dir*(f.pitch||0);v.d3.rotation=tilt;v.d3s.rotation=tilt;v.d3s.position.set(20,s*.12+30);
+ for(const x of [v.body,v.flash,v.cast,v.tw?.outer,v.tw?.inner,v.tw?.hot])if(x&&!x.destroyed)x.visible=false;return true;}
 function fishView(f){let v=fishViews.get(f.id);if(v)return v;
  const t=v={id:f.id,root:new P.Container(),under:new P.Container(),shadow:new P.Sprite(tex.shadow),glow:new P.Sprite(tex.glow),body:new P.Sprite(),flash:new P.Sprite(),ring:null,ring2:null,hp:f.health,flashT:0,legend:!!(f.special||f.giant||f.monk)};
  for(const s of [t.shadow,t.glow,t.body,t.flash])s.anchor.set(.5);t.flash.blendMode='add';t.flash.alpha=0;
  t.glow.blendMode='add';t.glow.tint=/toad/i.test(f.name)?0xffb020:hexColor(f.color);
  if(f.monk){const m=meshFrom(f.phoenix?opt.art.monkCarp:opt.art.monkGold,26);if(m){t.body.destroy();t.body=m;t.mesh=true;t.style=f.phoenix?'recline':'wave';if(f.phoenix)t.phx=phoenixRig();}}
- else if(opt.swim&&f.kind){const fr=frames(opt.fishArt[f.name]),p=opt.profiles[opt.fishArt[f.name]];if(fr)swimMesh(t,fr[0],p,f);}
+ else if(opt.swim&&f.kind){const fr=frames(opt.fishArt[f.name]),p=opt.profiles[opt.fishArt[f.name]],own=f.kind==='bird'&&texOf(opt.art.phoenix);if(own||fr)swimMesh(t,own||fr[0],p,f);}
  if(/electric/i.test(f.name)){t.zap=new P.Graphics();t.zap.blendMode='add';t.zapAt=0;t.eaura=new P.Sprite(tex.glow);t.eaura.anchor.set(.5);t.eaura.blendMode='add';t.eaura.tint=0x3fa8ff;}
  if(f.special&&!f.giant&&!f.monk){t.ring=new P.Graphics();const s=f.size;t.ring.circle(0,0,s*1.02).stroke({width:3,color:0xff7be7,alpha:.75}).circle(0,0,s*1.18).stroke({width:3,color:0xff7be7,alpha:.75});
   const pts=[];for(let i=0;i<=6;i++){const a=i*Math.PI/3;pts.push(Math.cos(a)*s*1.18,Math.sin(a)*s*1.18)}t.ring.poly(pts).stroke({width:2.5,color:0xffa6f1,alpha:.7});
   t.ring2=new P.Sprite(tex.ring);t.ring2.anchor.set(.5);t.ring2.blendMode='add';t.ring2.tint=0xff59de;t.ring2.width=t.ring2.height=s*2.7;t.ring.blendMode='add';}
- if(t.eaura)t.under.addChild(t.eaura);if(t.swim)t.shadow.visible=false;t.under.addChild(t.shadow,t.glow);if(t.swim)t.root.addChild(t.cast);if(t.ring)t.under.addChild(t.ring2,t.ring);t.root.addChild(t.body);if(!t.mesh||t.swim)t.root.addChild(t.flash);if(t.zap)t.root.addChild(t.zap);if(t.phx)t.root.addChild(t.phx.g);
+ if(t.eaura)t.under.addChild(t.eaura);if(t.swim)t.shadow.visible=false;t.under.addChild(t.shadow,t.glow);if(t.swim)t.root.addChild(t.cast);if(t.ring)t.under.addChild(t.ring2,t.ring);t.root.addChild(t.body);if(t.tw)t.root.addChild(t.tw.hot);if(!t.mesh||t.swim)t.root.addChild(t.flash);if(t.zap)t.root.addChild(t.zap);if(t.phx)t.root.addChild(t.phx.reins,t.phx.g);
  L.under.addChild(t.under);(t.legend?L.legend:L.fish).addChild(t.root);fishViews.set(f.id,t);return t;}
 
 function drawFish(game,dt){const seen=new Set();
@@ -239,23 +236,19 @@ function drawFish(game,dt){const seen=new Set();
   }
   seen.add(f.id);
   const v=fishView(f),s=f.size,disp=s*2.45,scale=v.mesh?1:disp/(still?still.width:p.baseWidth);
-  if(v.mesh&&f.phoenix&&!v.phx&&ready(opt.art.phoenixJp)){
-    v.phx=phoenixRig();if(v.phx)v.root.addChild(v.phx.g);
-  }
-  if(v.swim)swimDraw(v,f,p,s);
-  else if(v.mesh){const k=s*2.45*1.15/(v.body.__w*.97);animateMonk(v.body,game.time+f.phase,v.style);v.body.scale.set(f.dir*k,k);v.body.y=Math.sin(game.time*2+f.phase)*6;trail(f,game);
-   const ph=v.phx;if(ph){const tt=quietBird?.matches?2.4:game.time+f.phase,pw=s*2.45*1.104,pk=pw/ph.mesh.__w,pulse=.5+.5*Math.cos(tt*Math.PI/1.6-.65);animatePhoenix(ph.mesh,tt);
-    ph.mesh.scale.set(f.dir*pk,pk);ph.halo.scale.set(f.dir*pk*1.039,pk*1.039);ph.halo.alpha=.72+.24*pulse;
-    ph.fire.scale.set(f.dir*pk*1.115,pk*1.115);ph.fire.alpha=.78+.2*pulse;
-    if(quality==='low'&&ph.fire.filters?.length)ph.fire.filters=null;
-    ph.glint.scale.copyFrom(ph.mesh.scale);ph.glint.alpha=.19+.24*pulse;
-    ph.g.position.set(f.dir*s*2.3,-s*.15+Math.sin(tt*2.1)*10);
-    ph.rays.rotation=tt*.35;ph.rays.alpha=.23+.15*pulse;ph.rays.scale.set(1+.08*pulse);
-    ph.aura.width=pw*1.9;ph.aura.height=pw*1.5;ph.aura.alpha=.5+.25*pulse;ph.core.width=ph.core.height=pw*.75;ph.core.alpha=.55+.3*pulse;
-    ph.ring.width=ph.ring.height=pw*(1.05+.08*pulse);ph.ring.rotation=tt*.8;ph.ring.alpha=.10+.09*pulse;ph.ring2.width=ph.ring2.height=pw*1.35;ph.ring2.rotation=-tt*.5;ph.ring2.alpha=.06+.04*(1-pulse);
-    ph.shadow.position.set(s*.3,s*.9);ph.shadow.width=pw*.8;ph.shadow.height=pw*.25;ph.shadow.alpha=.22;if(!quietBird?.matches)flames(f,ph,game,dt);}}
+  if(v.mesh&&f.phoenix&&!v.phx&&ready(opt.art.phoenixJp)){v.phx=phoenixRig();if(v.phx)v.root.addChild(v.phx.reins,v.phx.g);}
+  if(v.swim)swimDraw(v,f,p,s,game,dt);
+  else if(v.mesh){const tow=!!f.phoenix,k=s*2.45*(tow?1:1.1)/(v.body.__w*.97),hit=1+v.flashT*.45;animateMonk(v.body,game.time+f.phase,v.style);v.body.scale.set(f.dir*k*hit,k*hit);v.body.y=Math.sin(game.time*2+f.phase)*6;
+   v.body.tint=v.flashT>.03?0xff7a55:0xffffff;trail(f,game);
+   const ph=v.phx;if(ph){const tt=quietBird?.matches?1.2:game.time+f.phase,pw=s*3.05,pk=pw/ph.mesh.__w,beat=Math.sin(tt*root.GDSwim.BEAT);ph.t=tt;animatePhoenix(ph.mesh,tt);
+    // each wing beat pulls: the bird surges ahead, then the rope draws the monk after it
+    const px=f.dir*(s*2.42+beat*12),py=-s*.12+Math.sin(tt*1.3)*16;ph.g.position.set(px,py);ph.rot=f.dir*Math.sin(tt*1.3+1)*.09;ph.mesh.rotation=ph.rot;
+    ph.mesh.scale.set(f.dir*pk,pk);ph.shadow.scale.copyFrom(ph.mesh.scale);ph.shadow.rotation=ph.rot;ph.shadow.position.set(26,44);fireDraw(ph.tw,ph.mesh,tt,quality==='low');
+    ph.aura.width=pw*1.7;ph.aura.height=pw*1.5;ph.aura.alpha=.42+.12*beat;ph.core.position.set(f.dir*pw*.1,0);ph.core.width=pw*.62;ph.core.height=pw*.3;ph.core.alpha=.5+.15*beat;
+    reins(ph.reins,f.dir,s,px,py,pw,tt);if(!quietBird?.matches)flames(f,ph,game,dt);}}
   else{const frame=still||fr[opt.frameAt(f.age,f.phase,p)];v.body.texture=frame;v.body.scale.set(f.dir*scale,scale);v.flash.texture=frame;v.flash.scale.copyFrom(v.body.scale);
    if(/toad/i.test(f.name)){const br=1+.025*Math.sin(game.time*3+f.phase);v.body.scale.set(f.dir*scale*br,scale*br);v.flash.scale.copyFrom(v.body.scale);}}
+  bossModels();if(v.legend&&opt.swim)boss3D(v,f,s,game);
   if(f.health<v.hp)v.flashT=.12;v.hp=f.health;v.flashT=Math.max(0,v.flashT-dt);
   const tilt=v.swim?v.rot:f.kind?f.dir*(f.pitch||0)*.6:Math.atan2(f.vy??Math.sin(f.age*2+f.phase)*12,f.speed)*.75;v.root.position.set(f.x,f.y);v.under.position.set(f.x,f.y);
   v.body.rotation=tilt;v.flash.rotation=tilt;v.flash.alpha=v.flashT/.12*.85;if(v.cast)v.cast.rotation=tilt;v.glow.rotation=tilt;v.shadow.rotation=tilt;
@@ -265,7 +258,7 @@ function drawFish(game,dt){const seen=new Set();
   if(v.ring){v.ring.rotation=game.time*.8;v.ring2.rotation=-game.time*.5;v.ring2.alpha=.55+.25*pulse;}
   v.root.zIndex=f.giant||f.monk?5:f.kind?(f.special?3.5:1+(f.depth||0)):f.special?3:2;}
  L.fish.sortableChildren=true;
- for(const [id,v] of fishViews)if(!seen.has(id)){v.under.destroy({children:true});const r=v.root;fishViews.delete(id);
+ for(const [id,v] of fishViews)if(!seen.has(id)){if(v.d3)root.GDBoss3D?.drop(id);v.under.destroy({children:true});const r=v.root;fishViews.delete(id);
   if(r.x>-60&&r.x<W+60&&r.y>-60&&r.y<H+60){dying.push({r,v,t:0,dir:Math.sign(v.body.scale.x)||1});v.flashT=.12;}else r.destroy({children:true});}
  defeats(dt);}
 
@@ -273,12 +266,13 @@ function drawFish(game,dt){const seen=new Set();
 function swimMesh(t,texture,p,f){if(!P.MeshPlane||!P.Mesh)return;const S=root.GDSwim,m=new P.MeshPlane({texture,verticesX:S.NX,verticesY:S.NY});
  const buf=m.geometry.getBuffer?m.geometry.getBuffer('aPosition'):m.geometry.attributes.aPosition.buffer;m.__buf=buf;m.__rest=Float32Array.from(buf.data);m.__w=texture.width;m.__h=texture.height;m.pivot.set(texture.width/2,texture.height/2);
  const twin=()=>{const x=new P.Mesh({geometry:m.geometry,texture});x.pivot.copyFrom(m.pivot);return x;};
- t.body.destroy();t.flash.destroy();t.body=m;t.flash=twin();t.flash.blendMode='add';t.flash.alpha=0;t.cast=twin();t.cast.tint=0x05000f;t.cast.alpha=f.giant?.36:.3;t.mesh=true;t.swim=true;
+ t.body.destroy();t.flash.destroy();t.body=m;t.flash=twin();t.flash.blendMode='add';t.flash.alpha=0;t.cast=twin();t.cast.tint=0x05000f;t.cast.alpha=f.giant?.36:.3;t.mesh=true;t.swim=true;if(f.kind==='bird'){t.tw=fireTwins(m);t.root.addChild(t.tw.outer,t.tw.inner);t.bird={mesh:m,g:{x:0,y:0},free:true,emission:0};}
  if(f.depth===0)m.tint=0xa9b6ea;else if(f.depth===1)m.tint=0xe2e6ff;}
-function swimDraw(v,f,p,s){const S=root.GDSwim,k=s*2.45/p.baseWidth,free=S.FREE.has(f.kind),m=v.body;
+function swimDraw(v,f,p,s,game,dt){const S=root.GDSwim,k=s*2.45/p.baseWidth,free=S.FREE.has(f.kind),m=v.body;
  S.bend(m.__rest,m.__buf.data,m.__w,m.__h,p.baseWidth,f,k);m.__buf.update();
  v.rot=free?f.h:S.UPRIGHT.has(f.kind)?f.dir*(f.pitch||0)*.18:f.dir*(f.pitch||0);
  const hit=1+v.flashT*.5,kx=(free?1:f.dir)*k*hit;m.scale.set(kx,k*hit);v.flash.scale.set(kx,k*hit);v.cast.scale.set(kx*1.01,k*1.01);
+ m.rotation=v.rot;if(v.tw){fireDraw(v.tw,m,f.swim,quality==='low');v.bird.t=f.swim;v.bird.rot=v.rot;if(!quietBird?.matches)flames(f,v.bird,game,dt*.8);}
  const up=8+(f.depth||0)*9+(f.giant?14:0);v.cast.position.set(up*.6,up+s*.1);}
 
 function trail(f,game){// gold sparkles shed by the Lucky Monk as he crosses

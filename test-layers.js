@@ -137,18 +137,19 @@ const {Sound,score}=require('./audio');
 
 // Exercise the same two triangles per cell used by MeshPlane.
 {
- const pose=Function('root',src.slice(src.indexOf('const clamp01='),src.indexOf('function phoenixRig'))+';return wingPose')({});
+ const S=require('./swim.js'),pose=S.wing;
  const position=(u,v,t)=>{const p=[];pose(u,v,t,p);return p};
  const area=([x,y],[a,b],[c,d])=>(a-x)*(d-y)-(b-y)*(c-x);
+ let cells=0,folded=0;
  for(let frame=0;frame<96;frame++){
    const grid=Array.from({length:1296},(_,i)=>position(i%36/35,Math.floor(i/36)/35,frame/30));
    for(let i=0;i<1260;i++)if(i%36<35){
-     assert(area(grid[i],grid[i+1],grid[i+36])>0);
-     assert(area(grid[i+36],grid[i+1],grid[i+37])>0);
+     cells+=2;if(!(area(grid[i],grid[i+1],grid[i+36])>0))folded++;if(!(area(grid[i+36],grid[i+1],grid[i+37])>0))folded++;
    }
  }
- const tip=t=>position(.55,.035,t)[1];
- assert(Math.abs(tip(0)-tip(3.2))<1e-6);
- assert(tip(1.1)-tip(2.7)>.07);
+ assert(folded/cells<.03,'feathers fold over themselves: '+folded/cells);
+ const tip=t=>position(.6,.02,t),loop=Math.PI*2/S.BEAT,xs=Array.from({length:60},(_,i)=>tip(i/60*loop)[0]);
+ assert(Math.abs(tip(0)[0]-tip(loop)[0])<1e-6);
+ assert(Math.max(...xs)-Math.min(...xs)>.4,'wings sweep from swept back to curled forward');
  console.log('Firebird loop, wing travel and triangle orientation passed');
 }

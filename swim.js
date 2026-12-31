@@ -74,9 +74,22 @@
   function hop(age) { const c = (age / 1.7) % 1; if (c < .22) return { up: 0, sq: ss(0, .18, c) * (1 - ss(.17, .22, c)) }; if (c < .7) { const u = (c - .22) / .48; return { up: Math.sin(u * Math.PI), sq: -.55 * Math.sin(u * Math.PI) }; } const u = (c - .7) / .3; return { up: 0, sq: .8 * Math.sin(Math.min(1, u * 1.6) * Math.PI) * (1 - u) }; }
 
   // ---------- 2. Bending ----------
+  // A wing beat seen from above, in picture units (0..1, head at the right). s runs out along the wing, c along the body.
+  // The shoulder swings the whole wing back and forward; the tip follows late, so the wing curls like in flight.
+  const BEAT = 3.5;
+  function wing(u, v, t, out) {
+    const w = t * BEAT, mid = .49, side = v < mid ? -1 : 1, d = Math.abs(v - mid), on = ss(.045, .13, d) * ss(.33, .45, u);
+    const swing = Math.sin(w), late = Math.sin(w - 1.05), s = Math.max(0, d - .07), c = u - .6, n = 5; let x = 0, y = 0, a = 0;
+    for (let i = 0; i < n; i++) { a = -.12 + .62 * swing + (s * (i + .5) / n) * 2.5 * late; x += Math.sin(a) * s / n; y += Math.cos(a) * s / n; }
+    const lift = 1 - .1 * (.5 + .5 * Math.cos(w)), wx = .6 + x + c * Math.cos(a * .8), wy = mid + side * (.07 + y * lift - c * Math.sin(a * .8) * .75);
+    const tail = ss(.44, .04, u) * (1 - on);
+    out[0] = u + (wx - u) * on - tail * .02 * Math.cos(w * .8 - u * 6);
+    out[1] = v + (wy - v) * on + tail * .07 * Math.sin(w * .8 + u * 9) + .01 * Math.sin(w * .5) * ss(.82, 1, u);
+  }
   const NX = 24, NY = 10, sx = new Float32Array(NX), sy = new Float32Array(NX), sc = new Float32Array(NX), sn = new Float32Array(NX), sz = new Float32Array(NX);
   /** rest: the mesh's rest points; out: where to write; w,h: frame size; L: body length in the frame; f: the character; k: screen scale. */
   function bend(rest, out, w, h, L, f, k) {
+    if (f.kind === 'bird') { const o = [0, 0], lag = cl(-(f.turn || 0) * .55, -.5, .5); for (let i = 0; i < rest.length; i += 2) { wing(rest[i] / w, rest[i + 1] / h, f.swim, o); const b = cl(.5 - o[0], 0, .6); out[i] = o[0] * w; out[i + 1] = (o[1] - lag * b * b * 1.6) * h; } return; }
     const t = f.swim, kind = f.kind, size = f.size, free = FREE.has(kind), dragon = kind === 'dragon';
     if (dragon || kind === 'bird') L = w * .95;                       // these fill the whole frame
     const fast = kind === 'top' || kind === 'side' ? cl(9.5 - size * .045, 4.2, 9) : dragon ? 3.4 : kind === 'topray' || kind === 'ray' ? 3 : kind === 'bird' ? 3.4 : 3.6;
@@ -124,6 +137,6 @@
       out[i] = X; out[i + 1] = Y;
     }
   }
-  root.GDSwim = { enter, move, gone, bend, kindOf, nextFish, hop, FREE, UPRIGHT, COUNT, NX, NY };
+  root.GDSwim = { enter, move, gone, bend, wing, BEAT, kindOf, nextFish, hop, FREE, UPRIGHT, COUNT, NX, NY };
   if (typeof module !== 'undefined') module.exports = root.GDSwim;
 })(typeof window !== 'undefined' ? window : globalThis);
