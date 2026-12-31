@@ -48,6 +48,15 @@ html.cw #notice{top:22%}
 .cwpanel>div{position:relative;width:min(460px,88%);max-height:90%;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 18px 16px;border-radius:18px;border:2px solid #ffd873;background:linear-gradient(#34104f,#17062a);box-shadow:0 10px 40px #000}
 .cwpanel h2{margin:0 36px 10px 0;font:900 19px system-ui;color:#ffe08a}.cwpanel p{margin:0 0 10px;color:#e7dcf5}
 #game .cwpanel .x{position:absolute;right:10px;top:8px;width:36px;height:36px;padding:0;border:0;background:none;box-shadow:none;color:#fff;font:700 26px/1 system-ui}
+.cwpanel .lbhead{display:flex;align-items:center;gap:7px;margin:-2px 0 10px;font:900 13px system-ui;letter-spacing:.1em;color:#7dffa0}.cwpanel .lbsub{margin-left:auto;color:#d9c4f5;letter-spacing:0;font-weight:700}
+.cwpanel .lbdot{width:9px;height:9px;border-radius:50%;background:#3dff7a;box-shadow:0 0 9px #3dff7a;animation:lbdot 1.6s infinite}@keyframes lbdot{50%{opacity:.35}}
+.cwpanel .lbrow{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:6px 14px 6px 8px;border-radius:12px;border:1.5px solid #8a5fb8;background:#ffffff12;color:#fff}
+.cwpanel .lbrank{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;font:900 14px system-ui;background:#3a1b63;color:#d9c4f5}
+.cwpanel .lbface{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;font:900 15px system-ui;background:linear-gradient(#7b48c9,#3f1c80);border:2px solid #c9a0ff}
+.cwpanel .lbwho{flex:1;min-width:0;font:800 15px/1.2 system-ui}.cwpanel .lbwho small{display:block;font:600 12px/1.3 system-ui;color:#cbb6ea}.cwpanel .lbwin{font:900 18px system-ui;color:#ffe45a;font-variant-numeric:tabular-nums}
+.cwpanel .p1{border-color:#ffd24a;background:linear-gradient(90deg,#8a5a0099,#ffffff10);box-shadow:0 0 14px #ffb80055}.cwpanel .p1 .lbrank{background:linear-gradient(#fff3a8,#e79a00);color:#4a2500}.cwpanel .p1 .lbwin{font-size:22px}
+.cwpanel .p2{border-color:#d5dfee}.cwpanel .p2 .lbrank{background:linear-gradient(#fff,#8fa0b8);color:#26324a}.cwpanel .p3{border-color:#e0935a}.cwpanel .p3 .lbrank{background:linear-gradient(#ffc79a,#a3501a);color:#3b1600}
+.cwpanel .lbrow.new{animation:lbnew 1.2s}@keyframes lbnew{0%{transform:scale(.94);background:#ffd24a88}100%{transform:none}}@media (prefers-reduced-motion:reduce){.cwpanel .lbdot,.cwpanel .lbrow.new{animation:none}}
 #game .cwpanel .row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;margin:0 0 7px;padding:8px 14px;border-radius:12px;border:1.5px solid #8a5fb8;background:#ffffff14;box-shadow:none;color:#fff;font:700 15px system-ui;text-align:left;text-shadow:none;text-decoration:none}
 .cwpanel .row b{color:#ffe08a;font-variant-numeric:tabular-nums}.cwpanel .row small{display:block;font:600 12px system-ui;color:#cdb9e6}.cwpanel .row b.up{color:#7dff8a}
 .cwpanel .bar{height:12px;border-radius:9px;background:#0007;overflow:hidden;margin:4px 0 12px}.cwpanel .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb52a,#ffe88a)}
@@ -136,9 +145,20 @@ html.cw #front{container-type:size}
     const list = GAMES.filter(g => !onlyFav || fav.has(g.id));
     panel(onlyFav ? 'Your favorites' : 'All games', ...(list.length ? list.map(g => row(g.name, 'PLAY', () => { close(); g.play(); }, g.kind)) : [el('p', {}, 'No favorites yet. Tap the heart under a game to add it.')]));
   }
+  // The live leaderboard: real wins of this week from the server, every account the same (test accounts too, by really playing).
+  // Never put made-up names or wins in here: players bet real money next to it. Refreshes by itself while it is open.
   async function winners() {
-    const box = panel('Top wins this week'); await pull();
-    box.append(...(live.winners.length ? live.winners.map((w, i) => row((i + 1) + '. ' + w.name, whole(w.amount), null, w.game + ' · ' + new Date(w.at).toLocaleDateString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }))) : [el('p', {}, 'No wins yet this week.')]));
+    const list = el('div', { class: 'lb', 'aria-live': 'polite' }), box = panel('Leaderboard', el('div', { class: 'lbhead' }, el('span', { class: 'lbdot' }), el('span', {}, 'LIVE'), el('span', { class: 'lbsub' }, 'Top wins this week')), list);
+    let shown = '';
+    const paint = () => {
+      const key = JSON.stringify(live.winners); if (key === shown) return; const first = !shown, before = new Set(shown ? JSON.parse(shown).map(w => w.name + w.at) : []); shown = key;
+      list.replaceChildren(...(live.winners.length ? live.winners.map((w, i) => el('div', { class: 'lbrow p' + (i + 1) + (!first && !before.has(w.name + w.at) ? ' new' : '') },
+        el('b', { class: 'lbrank' }, String(i + 1)), el('span', { class: 'lbface' }, w.name.slice(0, 1).toUpperCase()),
+        el('span', { class: 'lbwho' }, w.name, el('small', {}, w.game + ' · ' + new Date(w.at).toLocaleDateString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }))),
+        el('b', { class: 'lbwin' }, whole(w.amount)))) : [el('p', {}, 'No wins yet this week. Be the first!')]));
+    };
+    await pull(); paint();
+    const timer = setInterval(async () => { if (!box.isConnected || !list.isConnected || box.closest('[hidden]')) return clearInterval(timer); if (document.hidden) return; await pull(); paint(); }, 10000);
   }
   const LABEL = { GAME_LOSS: 'Bet', GAME_WIN: 'Win', PURCHASE: 'Funds added', REDEMPTION: 'Redeemed' };
   async function history() {
