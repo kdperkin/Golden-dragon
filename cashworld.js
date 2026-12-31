@@ -5,7 +5,7 @@
 //  - Balance is the player's CashWorld balance (same wallet as Galaxy Raid), refreshed every few seconds.
 //  - Every shot goes to POST /api/dragon/shot: the server charges the bet and decides the win with the owner's
 //    payout mode, pace limits and caps (same engine as Galaxy Raid). The game only shows the catch that was paid.
-//  - Bets: whole dollars on the server's ladder ($1 to $100). 1 point = $1.
+//  - Bets: the server's ladder (25 cents to $100). 1 point = $1, kept to the cent.
 //  - Add Funds uses the CashWorld cashier (load request, approved by an admin).
 //  Opened without a CashWorld session, the game stays in its practice mode.
 // ============================================================
@@ -28,7 +28,7 @@
   if (!token) return;
 
   const $ = id => document.getElementById(id);
-  const money = n => '$' + Math.round(n).toLocaleString('en-US');
+  const money = n => { const v = Math.round((n || 0) * 100) / 100, c = v % 1 ? 2 : 0; return '$' + v.toLocaleString('en-US', { minimumFractionDigits: c, maximumFractionDigits: c }); };
   const bet = () => CW.ladder[Math.min(CW.betIdx, CW.ladder.length - 1)];
 
   async function api(path, opts = {}) {
@@ -163,7 +163,8 @@
   // $500 catch limit, x its share, x the pace for the bigger ones. Shown on the bigger ones and on whichever one is being shot.
   function prizeNow(name) {
     const v = CW.targets[name], share = CW.shares && CW.shares[name] ? CW.shares[name][bet()] ?? 1 : 1;
-    return Math.max(1, Math.round(Math.min(500, v * bet()) * share * (v > 10 ? CW.payScale ?? 1 : 1)));
+    const p = Math.min(500, v * bet()) * share * (v > 10 ? CW.payScale ?? 1 : 1);
+    return bet() >= 1 ? Math.max(1, Math.round(p)) : Math.max(0.01, Math.round(p * 100) / 100);     // small bets pay to the cent
   }
   async function refreshPay() {
     try { const c = await api('/api/dragon/config'); if (c.shares) CW.shares = c.shares; if (c.payScale > 0) CW.payScale = c.payScale; } catch {}

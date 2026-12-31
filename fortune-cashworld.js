@@ -27,7 +27,7 @@
   if (!token) return;
 
   const $ = id => document.getElementById(id);
-  const money = n => '$' + Math.round(n).toLocaleString('en-US');
+  const money = n => { const v = Math.round((n || 0) * 100) / 100, c = v % 1 ? 2 : 0; return '$' + v.toLocaleString('en-US', { minimumFractionDigits: c, maximumFractionDigits: c }); };
   const bet = () => CWF.ladder[Math.min(CWF.betIdx, CWF.ladder.length - 1)];
 
   async function api(path, opts = {}) {
