@@ -29,24 +29,27 @@
 
   // ---- pots strip: hidden until real pots exist ----
   function setPots(p) { state.pots = p && TIERS.every(t => Number.isFinite(p[t]) && p[t]>=0) ? p : null; bars.forEach(draw); (window.CWLive.onPots || []).forEach(function (f) { f(state.pots); }); }
+  // Down to a hundredth of a cent when the server sends it, so every bet is seen going in.
+  function full(p, t) { return p.exact && Number.isFinite(p.exact[t]) ? '$' + p.exact[t].toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : usd(p[t]); }
   function draw(bar) {
     bar.hidden = !state.pots;
     if (!state.pots) return;
     TIERS.forEach(function (tier) {
       const amount = bar.querySelector('[data-t=' + tier + '] b');
-      const value = usd(state.pots[tier]);
+      const value = full(state.pots, tier);
       const previous = amount.textContent;
       if (previous === value) return;
-      amount.classList.toggle('long', value.length > 10);
+      const dot = value.indexOf('.') + 3;            // after the cents: the same real amount, smaller
+      amount.classList.toggle('long', dot > 10);
       if (!bar.closest('#cwHud,.cwstrip') || !previous || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-        amount.textContent = value;
+        amount.textContent = value.slice(0, dot); if (value.length > dot) { const s = document.createElement('small'); s.className = 'fine'; s.textContent = value.slice(dot); amount.append(s); }
         return;
       }
       // Roll only changed places, directly to the server's digits, including resets.
       amount.replaceChildren(...Array.from(value, (digit,i) => {
         const reel = document.createElement('i');
         reel.style.cssText = 'display:inline-block;font-style:normal';
-        reel.textContent = digit;
+        reel.textContent = digit; if (i >= dot) reel.className = 'fine';
         if (/\d/.test(digit) && digit !== previous[i+previous.length-value.length]) {
           reel.animate?.([{transform:'translateY(-70%) rotateX(70deg)',opacity:.35},{transform:'none',opacity:1}],
             {duration:280,delay:(value.length-i)*12,easing:'ease-out',fill:'backwards'});
@@ -60,6 +63,7 @@
     var s = document.createElement('style'); s.id = 'cwLiveCss';
     s.textContent = '.cwpots{display:flex;gap:6px;justify-content:center;pointer-events:none}.cwpots[hidden]{display:none}' +
       '.cwpots span{display:flex;flex-direction:column;align-items:center;min-width:72px;padding:2px 10px 3px;border-radius:10px;border:1.5px solid #ffd873;color:#fff;font:800 10px/1.15 system-ui;letter-spacing:.08em;box-shadow:0 2px 8px #000a}' +
+      '.cwpots .fine{display:inline-block;font-size:.66em;font-style:normal;opacity:.8;letter-spacing:0;line-height:1}' +
       '.cwpots b{font:900 14px/1.15 system-ui;color:#fff4c2;letter-spacing:0;font-variant-numeric:tabular-nums}' +
       '.cwpots [data-t=minor]{background:#143f8fe0}.cwpots [data-t=major]{background:#561c91e0}.cwpots [data-t=grand]{background:#8f1713e0}.cwpots [data-t=mega]{background:#8f1450e0}' +
       '#cwJackpot{position:absolute;inset:0;z-index:70;display:grid;place-items:center;background:#0009;text-align:center;font-family:system-ui;animation:cwIn .25s}' +

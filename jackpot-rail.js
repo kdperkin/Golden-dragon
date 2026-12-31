@@ -28,14 +28,16 @@
       d.innerHTML = '<small></small><b></b><i></i>'; d.children[0].textContent = title; d.children[2].hidden = true;
       side[where].appendChild(d); cards[key] = { d: d, b: d.children[1], sub: d.children[2], at: null, raf: 0 };
     }
+    // dollars and cents large; the hundredths of a cent (real too) small beside them
+    function put(b, s, cents) { if (cents < 4) { b.textContent = s; return; } b.textContent = s.slice(0, -2); var f = document.createElement('small'); f.textContent = s.slice(-2); f.style.cssText = 'display:inline;font-size:.62em;opacity:.8;letter-spacing:0;margin:0'; b.appendChild(f); }
     function roll(key, to, cents) {
       var c = cards[key]; if (!c || c.at === to) return;
       cancelAnimationFrame(c.raf);
       var from = c.at; c.at = to;
-      if (from === null || to < from) { c.b.textContent = usd(to, cents); return; }     // first look, or a pot that was just won
+      if (from === null || to < from) { put(c.b, usd(to, cents), cents); return; }     // first look, or a pot that was just won
       c.d.classList.remove('up'); void c.d.offsetWidth; c.d.classList.add('up');
       var t0 = performance.now();
-      (function step(now) { var u = Math.min(1, Math.max(0, now - t0) / 900); c.b.textContent = usd(from + (to - from) * u, cents); if (u < 1) c.raf = requestAnimationFrame(step); })(t0);
+      (function step(now) { var u = Math.min(1, Math.max(0, now - t0) / 900); put(c.b, usd(from + (to - from) * u, cents), cents); if (u < 1) c.raf = requestAnimationFrame(step); })(t0);
     }
     function build(m) {
       if (m === mode) return; mode = m; cards = {}; side[0].textContent = side[1].textContent = '';
@@ -51,7 +53,7 @@
     function set(next) {
       for (var k in next) data[k] = next[k];
       build(data.pots ? 'pots' : data.biggestToday > 0 || (data.winners || []).length ? 'wins' : '');
-      if (mode === 'pots') ['mega', 'major', 'grand', 'minor'].forEach(function (t) { roll(t, data.pots[t] || 0, 2); });
+      if (mode === 'pots') ['mega', 'major', 'grand', 'minor'].forEach(function (t) { var e = data.pots.exact; roll(t, e && e[t] > 0 ? e[t] : data.pots[t] || 0, e ? 4 : 2); });
       if (mode === 'wins') { cards.today.d.hidden = !(data.biggestToday > 0); roll('today', data.biggestToday || 0, 0); if (!cards.week.b.textContent) week(); }
     }
     setInterval(function () { if (mode === 'wins' && !document.hidden) { turn++; week(); } }, 4000);
