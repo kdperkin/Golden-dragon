@@ -243,7 +243,8 @@ html.cw #front{container-type:size}
   function won(r) {
     resultVersion++;
     live.me.wonToday = r.playerWonToday ?? live.me.wonToday;
-    if (r.points > 0) { const p = $('hudPop'); const ratio = r.cost > 0 ? r.points / r.cost : 0;
+    if (r.points > 0 && false) { const p = $('hudPop');   // owner, Dec 31: no dollar amount after a catch; the balance still goes up
+      const ratio = r.cost > 0 ? r.points / r.cost : 0;
       const multiple = ratio && Number(ratio.toFixed(2))===ratio ? '  ×' + ratio : '';
       p.textContent = '+' + whole(r.points) + multiple; p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
     if(r.jackpots?.length) stopFiring();

@@ -206,7 +206,7 @@
     // a paid catch: boss, or worth 15 bets or more. The amount is what the server paid.
     win: function (r) {
       if (!r || !(r.points > 0) || !(r.cost > 0) || (r.jackpots && r.jackpots.length) || !clear()) return; var t = performance.now(), m = r.points / r.cost, b = BOSS[r.targetId], god = b && window.GDLastGod && performance.now() - GDLastGod.t < 4000 ? GDLastGod.god : null; streak = streak.filter(function (q) { return t - q < 6000; }); streak.push(t);
-      if (m > 1 && (b || m >= 15)) { quiet = t + 6000; streak = []; event(table(), { big: true, star: god || (b ? b[0] : null), amount: r.points, words: b ? pick(['BOSS DOWN!', 'BOSS SLAIN!', 'TEMPLE CONQUERED!']) : m >= 50 ? pick(['PHARAOH\u2019S FORTUNE!', 'LEGENDARY!']) : pick(['TREASURE!', 'GOLD OF THE NILE!', 'MIGHTY CATCH!']) }); music('event-win', .42); }
+      if (m > 1 && (b || m >= 15)) { quiet = t + 6000; streak = []; event(table(), { big: true, star: god || (b ? b[0] : null), words: b ? pick(['BOSS DOWN!', 'BOSS SLAIN!', 'TEMPLE CONQUERED!']) : m >= 50 ? pick(['PHARAOH\u2019S FORTUNE!', 'LEGENDARY!']) : pick(['TREASURE!', 'GOLD OF THE NILE!', 'MIGHTY CATCH!']) }); music('event-win', .42); }
       else if (streak.length >= 3 && t > quiet) { quiet = t + 6000; streak = []; event(table(), { small: true, star: 'scarab', words: 'TRIPLE CATCH!' }); }
     }
   };
