@@ -109,3 +109,5 @@ Slots and Fortune Ways include cabinet palettes, opt-in original MP3 playback an
 - assets/temple-floor.png (tools/make-scenery-mask.py) outlines the statues, fire bowls, pillars, corals and rocks. On the CashWorld table the regular fish, walkers, shadows and water light sit in one group (L.behind) that only shows outside those shapes, so they pass behind the scenery.
 - Most face-down fish get a path that takes them behind something (HIDE in swim.js). About 45% of the nearest fish (f.near) and all bosses stay in front.
 - Change the background and the outline must be made again.
+
+- The temple cat runs on 16 real poses (tools/make-cat-run.py poses her one picture: legs, paws, tail, body, head). She crosses twice as fast to match.

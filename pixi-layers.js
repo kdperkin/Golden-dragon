@@ -374,7 +374,7 @@ function render(game,x={}){if(!GDPixi.active)return;const now=performance.now()/
  waterFilter.scale.x=frozen?2:9;waterFilter.scale.y=frozen?1.5:7;vignette.tint=ice?0xbfe6ff:0xffffff;
  // Layer 4
  drawFish(game,dt);
- if(x.clock!==undefined){const sc=x.scene||{};walker('mummy',sc.x??-999,sc.y??470,142,false,sc.mummyAlpha||0,x.clock,0x65bd66);walker('cat',W+100-(x.clock*29)%(W+220),470,145,true,1,x.clock,0xbba452);}
+ if(x.clock!==undefined){const sc=x.scene||{};walker('mummy',sc.x??-999,sc.y??470,142,false,sc.mummyAlpha||0,x.clock,0x65bd66);walker('cat',W+100-(x.clock*60)%(W+220),470,145,true,1,x.clock,0xbba452);}
  // Layer 5
  if(x.recoil){drawShots(game);drawCannons(game,x);drawBeams(game,x);}
  effects(game,dt);stepCoins(dt);stepFortune(game,dt,now);

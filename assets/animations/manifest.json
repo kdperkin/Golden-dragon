@@ -149,7 +149,7 @@
     "frames": 16,
     "width": 396,
     "height": 316,
-    "cyclesPerSecond": 1.35,
+    "cyclesPerSecond": 1.5,
     "baseWidth": 330,
     "kind": "walk"
   },
