@@ -232,7 +232,7 @@ html.cw #front{container-type:size}
     hit('All games', 15, 228, 106, 100, () => games(false)); hit('Favorites', 15, 332, 106, 96, () => games(true)); hit('Golden Slots', 15, 432, 106, 94, GAMES[3].play);
     hit('Cleopatra’s Mummy', 15, 530, 106, 96, GAMES[0].play); hit('Fortune Ways', 15, 630, 106, 98, GAMES[4].play); hit('More games', 134, 406, 54, 172, () => games(false));
     hit('High Roller: Cleopatra’s Mummy', 188, 130, 424, 620, GAMES[0].play);
-    hit('Cleopatra’s Mummy', 632, 165, 335, 592, GAMES[0].play); hit('Golden Dynasty slots', 994, 170, 308, 586, GAMES[3].play); hit('Kung Fu Meow', 1330, 165, 312, 592, GAMES[1].play);
+    hit('Cleopatra’s Mummy', 632, 165, 335, 592, GAMES[0].play); hit('Golden Dynasty slots', 994, 170, 308, 586, GAMES[4].play); hit('Kung Fu Meow', 1330, 165, 312, 592, GAMES[1].play);
     for (const [id, x] of [['mummy', 634], ['dynasty', 996], ['meow', 1334]]) { text('fav-' + id, 'fav', x, 694, 74, 64); hit('Favorite', x, 694, 74, 64, () => toggleFav(id)); }
     hit('Need help?', 20, 82, 350, 74, help); hit('Need help?', 20, 82, 150, 134, help);
     hit('Your level', 646, 770, 178, 165, level); hit('Your history', 850, 780, 145, 155, history); hit('Shop: add funds', 1030, 770, 140, 165, funds);
