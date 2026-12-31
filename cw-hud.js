@@ -49,6 +49,7 @@ html.cw #notice{top:22%}
 .cwpanel h2{margin:0 36px 10px 0;font:900 19px system-ui;color:#ffe08a}.cwpanel p{margin:0 0 10px;color:#e7dcf5}
 #game .cwpanel .x{position:absolute;right:10px;top:8px;width:36px;height:36px;padding:0;border:0;background:none;box-shadow:none;color:#fff;font:700 26px/1 system-ui}
 .cwpanel .lbhead{display:flex;align-items:center;gap:7px;margin:-2px 0 10px;font:900 13px system-ui;letter-spacing:.1em;color:#7dffa0}.cwpanel .lbsub{margin-left:auto;color:#d9c4f5;letter-spacing:0;font-weight:700}
+.cwpanel .lbtabs{display:flex;gap:7px;margin:0 0 10px}#game .cwpanel .lbtab,.cwpanel .lbtab{flex:1;min-height:40px;margin:0;border-radius:11px;border:1.5px solid #8a5fb8;background:#ffffff10;color:#e6d6ff;font:800 14px system-ui;box-shadow:none}.cwpanel .lbtab[aria-pressed=true]{background:linear-gradient(#ffd24a,#e08e00)!important;color:#3a1b00!important;border-color:#ffe99a}.cwpanel .lbnote{margin:0 0 9px;font:600 13px/1.35 system-ui;color:#ffe9a0}
 .cwpanel .lbdot{width:9px;height:9px;border-radius:50%;background:#3dff7a;box-shadow:0 0 9px #3dff7a;animation:lbdot 1.6s infinite}@keyframes lbdot{50%{opacity:.35}}
 .cwpanel .lbrow{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:6px 14px 6px 8px;border-radius:12px;border:1.5px solid #8a5fb8;background:#ffffff12;color:#fff}
 .cwpanel .lbrank{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;font:900 14px system-ui;background:#3a1b63;color:#d9c4f5}
@@ -148,9 +149,16 @@ html.cw #front{container-type:size}
   // The live leaderboard: real wins of this week from the server, every account the same (test accounts too, by really playing).
   // Never put made-up names or wins in here: players bet real money next to it. Refreshes by itself while it is open.
   async function winners() {
-    const list = el('div', { class: 'lb', 'aria-live': 'polite' }), box = panel('Leaderboard', el('div', { class: 'lbhead' }, el('span', { class: 'lbdot' }), el('span', {}, 'LIVE'), el('span', { class: 'lbsub' }, 'Top wins this week')), list);
+    const tab = (t, bot) => el('button', { class: 'lbtab', 'aria-pressed': 'false', onclick: () => { bots = bot; shown = ''; mark(); paint(); } }, t), real = tab('Real wins', false), league = tab('Practice League', true), tabs = el('div', { class: 'lbtabs' }, real, league);
+    let bots = false; const mark = () => { real.setAttribute('aria-pressed', String(!bots)); league.setAttribute('aria-pressed', String(bots)); sub.textContent = bots ? 'Computer players' : 'Top wins this week'; };
+    const sub = el('span', { class: 'lbsub' });
+    const list = el('div', { class: 'lb', 'aria-live': 'polite' }), box = panel('Leaderboard', tabs, el('div', { class: 'lbhead' }, el('span', { class: 'lbdot' }), el('span', {}, 'LIVE'), sub), list); mark();
     let shown = '';
+    // The sandbox (sandbox-league.js): never mixed with real wins, always says what it is.
+    const paintBots = () => list.replaceChildren(el('p', { class: 'lbnote' }, 'Computer players with 100 practice points a day and boosted odds. Not real players, not real money.'), ...PracticeLeague.standings().map((w, i) => el('div', { class: 'lbrow p' + (i + 1) },
+      el('b', { class: 'lbrank' }, String(i + 1)), el('span', { class: 'lbface' }, w.name.slice(0, 1)), el('span', { class: 'lbwho' }, w.name, el('small', {}, w.out ? 'Out of points until tomorrow' : w.shots + ' shots today · best catch ' + w.best + ' pts')), el('b', { class: 'lbwin' }, w.points.toLocaleString('en-US') + ' pts'))));
     const paint = () => {
+      if (bots) return paintBots();
       const key = JSON.stringify(live.winners); if (key === shown) return; const first = !shown, before = new Set(shown ? JSON.parse(shown).map(w => w.name + w.at) : []); shown = key;
       list.replaceChildren(...(live.winners.length ? live.winners.map((w, i) => el('div', { class: 'lbrow p' + (i + 1) + (!first && !before.has(w.name + w.at) ? ' new' : '') },
         el('b', { class: 'lbrank' }, String(i + 1)), el('span', { class: 'lbface' }, w.name.slice(0, 1).toUpperCase()),
