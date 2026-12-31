@@ -317,76 +317,14 @@
   CW.openFunds = openFunds;
 
   // ---------- Add Funds (CashWorld cashier) ----------
-  const AMOUNTS = [10, 20, 50, 100, 200, 500];
-  let fundsAmount = 0;
-  function el(tag, css, text) { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; }
-  const BTN = 'margin:5px;padding:12px 16px;min-width:88px;border-radius:12px;border:2px solid #e8b44c;background:#3a1d40;color:#ffe9c4;font:800 18px system-ui;cursor:pointer';
-
-  function buildFunds() {
-    const ov = el('div', 'position:absolute;inset:0;z-index:60;display:none;place-items:center;background:#000b;font:600 15px system-ui;color:#ffe9c4');
-    ov.id = 'cwFunds';
-    ov.addEventListener('click', e => { if (e.target === ov) closeFunds(); });
-    const box = el('div', 'position:relative;width:min(560px,92%);max-height:94%;overflow:auto;padding:16px 20px;border:2px solid #e8b44c;border-radius:18px;background:linear-gradient(#3b1c3f,#22102a);text-align:center');
-    const x = el('button', 'position:absolute;right:10px;top:8px;background:none;border:0;color:#ffe9c4;font:700 26px system-ui;cursor:pointer', '×');
-    x.setAttribute('aria-label', 'Close'); x.onclick = closeFunds;
-    const h = el('h2', 'margin:0 0 4px;color:#ffd45d;letter-spacing:.06em', 'ADD FUNDS');
-    const sub = el('p', 'margin:0 0 12px;opacity:.85'); sub.id = 'cwFundsSub';
-    const body = el('div'); body.id = 'cwFundsBody';
-    const status = el('p', 'min-height:20px;margin:10px 0 0;color:#ffd45d'); status.id = 'cwFundsStatus'; status.setAttribute('role', 'status');
-    box.append(x, h, sub, body, status); ov.appendChild(box); $('game').appendChild(ov);   // inside the game, so it turns with it on an upright phone
-  }
-  function fundsStatus(t) { $('cwFundsStatus').textContent = t || ''; }
-  function stepAmount() {
-    fundsAmount = 0; fundsStatus('');
-    $('cwFundsSub').textContent = 'How much do you want to add? Balance: ' + money(CW.balance);
-    const body = $('cwFundsBody'); body.innerHTML = '';
-    for (const a of AMOUNTS) { const b = el('button', BTN, '$' + a); b.onclick = () => { fundsAmount = a; stepMethod(); }; body.appendChild(b); }
-  }
-  async function stepMethod() {
-    $('cwFundsSub').textContent = 'Add ' + money(fundsAmount) + ' with:';
-    const body = $('cwFundsBody'); body.innerHTML = '';
-    fundsStatus('Loading…');
-    let opts = [];
-    try { opts = (await api('/api/cashier/load-options?checkout=1')).options.filter(o => o.available); } catch (e) { fundsStatus(e.message); return; }
-    fundsStatus(opts.length ? '' : 'No payment methods are set up yet. Please try again later.');
-    for (const o of opts) {
-      const b = el('button', BTN + ';display:block;width:100%;text-align:left', o.name + (o.handle && o.mode !== 'checkout' ? '  ·  ' + o.handle : ''));
-      b.onclick = () => CWPay.handles(o) ? CWPay.start({ api, option: o, amount: fundsAmount, money, game: 'dragon-shooter', sub: $('cwFundsSub'), body: $('cwFundsBody'), status: fundsStatus, BTN, back: stepMethod, close: closeFunds }) : stepPaid(o);
-      body.appendChild(b);
-    }
-    const back = el('button', BTN + ';border-color:#8a6a8e;min-width:0', 'Back'); back.onclick = stepAmount; body.appendChild(back);
-  }
-  function stepPaid(o) {
-    $('cwFundsSub').textContent = 'Send ' + money(fundsAmount) + ' to ' + o.name + (o.handle ? ' ' + o.handle : '') + ', then tell us who it came from.';
-    const body = $('cwFundsBody'); body.innerHTML = '';
-    const input = el('input', 'width:80%;margin:6px auto;padding:12px;border-radius:10px;border:2px solid #e8b44c;background:#160a1b;color:#ffe9c4;font:600 16px system-ui');
-    input.placeholder = 'Your ' + o.name + ' name or handle'; input.maxLength = 64;
-    const paid = el('button', BTN + ';background:#e8b44c;color:#2a1530', 'I PAID');
-    const back = el('button', BTN + ';border-color:#8a6a8e', 'Back'); back.onclick = stepMethod;
-    paid.onclick = async () => {
-      const who = input.value.trim();
-      if (!who) { fundsStatus('Enter the name or handle you paid from.'); input.focus(); return; }
-      paid.disabled = true; fundsStatus('Sending…');
-      try {
-        await api('/api/cashier/load', { method: 'POST', body: JSON.stringify({ amount: fundsAmount, method: o.key, senderHandle: who, game: 'dragon-shooter' }) });
-        $('cwFundsBody').innerHTML = '';
-        $('cwFundsSub').textContent = 'Request sent. Your ' + money(fundsAmount) + ' is added as soon as it is approved.';
-        fundsStatus('');
-        const ok = el('button', BTN, 'OK'); ok.onclick = closeFunds; $('cwFundsBody').appendChild(ok);
-      } catch (e) { paid.disabled = false; fundsStatus(e.message); }
-    };
-    body.append(input, el('br'), paid, back);
-    input.focus();
-  }
+  // The pop-up itself is cw-pay.js, shared with every game and matched to Load on the CashWorld home page.
+  let fundsReady = false;
   function openFunds(outOfMoney) {
-    if (!$('cwFunds')) return;
+    if (!fundsReady) return;
     held = false; pendingTap = 0;
-    stepAmount();
-    if (outOfMoney) $('cwFundsSub').textContent = 'You are out of funds. Add more to keep playing.';
-    $('cwFunds').style.display = 'grid';
+    CWPay.open({ api, balance: CW.balance, game: 'dragon-shooter', out: !!outOfMoney, onBalance: n => { if (CW.inflight === 0) { CW.balance = n; if (n >= bet()) CW.zeroPrompted = false; } } });
   }
-  function closeFunds() { $('cwFunds').style.display = 'none'; }
-  function fundsOpen() { const f = $('cwFunds'); return !!f && f.style.display !== 'none'; }
+  function fundsOpen() { return CWPay.isOpen(); }
 
   // ---------- Start ----------
   async function boot() {
@@ -402,7 +340,7 @@
       return;
     }
     install();
-    buildFunds();
+    fundsReady = true;
     drawHealth();
     CW.active = true;
     window.GDCashBalance = () => CW.balance;

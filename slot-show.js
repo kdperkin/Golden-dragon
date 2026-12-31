@@ -160,12 +160,15 @@ function shower(host,jackpot){
  }catch{clear()}
 }
 // times = how many times the bet came back; it picks the sound
-function win(points,times){
+// words: the amount as the page shows it; without it, the points.
+function win(points,times,words){
  if(points>0)S.win(times??points);
- if(points>0&&!document.getElementById('cwJackpot'))shower(stage,false);
+ if(points>0&&!document.getElementById('cwJackpot')){shower(stage,false);return !!window.SlotWins?.show(times??points,words||'+'+points);}
+ return false;
 }
 // CWLive invokes this hook only after the server returns jackpot awards.
 function jackpot(host){
+ window.SlotWins?.clear();
  host.classList.add('slotPrize');
  const img=new Image();img.alt='';img.className='prizeHero';
  img.src=ways?'slots-web/fortune-pack/dragon.webp':GDSlots.artPath(hero);
@@ -173,5 +176,5 @@ function jackpot(host){
  host.appendChild(img);
  shower(host,true);
 }
-window.SlotShow={select,win,clear,jackpot};
+window.SlotShow={select,win,clear:()=>{clear();window.SlotWins?.clear()},jackpot,left:()=>window.SlotWins?.left()||0};
 })();
