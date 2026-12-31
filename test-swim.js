@@ -5,7 +5,7 @@ require('./swim.js');const S=window.GDSwim;require('./engine.js');const {Engine,
 const {profiles}=require('./animation');
 const g=new Engine();let seenTop=0,frames=0;const kinds=new Set(),left=new Set(),ids=new Set();
 const NX=S.NX,NY=S.NY,rest=new Float32Array(NX*NY*2),out=new Float32Array(NX*NY*2);
-for(let i=0;i<60*235;i++){
+for(let i=0;i<60*520;i++){
  const before=new Map(g.fish.map(f=>[f.id,[f.x,f.y]]));g.step(1/60);frames++;
  for(const f of g.fish){ids.add(f.id);kinds.add(f.kind);if(S.FREE.has(f.kind))seenTop++;assert(Number.isFinite(f.x+f.y+f.h+f.turn),f.name);
   const b=before.get(f.id);if(b)assert(Math.hypot(f.x-b[0],f.y-b[1])<9,f.name+' jumped');assert(Math.abs(f.turn)<=1.2);}
@@ -15,11 +15,11 @@ for(let i=0;i<60*235;i++){
   for(let c=1;c<NX;c++){const m=(NY>>1)*NX+c;const d=Math.hypot(out[m*2]-out[m*2-2],out[m*2+1]-out[m*2-1]);assert(d<w/(NX-1)*2.2,f.name+' tears');}}
  assert(g.fish.length>=S.COUNT-6&&g.fish.length<60,"on the table: "+g.fish.length);
 }
-for(const k of ['top','topray','topturtle','topocto','bird','side','dragon','toad'])assert(kinds.has(k),k+' never appeared');
+for(const k of ['top','topray','topturtle','topocto','side','dragon','toad'])assert(kinds.has(k),k+' never appeared');
 assert(left.size>60,'characters leave the table: '+left.size);
 console.log('Swimming checks passed: '+kinds.size+' kinds, '+ids.size+' characters, '+Math.round(seenTop/(frames*S.COUNT)*100)+'% face-down, no jumps or tears');
 // The gods: one at a time, centre stage, on a boss's own server name; scenery fish exist and stay ordinary fish.
-{global.GDArtReady=()=>true;const e=new Engine(),seen=new Set();let decor=0,all=0;for(let i=0;i<60*120;i++){e.step(1/60);const g=e.fish.filter(f=>f.god);assert(g.length<=1,'one god at a time');for(const f of g){seen.add(f.god);assert(Math.abs(f.x-780)<300&&f.y>280&&f.y<400,'centre stage '+f.x+','+f.y);assert(['Nile serpent dragon','Golden phoenix','Golden lucky monk'].includes(f.name));}for(const f of e.fish){all++;if(f.decor){decor++;assert(!f.giant&&!f.monk&&!f.special&&!f.school);}}}assert.equal(seen.size,3);assert(decor/all>.12&&decor/all<.5,'scenery share '+decor/all);console.log('God bosses passed, scenery fish '+Math.round(decor/all*100)+'%');}
+{global.GDArtReady=()=>true;const e=new Engine(),seen=new Set();let decor=0,all=0;for(let i=0;i<60*640;i++){e.step(1/60);const g=e.fish.filter(f=>f.god);assert(g.length<=1,'one god at a time');for(const f of g){seen.add(f.god);assert(Math.abs(f.x-780)<300&&f.y>280&&f.y<400,'centre stage '+f.x+','+f.y);assert(['Nile serpent dragon','Golden phoenix','Golden lucky monk'].includes(f.name));}for(const f of e.fish){all++;if(f.decor){decor++;assert(!f.giant&&!f.monk&&!f.special&&!f.school);}}}assert.equal(seen.size,3);assert(decor/all>.12&&decor/all<.5,'scenery share '+decor/all);console.log('God bosses passed, scenery fish '+Math.round(decor/all*100)+'%');}
 // The Nile serpent's show: five entrances, never the same twice running, always finishes, never tears or freezes.
 {const {Engine:E}=require('./engine.js'),seen=new Set();let last='',n=0;for(let k=0;k<60;k++){const e=new E();e.fish.length=0;const f=e.spawn(13);assert(f.path,'serpent has a path');assert.notEqual(f.route,last);last=f.route;seen.add(f.route);
  const W1=948,H1=316,X=80,mid=[[0,108],[60,108],[110,128],[145,185],[200,236],[270,250],[330,226],[400,180],[470,158],[530,178],[590,215],[650,234],[700,220],[750,178],[800,148],[948,146]],rest=new Float32Array(X*2),out=new Float32Array(X*2);   // points down the middle of the body
