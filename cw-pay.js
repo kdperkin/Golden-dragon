@@ -3,6 +3,7 @@
 // methods are on and how each one works (o.mode), and every request lands in one admin list.
 //   order    Cash App and Chime: the tag, the amount and an order code to paste in the note, each with a Copy button
 //   checkout PayPal: opens PayPal's own page; the balance updates by itself once it is paid
+//   crypto   pick a coin, get the wallet address, then paste the transaction ID
 //   manual   send to the handle or picture, then tell us who paid
 // This file is shared: golden-dragon/cw-pay.js and cashworld-backend public/game/cw-pay.js must stay the same.
 (function (root) {
@@ -22,7 +23,8 @@
 #cwLoad .cwl-m{padding:12px 6px;border-radius:10px;border:1px solid rgba(56,217,232,.4);background:rgba(5,11,21,.6);color:#F1F7FF}#cwLoad .cwl-m.on{border-color:#E9B94E;box-shadow:0 0 0 1px #E9B94E inset;color:#FFE7A6}
 #cwLoad .cwl-m[disabled]{opacity:.45;cursor:not-allowed}#cwLoad small{display:block;font-size:12px;font-weight:600;color:#9FB0C6}
 #cwLoad label{display:block;margin:12px 0 6px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#9DF7FA}
-#cwLoad input{width:100%;padding:12px;border-radius:10px;border:1px solid rgba(56,217,232,.45);background:rgba(5,11,21,.6);color:#F1F7FF;font:500 16px system-ui,Arial,sans-serif;user-select:text;-webkit-user-select:text}
+#cwLoad input,#cwLoad select{width:100%;padding:12px;border-radius:10px;border:1px solid rgba(56,217,232,.45);background:rgba(5,11,21,.6);color:#F1F7FF;font:500 16px system-ui,Arial,sans-serif;user-select:text;-webkit-user-select:text}
+#cwLoad select{background:#0a1220}
 #cwLoad p{margin:10px 0 0;color:#9FB0C6;font-size:14px}
 #cwLoad .cwl-gold{display:block;width:100%;margin-top:14px;padding:14px;border-radius:10px;border:1px solid #f5d98a;background:linear-gradient(180deg,#FFE7A6,#E9B94E 55%,#c99a38);color:#1b1400;letter-spacing:.06em;text-decoration:none}#cwLoad .cwl-gold[disabled]{opacity:.6}
 #cwLoad .cwl-plain{display:block;width:100%;margin-top:8px;padding:11px;border-radius:10px;border:1px solid rgba(56,217,232,.45);color:#F1F7FF}
@@ -101,7 +103,13 @@
 
     function amount(o) {
       say(''); step.innerHTML = ''; list.hidden = false;
-      const manual = !(o.mode === 'order' || o.mode === 'checkout');
+      const crypto = o.mode === 'crypto', manual = !(o.mode === 'order' || o.mode === 'checkout' || crypto);
+      let coin = null;
+      if (crypto) {
+        const l = make('label', '', 'Coin to send'); l.htmlFor = 'cwlCoin'; coin = make('select'); coin.id = 'cwlCoin';
+        for (const c of o.coins) { const t = make('option', '', c.name); t.value = c.id; coin.append(t); }
+        step.append(l, coin);
+      }
       if (manual) { step.append(copyRow('Send your payment by ' + o.name + ' to', o.handle || 'Scan the code')); if (o.image) step.append(picture(o)); }
       const input = make('input'), lab = make('label', '', manual ? 'Amount you sent (whole dollars)' : 'Amount to add (whole dollars)');
       input.type = 'number'; input.inputMode = 'numeric'; input.min = 1; input.step = 1; input.id = 'cwlAmt'; lab.htmlFor = 'cwlAmt';
@@ -113,8 +121,9 @@
       let from = null;
       if (manual) { const l = make('label', '', 'Name or handle you paid from'); from = make('input'); from.maxLength = 60; from.id = 'cwlFrom'; l.htmlFor = 'cwlFrom'; from.autocomplete = 'off'; step.append(l, from); }
       step.append(make('p', '', manual ? 'Send the payment first, then tap below. Your balance is added once the payment is confirmed.'
+        : crypto ? 'You will get a wallet address and an order code. After you send, paste your transaction ID so we can match it.'
         : o.mode === 'order' ? 'You will get a tag, an amount and an order code. Paste the code in the ' + o.name + ' note.' : 'PayPal opens in a new tab. Your balance is added once PayPal confirms the payment.'));
-      const go = button('cwl-gold', manual ? 'I sent the payment' : o.mode === 'order' ? 'Get ' + o.name + ' order code' : 'Pay with PayPal', async () => {
+      const go = button('cwl-gold', manual ? 'I sent the payment' : crypto ? 'Get wallet address' : o.mode === 'order' ? 'Get ' + o.name + ' order code' : 'Pay with PayPal', async () => {
         const n = Number(input.value);
         if (!Number.isInteger(n) || n <= 0) { say('Pick or type a whole dollar amount.', false); return; }
         if (from && !from.value.trim()) { say('Enter the name or handle you paid from.', false); return; }
@@ -122,13 +131,30 @@
         const tab = o.mode === 'checkout' ? root.open('', '_blank') : null;   // opened inside the tap, or phones block it
         try {
           const path = manual ? '/api/cashier/load' : '/api/cashier/' + (o.mode === 'checkout' ? 'paypal' : o.key) + '/order';
-          const d = await opts.api(path, { method: 'POST', body: JSON.stringify(manual ? { amount: n, method: o.key, senderHandle: from.value.trim(), game: opts.game } : { amount: n, game: opts.game }) });
+          const d = await opts.api(path, { method: 'POST', body: JSON.stringify(manual ? { amount: n, method: o.key, senderHandle: from.value.trim(), game: opts.game } : { amount: n, game: opts.game, ...(coin ? { coin: coin.value } : {}) }) });
           if (view !== v) { if (tab) tab.close(); return; }
-          sent(o, n, d, tab, manual);
+          if (crypto) wallet(n, d, coin.value); else sent(o, n, d, tab, manual);
         } catch (e) { if (tab) tab.close(); if (view === v) say(e.message, false); }
         go.disabled = false;
       });
       step.append(go); go.scrollIntoView({ block: 'nearest' });
+    }
+    function wallet(n, d, coin) {
+      step.innerHTML = ''; list.hidden = true; out.hidden = true;
+      const l = make('label', '', 'After you send: transaction ID'), tx = make('input'); tx.id = 'cwlTx'; l.htmlFor = 'cwlTx'; tx.maxLength = 120; tx.autocomplete = 'off'; tx.spellcheck = false;
+      const go = button('cwl-gold', 'I sent it', async () => {
+        if (!tx.value.trim()) { say('Paste the transaction ID from your wallet.', false); return; }
+        go.disabled = true;
+        try {
+          await opts.api('/api/cashier/crypto/sent', { method: 'POST', body: JSON.stringify({ loadId: d.loadId, coin, txid: tx.value }) });
+          if (view !== v) return;
+          step.innerHTML = ''; step.append(button('cwl-plain', 'Back to the game', close));
+          say('Order ' + d.orderCode + ' sent. Your balance is added once we confirm the transaction.', true); watch();
+        } catch (e) { go.disabled = false; if (view === v) say(e.message, false); }
+      });
+      step.append(make('p', '', 'Send ' + cash(n) + ' worth of ' + d.coin + ' on the ' + d.network + ' network to'), copyRow('Wallet address', d.address), copyRow('Order code', d.orderCode),
+        make('p', '', 'Use only the ' + d.network + ' network. Crypto sent on another network, or to a wrong address, is lost and cannot be returned. Your network fee is extra.'), l, tx, go);
+      say(''); box.scrollTop = 0;
     }
     function picture(o) { const i = make('img'); i.src = o.image; i.alt = o.name + ' QR code'; return i; }
     function sent(o, n, d, tab, manual) {
