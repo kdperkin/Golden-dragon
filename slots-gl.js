@@ -11,6 +11,36 @@
   const fit = (s, w, h) => s.scale.set(Math.min(w / s.texture.width, h / s.texture.height));
   function paint(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return P.Texture.from(c); }
   const radial = stops => paint(128, 128, g => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); stops.forEach(s => r.addColorStop(s[0], s[1])); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+  // The shooting table's own swimming (swim.js): each character is a mesh that bends. All this art faces right.
+  const KINDS = { electric_blue_dragon: 'dragon', serpent_royal: 'dragon', phoenix: 'ray', ray: 'ray', turtle: 'turtle', octopus: 'octo', red_guardian: 'lion', cat: 'lion', mummy: 'lion', lucky_buddha: 'toad' };
+  const AMOUNT = { monk_gold: .35, monk_red: .35, phoenix_royal: .55, mummy: .6, lucky_buddha: .7, electric_blue_dragon: .6, serpent_royal: .7 };
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  function alive(key, texture) {
+    const S2 = root.GDSwim;
+    if (!S2 || !P.MeshPlane) { const s = new P.Sprite(texture); s.anchor.set(.5); return s; }
+    const m = new P.MeshPlane({ texture, verticesX: S2.NX, verticesY: S2.NY });
+    const data = m.geometry.getAttribute('aPosition').buffer.data;
+    m.__ = { key, rest: Float32Array.from(data), bent: new Float32Array(data.length), w: texture.width, h: texture.height };
+    m.pivot.set(texture.width / 2, texture.height / 2);
+    return m;
+  }
+  // t: its own swim clock; lively: 1 at rest, more on a win or while the reels spin.
+  function swim(m, t, lively) {
+    const tile = m.__tile;
+    if (tile && !still.matches) { const b = m.geometry.getAttribute('aPosition').buffer; root.GDTiles.warp(b.data, tile.name, t * .9, 0, 0, tile.w, tile.h, lively > 1 ? 1.6 : 1); b.update(); return; }
+    const d = m.__; if (!d || still.matches) return;
+    const kind = KINDS[d.key] || 'side', amount = Math.min(1, (AMOUNT[d.key] || .75) * lively), buf = m.geometry.getAttribute('aPosition').buffer;
+    root.GDSwim.bend(d.rest, d.bent, d.w, d.h, d.w * .9, { kind, swim: t, turn: 0, v: 60, speed: 60, size: 60, age: t }, 1);
+    for (let i = 0; i < d.rest.length; i++) buf.data[i] = d.rest[i] + (d.bent[i] - d.rest[i]) * amount;
+    buf.update();
+  }
+  // A framed tile: the gold frame stays still and the picture inside it moves (slot-alive.js).
+  function framed(key, texture) {
+    const n = root.GDTiles.N, m = new P.MeshPlane({ texture, verticesX: n, verticesY: n });
+    m.__tile = { name: key.split('/').pop(), w: texture.width, h: texture.height };
+    m.pivot.set(texture.width / 2, texture.height / 2);
+    return m;
+  }
   function sprite(texture, x, y, parent, props) { const s = new P.Sprite(texture); s.anchor.set(.5); s.position.set(x, y); Object.assign(s, props); parent.addChild(s); return s; }
 
   view.init = async function (host) {
@@ -47,7 +77,7 @@
     const reels = Array.from({ length: 5 }, (_, c) => ({ box: inner.addChild(new P.Container()), items: [], anim: null, c }));
 
     // Guardians over the cabinet corners, title between them.
-    const heroes = [sprite(P.Texture.EMPTY, 140, 106, fx, {}), sprite(P.Texture.EMPTY, 860, 106, fx, {})];
+    const heroes = [140, 860].map(x => { const h = fx.addChild(new P.Container()); h.position.set(x, 106); return h; });
     const style = size => ({ fontFamily: 'Georgia, serif', fontSize: size, fontWeight: '900', fill: 0xffe6a0, stroke: { color: 0x3a1c08, width: 9 }, dropShadow: { color: 0x000000, blur: 6, distance: 5 } });
     const logo = sprite(await art('logo'), W / 2, 76, fx, {}); fit(logo, 400, 152);
     const name = fx.addChild(new P.Text({ text: '', style: style(34) })); name.anchor.set(.5); name.position.set(W / 2, 172);
@@ -60,8 +90,9 @@
     function item(id) {
       const node = new P.Container();
       sprite(dot, 0, 0, node, { tint: P.Color.shared.setValue(theme.accent).toNumber(), alpha: .3, blendMode: 'add' }).scale.set(1.35);
-      const body = sprite(textures[theme.symbols[id][1]], 0, 0, node, {});
-      fit(body, 164, 156);
+      const key = theme.symbols[id][1], tile = root.GDTiles && P.MeshPlane && key.startsWith('fortune-pack/');
+      const body = node.addChild(tile ? framed(key, textures[key]) : alive(key, textures[key]));
+      body.scale.set(Math.min((key.includes('/') ? 176 : 164) / textures[key].width, (key.includes('/') ? 174 : 156) / textures[key].height));
       return Object.assign(node, { id, body, size: body.scale.x, phase: Math.random() * 6.28 });
     }
     function fill(reel, ids) {
@@ -72,9 +103,13 @@
     function clearWin() { root.SlotShow?.clear(); winners = []; spinners.length = 0; banner.visible = false; winBox.removeChildren().forEach(n => n.destroy()); }
 
     view.select = async function (next, board) {
-      await Promise.all([...next.symbols.map(s => art(s[1])), art(next.scene)]);
+      await Promise.all([...next.symbols.map(s => art(s[1])), ...(next.heroes || []).map(art), art(next.scene)]);
       bg.texture = textures[next.scene]; coverBg();
-      heroes.forEach((h, i) => { h.texture = textures[next.symbols[i][1]]; fit(h, 250, 160); });
+      heroes.forEach((h, i) => {
+        h.removeChildren().forEach(n => n.destroy());
+        const key = next.heroes?.[i] || next.symbols[i][1], t = textures[key], body = h.addChild(alive(key, t));
+        h.size = [t.width, t.height]; h.scale.set(Math.min(250 / t.width, 160 / t.height)); body.position.set(0, 0);
+      });
       theme = next; clearWin(); name.text = next.name.toUpperCase(); name.scale.set(Math.min(1, 470 / (name.width / name.scale.x)));
       const palette=root.SlotShow?.select(next)||{panel:0x3a2159,light:0x8f7bb8};
       bg.tint=palette.light;
@@ -122,7 +157,7 @@
           const pop=winners.length?Math.sin(Math.PI*Math.min(1,bannerAt/1.2)):0;
           h.y=106+Math.sin(time*1.7+i*1.4)*6+pop*35;
           h.rotation=(i?1:-1)*pop*.15;
-          if(theme)fit(h,250+pop*60,160+pop*55);
+          if(h.size){h.scale.set(Math.min((250+pop*60)/h.size[0],(160+pop*55)/h.size[1]));swim(h.children[0],time*(1+pop)+i*1.9,1+pop*.5);}
         });
       }
       bulbs.forEach(b => b.alpha = reduce ? .8 : .35 + .65 * Math.max(0, Math.sin(time * (winners.length ? 12 : 3) - b.phase * .8)));
@@ -130,7 +165,7 @@
       for (const reel of reels) {
         const a = reel.anim;
         if (a) { a.t += dt; const k = Math.min(1, a.t / a.length); reel.box.y = a.from + (RY - a.from) * back(k); if (k === 1) { reel.anim = null; a.done(); } }
-        for (const n of reel.items) { if (!reduce) { const w = Math.sin(time * 2.4 + n.phase); n.body.y = w * 4; n.body.rotation = Math.sin(time * 1.7 + n.phase) * .035; n.body.scale.set(n.size * (1 + w * .018), n.size * (1 - w * .018)); } n.scale.set(winners.includes(n) && !reduce ? 1.06 + Math.sin(time * 9) * .07 : 1); }
+        for (const n of reel.items) { if (!reduce) { const w = Math.sin(time * 2.4 + n.phase); n.body.y = w * 4; n.body.rotation = Math.sin(time * 1.7 + n.phase) * .035; n.body.scale.set(n.size * (1 + w * .018), n.size * (1 - w * .018)); swim(n.body, time * (winners.includes(n) || a ? 1.7 : 1) + n.phase, winners.includes(n) ? 1.35 : 1); } n.scale.set(winners.includes(n) && !reduce ? 1.06 + Math.sin(time * 9) * .07 : 1); }
       }
       if (banner.visible) { bannerAt += dt; banner.scale.set(banner.fitScale*(reduce ? 1 : back(Math.min(1, bannerAt * 2.4)))); banner.alpha = Math.max(0, Math.min(1, 2.2 - bannerAt)); if (bannerAt > 2.2) banner.visible = false; }
       for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.life -= dt; p.vy += p.gravity * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rotation += p.spin * dt; p.alpha = Math.min(1, p.life); if (p.life <= 0) { particles.splice(i, 1); p.destroy(); } }
