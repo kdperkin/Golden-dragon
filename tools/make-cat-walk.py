@@ -1,4 +1,4 @@
-# The temple cat's 32-frame walk, posed from her one picture (assets/source/v11/cat.png). Out: assets/animations/cat_walk.png, same size and layout as before.
+# The temple cat's 32-frame walk, posed from her one picture (assets/source/v11/cat.png). Out: assets/animations/cat_walk2.png, same size and layout as before.
 # Then run tools/make-webp.py.
 import cv2, numpy as np, math
 from PIL import Image
@@ -43,6 +43,7 @@ SH_N, WR_N, SH_F, WR_F, HIP, HOCK = (650,700), (722,925), (1015,745), (1118,832)
 # The art shows her leaping, back legs tucked up. To walk they must reach the ground, so the near front leg (same fur, same
 # gold cuff) is also used as the lower back leg, coming out from under her own haunch.
 HIPJ = (392,622)
+STRIDE = 28.0                                                 # degrees each leg swings either side of straight down (was 20.5: too small to read as a walk)
 LEN = 1.0                                                     # leg length is shared, so all four paws meet one ground line
 DUTY = .64                                                    # share of the step each paw stays on the ground
 def step(t):                                                  # t 0..1. Returns swing (-1 forward .. 1 back) and paw fold
@@ -52,21 +53,23 @@ def step(t):                                                  # t 0..1. Returns 
 def place(frm, to, k=1.0): return np.array([[k,0,(to[0]+PX)-k*(frm[0]+PX)],[0,k,(to[1]+PY)-k*(frm[1]+PY)],[0,0,1.]])
 GROUND = 1232
 def frame(i, n=32):
-    t = i/n; o = np.zeros((CH, CW, 4), np.float32); R2 = 20.5
-    def front_near(T, base, dark=1.0, blue=0.0, tt=0.0, fold=52):
-        sw, fl = step(tt); th = 25+sw*R2; bend = fold*fl; A = T@rot(SH_N, th)
+    t = i/n; o = np.zeros((CH, CW, 4), np.float32); R2 = STRIDE
+    def front_near(T, base, dark=1.0, blue=0.0, tt=0.0, fold=74):
+        sw, fl = step(tt); th = 25+sw*R2; bend = fold*fl
+        k = 1/math.cos(math.radians(sw*R2)) if fl == 0 else 1+(1/math.cos(math.radians(R2))-1)*abs(sw)*(1-fl)   # a planted leg reaches, so its paw stays on the ground line
+        x, y = SH_N[0]+PX, SH_N[1]+PY; A = T@rot(SH_N, th)@np.array([[k,0,x-k*x],[0,k,y-k*y],[0,0,1.]])
         over(o, warp(fn_lo, A@rot(WR_N, bend-8*(1-fl)*0)), dark, blue); over(o, warp(fn_up, A), dark, blue)
-    hop = 7*math.cos(4*math.pi*(t-.05)); w = 2*math.pi*t
-    over(o, curl(tail, (352,392), 8*math.sin(w), 24*math.sin(w-1.0)))
+    hop = 13*math.cos(4*math.pi*(t-.05)); w = 2*math.pi*t
+    over(o, curl(tail, (352,392), 11*math.sin(w), 34*math.sin(w-1.0)))
     front_near(place(SH_N, (HIPJ[0]+74, HIPJ[1]+6), 1.13), 0, .56, .02, t+.5)                         # far back leg
     front_near(place(SH_N, (SH_F[0]-28, SH_F[1]-22), .96), 0, .6, .02, t+.75)                          # far front leg
     over(o, warp(under, np.eye(3))); over(o, warp(body, np.eye(3)))
     front_near(place(SH_N, HIPJ, 1.13), 0, 1, 0, t)                                                   # near back leg, then her haunch over its top
-    over(o, warp(h_up2, rot(HIP, -5+5*step(t)[0])))
+    over(o, warp(h_up2, rot(HIP, -5+7*step(t)[0])))
     front_near(np.eye(3), 0, 1, 0, t+.25); over(o, warp(front, np.eye(3)))
     # shoulders and hips rise and fall in turn, the head nods against them
-    pitch = math.radians(1.3*math.sin(2*w+.6)); cx, cy = 640+PX, 640+PY; X, Y = xx-cx, yy-cy; hd = np.clip((xx-(640+PX))/260, 0, 1)*np.clip(((650+PY)-yy)/220, 0, 1); hd = hd*hd*(3-2*hd); low = np.clip(((GROUND+PY)-yy)/520, 0, 1)   # paws stay put, the body moves
-    Cc, Ss = math.cos(-pitch), math.sin(-pitch); U = Cc*X-Ss*Y+cx; V = Ss*X+Cc*Y+cy-hop*low-hd*8*math.sin(2*w-.7)
+    pitch = math.radians(2.1*math.sin(2*w+.6)); cx, cy = 640+PX, 640+PY; X, Y = xx-cx, yy-cy; hd = np.clip((xx-(640+PX))/260, 0, 1)*np.clip(((650+PY)-yy)/220, 0, 1); hd = hd*hd*(3-2*hd); low = np.clip(((GROUND+PY)-yy)/520, 0, 1)   # paws stay put, the body moves
+    Cc, Ss = math.cos(-pitch), math.sin(-pitch); U = Cc*X-Ss*Y+cx; V = Ss*X+Cc*Y+cy-hop*low-hd*13*math.sin(2*w-.7)
     U = xx+(U-xx)*low; V = yy+(V-yy)*low
     return cv2.remap(o, U.astype(np.float32), V.astype(np.float32), cv2.INTER_CUBIC, borderValue=(0,0,0,0)).clip(0, 1)
 h_up2 = h_up.copy(); h_up2[..., 3] *= mask([(296,430),(345,370),(420,345),(480,400),(505,500),(488,610),(445,672),(372,690),(305,672),(278,600),(282,520)], 5)
@@ -81,4 +84,4 @@ if __name__ == '__main__':
     for i in range(32):
         c = A[i//4*H:i//4*H+H, i%4*W:i%4*W+W]; n, lab, st, _ = cv2.connectedComponentsWithStats((c[..., 3] > 20).astype(np.uint8)); big = 1+int(np.argmax(st[1:, 4])); near = cv2.dilate((lab == big).astype(np.uint8), np.ones((3,3), np.uint8)); c[..., 3] = np.where(near > 0, c[..., 3], 0)
     sheet = Image.fromarray(A)
-    sheet.save('assets/animations/cat_walk.png', optimize=True)
+    sheet.save('assets/animations/cat_walk2.png', optimize=True)

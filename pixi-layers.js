@@ -375,6 +375,8 @@ function effects(game,dt){const now=performance.now();
 function lightAt(x,y,color,size,life){if(pointLights.length>14)return;const l=new P.Sprite(tex.glow);l.anchor.set(.5);l.blendMode='add';l.tint=color;l.x=x;l.y=y;l.width=l.height=size;l.life=l.max=life;L.fx.addChild(l);pointLights.push(l);}
 function flashScene(a){flash.alpha=Math.max(flash.alpha,a)}
 // ---- Layer 4 walkers (mummy, cat) ----
+// The cat's ground speed matches her stride (tools/make-cat-walk.py: 28 degrees each way, 1.1 steps a second), so her paws stay where they land.
+const CAT_SPEED=123;
 function walker(key,x,y,width,flip,alpha,clock,glowColor){const p=opt.profiles[key],fr=frames(key);let w=walkers[key];if(!fr)return;
  if(!w){w=walkers[key]={root:new P.Container(),shadow:new P.Sprite(tex.shadow),glow:new P.Sprite(tex.glow),body:new P.Sprite()};for(const s of [w.shadow,w.glow,w.body])s.anchor.set(.5);w.glow.blendMode='add';w.glow.tint=glowColor;w.root.addChild(w.shadow,w.glow,w.body);w.root.zIndex=4;L.fish.addChild(w.root);}
  w.root.visible=alpha>0;if(!alpha)return;const sc=width/p.baseWidth;w.root.alpha=alpha;w.root.position.set(x,y-12);w.body.texture=fr[opt.frameAt(clock,0,p)];w.body.scale.set((flip?-1:1)*sc,sc);
@@ -420,7 +422,7 @@ function render(game,x={}){if(!GDPixi.active)return;const now=performance.now()/
  waterFilter.scale.x=frozen?2:9;waterFilter.scale.y=frozen?1.5:7;vignette.tint=ice?0xbfe6ff:0xffffff;
  // Layer 4
  drawFish(game,dt);
- if(x.clock!==undefined){const sc=x.scene||{};walker('mummy',sc.x??-999,sc.y??470,142,false,sc.mummyAlpha||0,x.clock,0x65bd66);walker('cat',W+100-(x.clock*71)%(W+220),478,190,true,1,x.clock,0xbba452);}
+ if(x.clock!==undefined){const sc=x.scene||{};walker('mummy',sc.x??-999,sc.y??470,142,false,sc.mummyAlpha||0,x.clock,0x65bd66);walker('cat',W+100-(x.clock*CAT_SPEED)%(W+220),478,190,true,1,x.clock,0xbba452);}
  // Layer 5
  if(x.recoil){drawShots(game);drawCannons(game,x);drawBeams(game,x);}
  effects(game,dt);stepCoins(dt);stepFortune(game,dt,now);

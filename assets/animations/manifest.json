@@ -143,13 +143,13 @@
     "kind": "swim"
   },
   "cat": {
-    "file": "cat_walk.png",
+    "file": "cat_walk2.png",
     "columns": 4,
     "rows": 8,
     "frames": 32,
     "width": 396,
     "height": 316,
-    "cyclesPerSecond": 0.95,
+    "cyclesPerSecond": 1.1,
     "baseWidth": 330,
     "kind": "walk"
   },
