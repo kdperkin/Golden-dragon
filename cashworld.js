@@ -118,6 +118,12 @@
     if (!pool.length) return null;
     const near = () => pool.reduce((a, f) => !a || Math.hypot(f.x - aim.x, f.y - aim.y) < Math.hypot(a.x - aim.x, a.y - aim.y) ? f : a, null);
     if (useLaser) return near();
+    // Tapped right on a character: the shot is at that one. A small one wins over a giant it is swimming across.
+    const under = pool.filter(f => Math.hypot(f.x - aim.x, f.y - aim.y) < Math.max(34, f.size * 0.6));
+    if (under.length) return under.reduce((a, f) => {
+      const big = x => (x.giant || x.monk ? 1 : 0), d = x => Math.hypot(x.x - aim.x, x.y - aim.y);
+      return big(f) !== big(a) ? (big(f) < big(a) ? f : a) : d(f) < d(a) ? f : a;
+    });
     const c = game.cannons[2], ang = Math.atan2(aim.y - c.y, aim.x - c.x), dx = Math.cos(ang), dy = Math.sin(ang);
     let best = null, bestT = Infinity;
     for (const f of pool) {
