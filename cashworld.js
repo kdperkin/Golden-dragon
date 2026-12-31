@@ -164,6 +164,43 @@
     const g = hpCanvas.getContext('2d');
     g.clearRect(0, 0, TW, 720);
     if (!CW.active || (window.GDFront && GDFront.active)) return;
+    drawMults();
+  }
+
+  // Multipliers across the top of the table (no prices on the characters). For the bigger characters on screen, and any
+  // being shot: what a catch really pays at the current bet (server rules.js aimedCatch), divided by the bet.
+  function payTimes(name) {
+    const v = CW.targets[name], share = CW.shares && CW.shares[name] ? CW.shares[name][bet()] ?? 1 : 1;
+    const p = Math.min(500, v * bet()) * share * (v > 10 ? CW.payScale ?? 1 : 1);
+    const prize = bet() >= 1 ? Math.max(1, Math.round(p)) : Math.max(0.01, Math.round(p * 100) / 100);
+    return Math.floor(prize / bet() * 10 + 1e-6) / 10;                 // one decimal, never rounded up
+  }
+  async function refreshPay() {
+    try { const c = await api('/api/dragon/config'); if (c.shares) CW.shares = c.shares; if (c.payScale > 0) CW.payScale = c.payScale; } catch {}
+  }
+  let multsKey = '';
+  function drawMults() {
+    const hud = $('cwHud');
+    if (!hud || !CW.targets) return;
+    let bar = $('cwMults');
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'cwMults'; bar.setAttribute('aria-label', 'Multipliers');
+      bar.style.cssText = 'position:absolute;left:16.5%;width:66%;top:calc(.65cqw + var(--it, 0px));display:flex;justify-content:center;gap:.6cqw;pointer-events:none';
+      hud.append(bar); multsKey = '';
+    }
+    const names = new Set();
+    for (const f of game.fish) if (CW.targets[f.name] && !f.decor && !f.cwClaimed && (CW.targets[f.name] >= 25 || f.cwHits)) names.add(f.name);
+    const list = [...names].map(name => [name, payTimes(name)]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const key = list.join('|');
+    if (key === multsKey) return;
+    multsKey = key;
+    bar.replaceChildren(...list.map(([name, times]) => {
+      const chip = document.createElement('span'), label = document.createElement('b'), pic = art[fishArt[name]];
+      chip.style.cssText = 'display:flex;align-items:center;gap:.4cqw;height:4.6cqw;padding:0 1cqw;border-radius:99px;border:.18cqw solid #ffd873;background:#1c0730d9';
+      if (pic && pic.src) { const i = document.createElement('img'); i.src = pic.src; i.alt = name; i.style.cssText = 'width:4.4cqw;height:3.9cqw;object-fit:contain'; chip.append(i); }
+      label.textContent = '×' + times; label.style.cssText = 'font:900 1.8cqw/1 system-ui;color:#ffdc60';
+      chip.append(label); return chip;
+    }));
   }
 
   const PAID_SHOT_MS = 500;
@@ -365,6 +402,7 @@
     if (again !== null && [0, 1, 2].includes(Number(again))) GDShell.enter(Number(again));   // the phone was turned mid-game (mobile.js)
     else GDShell.lobby();
 
+    refreshPay(); setInterval(refreshPay, 30000);
     setInterval(refreshBalance, 15000);   // fallback; the live stream below updates the balance at once
     window.CWLive && CWLive.open(API, token, b => { if (CW.inflight === 0) CW.balance = b; });
   }
