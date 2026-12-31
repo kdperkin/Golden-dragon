@@ -18,7 +18,23 @@
     cleopatra: { name: 'CLEOPATRA', c: ['#fff6c8', '#ffcf4a', '#7a0b2e', '#19c7c0'], say: ['BOW!', 'DANCE!', 'GLOW!', 'REIGN!', 'ALL HAIL!'] }
   };
   function get(k) { if (!A[k]) { A[k] = new Image(); A[k].decoding = 'async'; A[k].src = SRC[k]; } return A[k]; }
-  function load() { for (var k in SRC) get(k); font(); }
+  function load() { for (var k in SRC) get(k); font(); models(); }
+  // ---------- The 3D bosses (owner's Meshy models, vendor/boss3d.js) as guests in the jackpot scenes ----------
+  // Only those listed in assets/models/index.json. Until one has loaded, the flat art is used, or the guest stays out.
+  var CO = { minor: 'Golden toad', major: 'Golden phoenix', grand: 'Lucky monk', mega: 'Golden lucky monk' }, listed = null;
+  function models() {
+    if (listed) return; listed = [];
+    fetch('assets/models/index.json').then(function (q) { return q.ok ? q.json() : []; }).then(function (l) {
+      if (!l.length) return; var go = function () { listed = l; l.forEach(function (n) { GDBoss3D.load(n); }); };
+      if (window.GDBoss3D) return go(); var e = document.createElement('script'); e.src = 'vendor/boss3d.js'; e.onload = go; document.head.appendChild(e);
+    }).catch(function () {});
+  }
+  // len = body length on screen. dir 1 faces right. Returns false when there is no 3D model to draw.
+  function guest(c, name, x, y, len, dir, t, o) {
+    var B = window.GDBoss3D; if (!B || listed.indexOf(name) < 0 || B.off || !B.has(name)) return false; o = o || {};
+    var im = B.frame(name, 'jackpot:' + name, { t: t * (o.fast || 1.25), dir: dir, flash: o.flash || 0, hop: o.hop }); if (!im) return false; var w = len * 1.42;
+    c.save(); c.globalAlpha *= o.a == null ? 1 : o.a; c.translate(x, y); if (o.rot) c.rotate(o.rot); c.drawImage(im, -w / 2, -w / 2, w, w); c.restore(); return true;
+  }
   var fontAsked = false;
   function font() { if (fontAsked || !window.FontFace) return; fontAsked = true; try { new FontFace('GDTemple', 'url(assets/fonts/cinzel-decorative-900.woff2)', { weight: '900' }).load().then(function (f) { document.fonts.add(f); glyphs = {}; }).catch(function () {}); } catch (e) {} }
   var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
@@ -217,7 +233,10 @@
       var bg = c.createRadialGradient(cx, cy, 40, cx, cy, W * .7); bg.addColorStop(0, th.c[2] + hex(.80 * fr)); bg.addColorStop(.55, 'rgba(44,8,52,' + .78 * fr + ')'); bg.addColorStop(1, 'rgba(12,2,26,' + .9 * fr + ')'); c.fillStyle = bg; c.fillRect(-40, -40, W + 80, H + 80);
       c.globalAlpha = fr; c.globalCompositeOperation = 'lighter'; if (still) rays(c, cx, cy, W * .6, 0, 16, th.c[3] + '2e'); else BACK[backs[hitN < 2 ? 0 : t < SLAM ? 1 : 2]](c, cx, cy, W * .62, t, th); c.globalAlpha = fr; c.globalCompositeOperation = 'source-over';
       // behind the star: the electric dragon sweeps across
-      if (!still) swim(c, A.edragon, W * (-.35 + 1.75 * cl((t - 1.4) / 3)), H * .4 + Math.sin(t * 1.4) * 70, 620 * S, false, t, 46 * S);
+      if (!still && t > 1.3 && t < 4.5) { var ex = W * (-.35 + 1.75 * cl((t - 1.4) / 3)), ey = H * .4 + Math.sin(t * 1.4) * 70; if (!guest(c, 'Electric blue dragon', ex, ey, 680 * S, 1, t, { rot: Math.cos(t * 1.4) * .14 })) swim(c, A.edragon, ex, ey, 620 * S, false, t, 46 * S); }
+      // the jackpot's own 3D co-star: flies in after the second hit, reacts to every hit, then stays beside the star
+      if (t > HITS[1]) { var cu = still ? 1 : back((t - HITS[1]) / .7), hop = tier === 'minor' && !still ? Math.abs(Math.sin(t * 4.2)) : 0;
+        guest(c, CO[tier], cx - side * (W * .75 - (W * .75 - 330 * S) * cu), cy - 40 * S - hop * 60 * S + (still ? 0 : Math.sin(t * 1.9) * 16 * S), (tier === 'major' ? 440 : 360) * S, side, t, { flash: still ? 0 : Math.max(0, .5 - hitAge * 2), hop: { up: hop, sq: tier === 'minor' && !still ? Math.max(0, .3 - hop) * 2 : 0 } }); }
       // the star makes an entrance, then a different move on every hit
       if (t > .45) {
         var kick = Math.exp(-hitAge * 7) * .1, mh = 430 * S, glow = c.createRadialGradient(cx, cy, 20, cx, cy, 330 * S); glow.addColorStop(0, th.c[0] + hex(.6 + kick * 3)); glow.addColorStop(.35, th.c[3] + '88'); glow.addColorStop(1, th.c[3] + '00'); c.fillStyle = glow; c.fillRect(cx - 340 * S, cy - 340 * S, 680 * S, 680 * S);
@@ -230,7 +249,7 @@
       if (t > SLAM && !still && t < END - 1.4 && Math.random() < .75) coins.push({ x: Math.random() * W, y: -30, vx: (Math.random() - .5) * 60, vy: 180 + Math.random() * 200, r: (9 + Math.random() * 12) * S, s: Math.random() * 6, w: 6 + Math.random() * 8 });
       for (i = coins.length - 1; i >= 0; i--) { var k = coins[i]; k.vy += 980 * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.s += k.w * dt; if (k.y > H + 40) { coins.splice(i, 1); continue; } coin(c, k.x, k.y, k.r, k.s); }
       // in front of the star: the Nile serpent comes back the other way
-      if (!still) swim(c, A.serpent, W * (1.4 - 1.85 * cl((t - 3) / 3)), H * .67 + Math.sin(t * 1.7) * 34, 760 * S, true, t, 52 * S);
+      if (!still && t > 2.9 && t < 6.1) { var sx = W * (1.4 - 1.85 * cl((t - 3) / 3)), sy = H * .67 + Math.sin(t * 1.7) * 34; if (!guest(c, 'Nile serpent dragon', sx, sy, 860 * S, -1, t, { rot: Math.cos(t * 1.7) * -.07 })) swim(c, A.serpent, sx, sy, 760 * S, true, t, 52 * S); }
       // clouds: a soft frame that closes in, drifts, then opens again
       var P = cloudPuff(); ring.forEach(function (p) { var far = 1.75 - .75 * fr, x = cx + Math.cos(p.a + Math.sin(t * .3) * .03) * W * .575 * p.r * far + Math.sin(t * .6 + p.d) * 14, y = H / 2 + Math.sin(p.a) * H * .6 * p.r * far + Math.cos(t * .5 + p.d) * 9, s = 250 * p.s * (.94 + .06 * Math.sin(t * .8 + p.d)); c.globalAlpha = fr * .93; c.drawImage(P, x - s * .75, y - s / 2, s * 1.5, s); });
       c.globalAlpha = fr;
@@ -256,7 +275,7 @@
       c.globalAlpha = 1; requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
-    return { stop: function () { alive = false; if (music) music(); } };
+    return { stop: function () { alive = false; if (music) music(); if (window.GDBoss3D) [CO[tier], 'Electric blue dragon', 'Nile serpent dragon'].forEach(function (n) { GDBoss3D.drop('jackpot:' + n); }); } };
   }
   window.JackpotScene = { play: play, event: event, load: load, seconds: END, busy: function () { return !!now1; }, ways: { IN: IN, MOVES: MOVES, WORDS: WORDS, BACK: BACK } };
 })();
