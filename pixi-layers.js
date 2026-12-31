@@ -207,6 +207,24 @@ function electric(v,f,bw,bh,game,pulse){v.eaura.position.set(0,0);v.eaura.width=
  if(game.time-v.zapAt>.07){v.zapAt=game.time;v.zap.clear();const n=2+((Math.random()*3)|0);for(let i=0;i<n;i++){const ax=(Math.random()-.5)*bw*.85,ay=(Math.random()-.5)*bh*.6,bx=ax+(Math.random()-.5)*bw*.5,by=ay+(Math.random()-.5)*bh*.5;zigzag(v.zap,ax,ay,bx,by,26);}
   if(Math.random()<.25)lightAt(f.x+(Math.random()-.5)*bw*.6,f.y+(Math.random()-.5)*bh*.4,0x4fb8ff,340,.12);}}
 // ---- Defeat: caught creatures flash white, spin and shrink away (L3/L4) ----
+// ---- Victory pass (owner, 2026-12-31): every time a 3D boss is beaten it does not just vanish. It flashes and spins where it
+// was caught, swells up, then charges right across the screen in gold light, trailing coins and afterimages, and off the far side.
+const passes=[];
+function victory(v,r,id){const B=root.GDBoss3D;if(!B||B.off||!B.has(v.d3name)||passes.length>1)return false;
+ const s=new P.Sprite(P.Texture.EMPTY);s.anchor.set(.5);s.zIndex=40;const glow=new P.Sprite(tex.glow);glow.anchor.set(.5);glow.blendMode='add';glow.tint=0xffc43a;glow.zIndex=39;
+ const ghosts=[0,1,2].map(()=>{const g=new P.Sprite(P.Texture.EMPTY);g.anchor.set(.5);g.blendMode='add';g.tint=0xffb21e;g.zIndex=38;g.visible=false;return g;});
+ L.legend.addChild(glow,...ghosts,s);const dir=r.x<W/2?1:-1;
+ passes.push({name:v.d3name,key:'win'+id,s,glow,ghosts,x:r.x,y:r.y,x0:r.x,y0:r.y,dir,w:v.d3.width||300,t:0,hist:[],at:0,coin:0,tx:null});lightAt(r.x,r.y,0xfff2b0,520,.45);return true;}
+function passDraw(dt){const B=root.GDBoss3D,calm=!!calmHit?.matches;for(let i=passes.length-1;i>=0;i--){const p=passes[i];p.t+=dt;const HOLD=calm?.3:.75,RUN=calm?1.1:1.7,u=Math.min(1,p.t/HOLD),k=Math.max(0,(p.t-HOLD)/RUN);
+  const done=k>=1||!B||B.off,cv=done?null:B.frame(p.name,p.key,{t:p.t*2.4,dir:p.dir,flash:Math.max(0,1-p.t*2.2)*3,spin:calm||B.BOSSES[p.name].flip?0:(1-(1-u)*(1-u))*Math.PI*2,lag:k>0?-p.dir*.8:0});
+  if(!cv){B?.drop(p.key);for(const x of [p.s,p.glow,...p.ghosts])x.destroy();if(p.tx)p.tx.destroy(true);passes.splice(i,1);continue;}
+  if(!p.tx){p.tx=P.Texture.from(cv);p.s.texture=p.tx;p.ghosts.forEach(g=>g.texture=p.tx);}p.tx.source.update();
+  const e=k*k*(.6+.4*k),far=p.dir>0?W+p.w*1.1:-p.w*1.1;p.x=p.x0+(far-p.x0)*e;p.y=p.y0+(H*.5-p.y0)*Math.min(1,k*2.2)-Math.sin(k*Math.PI)*H*.1+Math.sin(p.t*9)*6*(1-k);
+  const big=p.w*(1+.32*u*(2-u))*(1+.1*Math.sin(p.t*16)*(1-u));p.s.position.set(p.x,p.y);p.s.width=p.s.height=big;p.s.rotation=-p.dir*.16*Math.sin(Math.min(1,k*1.6)*Math.PI)+(B.BOSSES[p.name].flip?Math.sin(u*Math.PI*3)*.22*(1-u):0);
+  p.glow.position.set(p.x,p.y);p.glow.width=p.glow.height=big*1.05;p.glow.alpha=.26+.1*Math.sin(p.t*11);
+  if(quality!=='low'&&p.t-p.at>.05){p.at=p.t;p.hist.unshift([p.x,p.y,big,p.s.rotation]);p.hist.length=Math.min(p.hist.length,8);}
+  p.ghosts.forEach((g,j)=>{const h=p.hist[(j+1)*2];g.visible=k>0&&!!h&&!calm;if(!g.visible)return;g.position.set(h[0],h[1]);g.width=g.height=h[2];g.rotation=h[3];g.alpha=[.2,.12,.07][j];});
+  p.coin-=dt;if(p.coin<=0&&p.x>-40&&p.x<W+40){p.coin=k>0?.07:.16;burst(p.x-p.dir*big*.18,p.y+(Math.random()-.5)*big*.25,0,0xffd24a,k===0&&p.t<.2);}}}
 function defeats(dt){for(let i=dying.length-1;i>=0;i--){const d=dying[i];d.t+=dt;
  if(root.CW?.active){const u=d.t/.17;if(u>=1){d.r.destroy({children:true});dying.splice(i,1);continue}d.r.scale.set(1+.38*u);d.r.rotation=Math.sin(d.t*90)*.07;if(d.v.flash&&!d.v.mesh)d.v.flash.alpha=u;continue}// CashWorld: swells, flashes, then pops into coins
  const u=d.t/.45;if(u>=1){d.r.destroy({children:true});dying.splice(i,1);continue}
@@ -235,12 +253,13 @@ function stepFortune(game,dt,now){const on=game.fish.some(f=>f.giant||f.monk),cf
 let trailAcc=0;
 // ---- 3D bosses (vendor/boss3d.js): only the ones listed in assets/models/index.json; the rest keep the flat art ----
 let models=null;
-function bossModels(){if(models||!opt.swim)return;models=new Set();fetch('assets/models/index.json').then(r=>r.ok?r.json():[]).then(list=>{if(!list.length)return;const s=document.createElement('script');s.src='vendor/boss3d.js';s.onload=()=>{list.forEach(n=>models.add(n));};document.head.appendChild(s);}).catch(()=>{});}
+function bossModels(){if(models||!opt.swim)return;models=new Set();fetch('assets/models/index.json').then(r=>r.ok?r.json():[]).then(list=>{if(!list.length)return;const s=document.createElement('script');s.src='vendor/boss3d.js';s.onload=()=>{list.forEach(n=>{models.add(n);root.GDBoss3D?.load(n);});};document.head.appendChild(s);}).catch(()=>{});}
 function flat3D(v){if(v.d3on){v.d3on=false;v.d3.visible=v.d3s.visible=false;v.body.visible=true;}return false;}
-function boss3D(v,f,s,game){const B=root.GDBoss3D;if(!B||!models.has(f.name)||B.off)return flat3D(v);if(!B.has(f.name)){B.load(f.name);return false;}
+function wait3D(v,f){if(f.age>8)return false;for(const x of [v.body,v.flash,v.cast])if(x&&!x.destroyed)x.visible=false;return true;}
+function boss3D(v,f,s,game){const B=root.GDBoss3D;if(!B||!models.has(f.name)||B.off)return flat3D(v);if(!B.has(f.name)){B.load(f.name);return wait3D(v,f);}
  const cv=B.frame(f.name,f.id,{t:f.swim??game.time,dir:f.dir,flash:v.flashT*4,hop:f.kind==='toad'?root.GDSwim.hop(f.age):null,lag:Math.max(-1,Math.min(1,-(f.turn||0)*2))});if(!cv)return false;
  if(!v.d3){const tx=P.Texture.from(cv);v.d3=new P.Sprite(tx);v.d3s=new P.Sprite(tx);for(const x of [v.d3s,v.d3]){x.anchor.set(.5);}v.d3s.tint=0x05000f;v.d3s.alpha=.36;v.root.addChildAt(v.d3s,0);v.root.addChildAt(v.d3,v.root.getChildIndex(v.body)+1);}
- v.d3on=true;v.d3cv=cv;v.d3box=B.box(f.name);v.d3.texture.source.update();const free=root.GDSwim.FREE.has(f.kind),w=s*B.size(f.name),hit=1+v.flashT*.5;v.d3.width=v.d3.height=w*hit;v.d3s.width=v.d3s.height=w;
+ v.d3on=true;v.d3name=f.name;v.d3cv=cv;v.d3box=B.box(f.name);v.d3.texture.source.update();const free=root.GDSwim.FREE.has(f.kind),w=s*B.size(f.name),hit=1+v.flashT*.5;v.d3.width=v.d3.height=w*hit;v.d3s.width=v.d3s.height=w;
  const tilt=free?0:f.dir*(f.pitch||0);v.d3.rotation=tilt;v.d3s.rotation=tilt;v.d3s.position.set(20,s*.12+30);
  for(const x of [v.body,v.flash,v.cast,v.tw?.outer,v.tw?.inner,v.tw?.hot])if(x&&!x.destroyed)x.visible=false;return true;}
 // The character's own outline in solid white, drawn over it while a hit burns.
@@ -289,7 +308,7 @@ function drawFish(game,dt){const seen=new Set();
    v.body.tint=v.flashT>.03?0xff7a55:0xffffff;trail(f,game);
    const ph=v.phx;if(ph){const tt=quietBird?.matches?1.2:game.time+f.phase,pw=s*3.05,pk=pw/ph.mesh.__w,beat=Math.sin(tt*root.GDSwim.BEAT);ph.t=tt;animatePhoenix(ph.mesh,tt);
     // one rigid pair, level and steady: only the wings, the fire and the koi's tail move
-    const px=f.dir*s*2.3,py=-s*.08;ph.g.position.set(px,py);ph.rot=0;ph.mesh.rotation=ph.rot;
+    const px=f.dir*s*(v.d3on?2.95:2.3),py=-s*.08;ph.g.position.set(px,py);ph.rot=0;ph.mesh.rotation=ph.rot;
     ph.mesh.scale.set(f.dir*pk,pk);ph.shadow.scale.copyFrom(ph.mesh.scale);ph.shadow.rotation=ph.rot;ph.shadow.position.set(26,44);fireDraw(ph.tw,ph.mesh,tt,quality==='low');
     if(ph.cloak){const c=ph.cloak,u=c.__fire.resources.fire.uniforms,big=app.stage.scale.x||1;c.scale.copyFrom(ph.mesh.scale);c.rotation=ph.rot;u.uTime=tt;u.uDir=f.dir;u.uPower=pw*.36*big*(1+.12*beat);c.visible=!quietBird?.matches;}
     ph.aura.width=pw*1.9;ph.aura.height=pw*1.7;ph.aura.alpha=.55+.15*beat;ph.core.position.set(f.dir*pw*.1,0);ph.core.width=pw*.62;ph.core.height=pw*.3;ph.core.alpha=.5+.15*beat;
@@ -313,8 +332,9 @@ function drawFish(game,dt){const seen=new Set();
   v.root.zIndex=f.giant||f.monk?5:f.kind?(f.special?3.5:1+(f.depth||0)):f.special?3:2;}
  L.fish.sortableChildren=true;
  for(const [id,v] of fishViews)if(!seen.has(id)){if(v.d3)root.GDBoss3D?.drop(id);v.under.destroy({children:true});const r=v.root;fishViews.delete(id);
-  if(r.x>-60&&r.x<W+60&&r.y>-60&&r.y<H+60){dying.push({r,v,t:0,dir:Math.sign(v.body.scale.x)||1});v.flashT=.12;}else r.destroy({children:true});}
- defeats(dt);}
+  if(v.d3on&&r.x>-60&&r.x<W+60&&r.y>-60&&r.y<H+60&&victory(v,r,id)){r.destroy({children:true});}
+  else if(r.x>-60&&r.x<W+60&&r.y>-60&&r.y<H+60){dying.push({r,v,t:0,dir:Math.sign(v.body.scale.x)||1});v.flashT=.12;}else r.destroy({children:true});}
+ defeats(dt);passDraw(dt);}
 
 // ---- Bending characters (swim.js): body, white hit flash and cast shadow share one moving mesh ----
 const lookProfile=f=>{const t=f.look&&texOf(opt.art[f.look]);return t?{baseWidth:t.width,width:t.width,height:t.height,frames:1,fps:1}:null;};
@@ -363,13 +383,13 @@ function showFx(v,f,q,calm){
 }
 // The Nile serpent as the owner's 3D model (Meshy): the same five entrances. The model follows its path, turns around in 3D
 // when it doubles back, rears up for the roar, and keeps the old-console reveal: chunky pixels, colour cycling, afterimages.
-function show3D(v,f,s,game,dt){const B=root.GDBoss3D,S=root.GDSwim;if(!B||!models||!models.has(f.name)||B.off)return flat3D(v);if(!B.has(f.name)){B.load(f.name);return false;}
+function show3D(v,f,s,game,dt){const B=root.GDBoss3D,S=root.GDSwim;if(!B||!models||!models.has(f.name)||B.off)return flat3D(v);if(!B.has(f.name)){B.load(f.name);return wait3D(v,f);}
  const q=v.show||(v.show={hist:[],at:0,ghosts:[],roared:false,in:false}),calm=!!calmHit?.matches,cs=Math.cos(f.h);q.face=cs>.3?1:cs<-.3?-1:(q.face||f.dir);
  const cv=B.frame(f.name,f.id,{t:f.swim,dir:q.face,flash:v.flashT*4,lag:0});if(!cv)return false;
  if(!v.d3){const tx=P.Texture.from(cv);q.tx=tx;v.d3=new P.Sprite(tx);v.d3s=new P.Sprite(tx);q.g3=[0x2dff9a,0x18b8ff,0xffb21e].map(t=>{const g=new P.Sprite(tx);g.anchor.set(.5);g.blendMode='add';g.tint=t;g.visible=false;return g;});
   for(const x of [v.d3s,v.d3])x.anchor.set(.5);v.d3s.tint=0x05000f;v.d3s.alpha=.36;v.root.addChildAt(v.d3s,0);q.g3.forEach(g=>v.root.addChild(g));v.root.addChild(v.d3);
   q.pix=[26,40,64,104].map(d=>{const c=document.createElement('canvas');c.width=c.height=d;const t=P.Texture.from(c);t.source.scaleMode='nearest';return {c,g:c.getContext('2d'),t,d};});}
- v.d3on=true;v.d3cv=cv;v.d3box=B.box(f.name);q.tx.source.update();v.rot=0;
+ v.d3on=true;v.d3name=f.name;v.d3cv=cv;v.d3box=B.box(f.name);q.tx.source.update();v.rot=0;
  let rot=q.face>0?f.h:f.h-Math.PI;rot=Math.atan2(Math.sin(rot),Math.cos(rot));rot=Math.max(-1.1,Math.min(1.1,rot));const up=S.rearUp(f);rot-=q.face*up*.34;q.rot=q.rot===undefined?rot:q.rot+(rot-q.rot)*Math.min(1,dt*7);
  const u=Math.min(1,Math.max(0,f.d/(f.poseD*.9))),grow=f.portal?.3+.7*u*u*(3-2*u):1,w=s*B.size(f.name)*grow*(1+.13*up),hit=1+v.flashT*.5;
  const shown=f.portal?1.5:1.25,step=Math.floor(f.age/shown*5),px=!calm&&step<q.pix.length?q.pix[step]:null;

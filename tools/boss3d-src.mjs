@@ -11,7 +11,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 // yaw turns the model so its head points right. kind picks the movement. w: width on the table, in character sizes.
 // flip: a model made to be seen from the front (monks, toad). Heading left it is mirrored, never turned to show its back.
 const BOSSES = {
-  'Lucky monk': { file: 'lucky-monk', yaw: 0, kind: 0, w: 2.45, h: 1, flip: true }, 'Golden lucky monk': { file: 'golden-monk', yaw: 0, kind: 0, w: 2.7, h: 1, flip: true },
+  'Lucky monk': { file: 'golden-monk', yaw: 0, kind: 0, w: 2.45, h: 1, flip: true }, 'Golden lucky monk': { file: 'golden-monk', yaw: 0, kind: 0, w: 2.7, h: 1, flip: true },
   'Golden phoenix': { file: 'golden-phoenix', yaw: 90, kind: 1, w: 3.6, h: 1.05 }, 'Nile serpent dragon': { file: 'nile-serpent', yaw: 90, kind: 2, w: 5.4, h: .62 },
   'Electric blue dragon': { file: 'electric-dragon', yaw: 90, kind: 2, w: 4.6, h: .8 }, 'Golden toad': { file: 'golden-toad', yaw: 0, kind: 3, w: 2.4, h: 1.05, flip: true },
 };
@@ -68,7 +68,7 @@ function frame(name, id, o) {
   v.used = ++tick; v.face += (o.dir - v.face) * .12;                                         // turns around in 3D instead of flipping
   b.uni.uT.value = o.t; b.uni.uLag.value = o.lag || 0; const hop = o.hop || { up: 0, sq: 0 };
   const flip = !!b.d.flip;
-  b.root.rotation.set(.08 + .05 * Math.sin(o.t * .9), flip ? .16 * Math.sin(o.t * .7) : (1 - v.face) * Math.PI / 2 + .2 * Math.sin(o.t * .7) + (v.face > 0 ? -.16 : .16), 0); b.root.scale.set(1 + .13 * hop.sq, 1 - .15 * hop.sq, 1 + .13 * hop.sq);
+  b.root.rotation.set(.08 + .05 * Math.sin(o.t * .9), (o.spin || 0) + (flip ? .16 * Math.sin(o.t * .7) : (1 - v.face) * Math.PI / 2 + .2 * Math.sin(o.t * .7) + (v.face > 0 ? -.16 : .16)), 0); b.root.scale.set(1 + .13 * hop.sq, 1 - .15 * hop.sq, 1 + .13 * hop.sq);
   for (const n in ready) if (ready[n]) ready[n].root.visible = n === name; key.intensity = 2.6 + (o.flash || 0) * 9;
   cam.position.set(0, 0, 1.42 / 2 / Math.tan(12 * Math.PI / 180)); cam.lookAt(0, 0, 0); R.render(scene, cam); v.g.setTransform(1, 0, 0, 1, 0, 0); v.g.clearRect(0, 0, S, S);
   if (flip) { const k = Math.sign(v.face || 1) * Math.max(.06, Math.abs(v.face)); v.g.setTransform(k, 0, 0, 1, S / 2 * (1 - k), 0); }
