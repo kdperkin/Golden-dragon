@@ -190,14 +190,13 @@
     }
     const names = new Set();
     for (const f of game.fish) if (CW.targets[f.name] && !f.decor && !f.cwClaimed && (CW.targets[f.name] >= 25 || f.cwHits)) names.add(f.name);
-    const list = [...names].map(name => [name, payTimes(name)]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const list = [...new Set([...names].map(payTimes))].sort((a, b) => b - a).slice(0, 6);   // numbers only, each once
     const key = list.join('|');
     if (key === multsKey) return;
     multsKey = key;
-    bar.replaceChildren(...list.map(([name, times]) => {
-      const chip = document.createElement('span'), label = document.createElement('b'), pic = art[fishArt[name]];
-      chip.style.cssText = 'display:flex;align-items:center;gap:.4cqw;height:4.6cqw;padding:0 1cqw;border-radius:99px;border:.18cqw solid #ffd873;background:#1c0730d9';
-      if (pic && pic.src) { const i = document.createElement('img'); i.src = pic.src; i.alt = name; i.style.cssText = 'width:4.4cqw;height:3.9cqw;object-fit:contain'; chip.append(i); }
+    bar.replaceChildren(...list.map(times => {
+      const chip = document.createElement('span'), label = document.createElement('b');
+      chip.style.cssText = 'display:flex;align-items:center;height:4.6cqw;padding:0 1.6cqw;border-radius:99px;border:.18cqw solid #ffd873;background:#1c0730d9';
       label.textContent = '×' + times; label.style.cssText = 'font:900 1.8cqw/1 system-ui;color:#ffdc60';
       chip.append(label); return chip;
     }));
