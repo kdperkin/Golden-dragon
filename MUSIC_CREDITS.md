@@ -1,5 +1,14 @@
-# Suggested soundtrack — not bundled
-“Desert City” — Kevin MacLeod (incompetech.com), ISRC USUAN1100564, Creative Commons Attribution 4.0 International.
-Source: https://www.incompetech.com/music/royalty-free/index.html?isrc=USUAN1100564
-License: https://creativecommons.org/licenses/by/4.0/
-Download the music from the artist, then import it in Audio & Music. Include the attribution above and note any edits if distributed with your game. The track is not in this ZIP; downloading it was blocked by the build environment. No AI-generated music was substituted. The app's own procedural sound effects are non-musical.
+# Golden Dragon table soundtrack
+
+The Web Audio score in audio.js supplies three original instrumental loops. These use synthesized voices and percussion without samples from existing recordings.
+
+| Menu selection | Tempo | Arrangement |
+| --- | --- | --- |
+| Lantern Run | 116 BPM | Retro arcade drums, pentatonic plucks and flute answers |
+| After Hours | 84 BPM | R&B electric keys, relaxed bass and syncopated drums |
+| Blue Room | 104 BPM | Swing pulse, extended jazz chords and flute |
+| Off | — | Keep effects available without music |
+
+Enable Sound in the CashWorld menu or tap Music. Further taps cycle the score. The practice player retains local file import. The archived Orbital Soul collection and R&B playlist are link lists. No linked recordings or third-party songs are bundled. No external music service is required.
+
+The slot cabinets also bundle MP3 renders of these three original synthesized loops in `assets/audio/`. Playback is opt-in through the Music button, with track selection and pause on page visibility changes. No external music downloads are required.
