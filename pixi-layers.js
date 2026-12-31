@@ -47,6 +47,32 @@ async function init(o){
  build();GDPixi.active=true;return true;
 }
 
+// The tank (owner, 2026-12-30: closed in like his reference videos). The rocks, columns and coral around the temple floor
+// stand in FRONT of the swimming fish, dark rock sits nearer still at the edges, and a warm pool of light fills the middle.
+// Bosses, cannons, shots and coins stay in front of it. Shapes are traced on the temple art at 1280 x 720.
+const RIM=[
+ [[0,0],[66,0],[110,86],[176,186],[206,186],[276,196],[232,214],[182,240],[132,250],[138,292],[92,300],[38,322],[40,350],[52,352],[84,372],[102,398],[98,418],[120,440],[122,486],[146,540],[166,566],[168,606],[196,604],[222,566],[262,558],[296,574],[280,622],[326,628],[392,626],[404,680],[442,684],[470,672],[560,684],[588,720],[0,720]],
+ [[1280,0],[1246,0],[1206,96],[1164,186],[1168,164],[1120,154],[1074,170],[1082,196],[1044,216],[1112,226],[1160,252],[1168,280],[1206,290],[1198,306],[1232,340],[1254,354],[1184,370],[1156,404],[1172,432],[1192,480],[1116,488],[1118,516],[1138,548],[1146,574],[1088,574],[1034,606],[1030,622],[972,616],[944,664],[920,632],[892,634],[894,668],[860,672],[850,706],[700,712],[690,720],[1280,720]]];
+let rim,rimMask,rimShade,nearRock,rimWalls;
+function buildFrame(stage){
+ L.frame=new P.Container({label:'L3b-tank-frame'});stage.addChildAt(L.frame,stage.getChildIndex(L.legend));
+ const shape=(g,fill,dx=0)=>{g.fillStyle=fill;for(const poly of RIM){g.beginPath();poly.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x+dx,y));g.closePath();g.fill();}};
+ const soft=(blur,paint)=>canvasTex(1280,720,(g,w,h)=>{g.filter=`blur(${blur}px)`;paint(g,w,h);});
+ const put=t=>{const sp=new P.Sprite(t);sp.anchor.set(.5);sp.position.set(W/2,H/2);L.frame.addChild(sp);return sp;};
+ rimShade=put(soft(26,g=>{g.lineJoin='round';g.lineWidth=46;g.strokeStyle='rgba(6,0,18,.72)';shape(g,'rgba(6,0,18,.72)');for(const poly of RIM){g.beginPath();poly.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y));g.stroke();}}));
+ rimMask=put(soft(1.6,g=>shape(g,'#fff')));
+ rim=put(P.Texture.EMPTY);rim.tint=0xcdbce0;rim.mask=rimMask;
+ rimWalls=put(canvasTex(512,288,(g,w,h)=>{g.save();g.translate(w/2,h/2);g.scale(1,h/w);const r=g.createRadialGradient(0,0,w*.33,0,0,w*.66);r.addColorStop(0,'rgba(7,1,20,0)');r.addColorStop(.45,'rgba(7,1,20,.38)');r.addColorStop(1,'rgba(7,1,20,.94)');g.fillStyle=r;g.fillRect(-w,-w,w*2,w*2);g.restore();const t=g.createLinearGradient(0,0,0,h*.2);t.addColorStop(0,'rgba(7,1,20,.7)');t.addColorStop(1,'rgba(7,1,20,0)');g.fillStyle=t;g.fillRect(0,0,w,h*.2);}));
+ nearRock=put(soft(5,(g,w)=>{g.translate(w,0);g.scale(-1,1);shape(g,'#0b0416');}));      // the same outline mirrored, out of focus, right by the glass
+ const warm=new P.Sprite(radial(256,[[0,'rgba(255,196,120,.55)'],[.5,'rgba(255,150,90,.2)'],[1,'rgba(255,120,80,0)']]));
+ warm.anchor.set(.5);warm.position.set(W/2,H*.5);warm.width=W*.8;warm.height=H*.95;warm.blendMode='add';warm.alpha=.34;L.water.addChild(warm);
+}
+function stepFrame(now,w,h,tex){
+ if(tex&&rim.texture!==tex)rim.texture=tex;
+ for(const sp of [rim,rimMask,rimShade]){sp.width=w;sp.height=h;}
+ rimWalls.width=W*1.02;rimWalls.height=H*1.02;
+ nearRock.width=w*1.2;nearRock.height=h*1.24;nearRock.x=W/2+5*Math.sin(now*.3);nearRock.y=H/2+3*Math.cos(now*.23);    // a slow drift gives depth
+}
 function build(){
  const stage=app.stage;L={};
  for(const n of ['ocean','scenery','water','fish','fx'])L[n]=new P.Container({label:'layer-'+n});
@@ -81,13 +107,14 @@ function build(){
  const pool=radial(256,[[0,'rgba(255,255,255,.9)'],[.45,'rgba(255,255,255,.3)'],[1,'rgba(255,255,255,0)']]);
  for(const [c,a,sz] of [[0x7fe6ff,.16,700],[0xffd27a,.14,620],[0xc58aff,.12,760]]){const l=new P.Sprite(pool);l.anchor.set(.5);l.blendMode='add';l.tint=c;l.alpha=a;l.width=l.height=sz;l.ph=Math.random()*7;l.base=a;lightPools.push(l);L.water.addChild(l);}
  // bright rippling band where the light enters at the surface
- surface=new P.TilingSprite({texture:canvasTex(256,64,(g,w,h)=>{const lg=g.createLinearGradient(0,0,0,h);lg.addColorStop(0,'rgba(220,250,255,.9)');lg.addColorStop(1,'rgba(220,250,255,0)');g.fillStyle=lg;for(let x=0;x<w;x+=2){const y=h*(.35+.25*Math.sin(x/w*Math.PI*6)+.1*Math.sin(x/w*Math.PI*14));g.fillRect(x,0,2,y);}}),width:W,height:90});
+ surface=new P.TilingSprite({texture:canvasTex(256,64,(g,w,h)=>{const lg=g.createLinearGradient(0,0,0,h);lg.addColorStop(0,'rgba(220,250,255,.9)');lg.addColorStop(1,'rgba(220,250,255,0)');for(let x=0;x<w;x++){const y=h*(.55+.3*Math.sin(x/w*Math.PI*6)+.1*Math.sin(x/w*Math.PI*14)),c=g.createLinearGradient(0,0,0,y);c.addColorStop(0,'rgba(220,250,255,.75)');c.addColorStop(.5,'rgba(220,250,255,.2)');c.addColorStop(1,'rgba(220,250,255,0)');g.fillStyle=c;g.fillRect(x,0,1,y);}}),width:W,height:90});
  surface.texture.source.addressMode='repeat';surface.blendMode='add';surface.alpha=.32;L.water.addChild(surface);
  const rt=rayTex();for(let i=0;i<7;i++){const r=new P.Sprite(rt);r.anchor.set(.5,0);r.blendMode='add';r.alpha=.12;r.x=(110+i*180)*W/1280;r.y=-30;r.width=170+(i%3)*60;r.height=H*1.05;r.rotation=-.18+i*.03;rays.push(r);L.water.addChild(r);}
  const mote=radial(32,[[0,'rgba(255,245,210,1)'],[.4,'rgba(255,235,170,.35)'],[1,'rgba(255,235,170,0)']]);
  for(let i=0;i<60;i++){const m=new P.Sprite(mote);m.anchor.set(.5);m.blendMode='add';m.x=Math.random()*W;m.y=Math.random()*H;m.scale.set(.15+Math.random()*.35);m.alpha=.25+Math.random()*.4;m.vx=(Math.random()-.5)*8;m.vy=-4-Math.random()*10;m.ph=Math.random()*7;motes.push(m);L.water.addChild(m);}
  vignette=new P.Sprite(canvasTex(512,288,(g,w,h)=>{const r=g.createRadialGradient(w/2,h/2,h*.35,w/2,h/2,w*.62);r.addColorStop(0,'rgba(10,0,25,0)');r.addColorStop(1,'rgba(10,0,25,.62)');g.fillStyle=r;g.fillRect(0,0,w,h);}));
  vignette.width=W;vignette.height=H;L.water.addChild(vignette);
+ buildFrame(stage);
  // shared textures for layers 4 and 5
  tex.glow=radial(128,[[0,'rgba(255,255,255,.95)'],[.35,'rgba(255,255,255,.45)'],[1,'rgba(255,255,255,0)']]);
  tex.shadow=radial(128,[[0,'rgba(0,0,12,.85)'],[.6,'rgba(0,0,12,.35)'],[1,'rgba(0,0,12,0)']]);
@@ -354,7 +381,7 @@ let lastT=0;
 function render(game,x={}){if(!GDPixi.active)return;const now=performance.now()/1000,raw=lastT?now-lastT:.016,dt=Math.min(.05,raw);lastT=now;if(document.visibilityState==='visible')trackQuality(raw*1000);const frozen=game.time<game.freezeUntil;
  // Layer 1
  const bt=texOf(opt.art.temple);if(bt&&bgSprite.texture!==bt){bgSprite.texture=bt;edgeSprite.texture=bt;}
- const br=1.015+.008*Math.sin(now*.25);const bh=Math.max(H,W*9/16)*br;bgSprite.width=W*br;bgSprite.height=bh;edgeSprite.width=W*br;edgeSprite.height=bh;
+ const br=1.015+.008*Math.sin(now*.25);const bh=Math.max(H,W*9/16)*br;bgSprite.width=W*br;bgSprite.height=bh;edgeSprite.width=W*br;edgeSprite.height=bh;stepFrame(now,W*br,bh,bt);
  tint.clear().rect(0,0,W,H).fill({color:[0x240c28,0x421075,0x724c12][game.room]??0x240c28,alpha:[.15,.26,.19][game.room]??.15});
  // Layer 2
  edgeDisp.x=(now*14)%512;edgeDisp.y=Math.sin(now*.6)*30;
