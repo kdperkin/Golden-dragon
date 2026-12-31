@@ -125,7 +125,6 @@ html.cw #front{container-type:size}
 
   const GAMES = [
     { id: 'mummy', name: 'Cleopatra’s Mummy', kind: 'Fish table', play: () => GDShell.enter(0) },
-    { id: 'depths', name: 'Amethyst Depths', kind: 'Fish table', play: () => GDShell.enter(1) },
     { id: 'dynasty', name: 'Golden Dynasty', kind: '243-ways slot', play: go('fortune-ways.html') },
     { id: 'slots', name: 'Golden Slots', kind: 'Slot machines', play: go('slots.html') },
   ];
