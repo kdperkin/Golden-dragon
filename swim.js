@@ -26,6 +26,7 @@
     const k = f.kind = kindOf(f.name), big = f.giant || f.monk, R = f.size * (f.monk ? 4.2 : f.giant ? 2.8 : 1.7);
     f.depth = big ? 3 : f.special ? 2 : f.school ? 0 : Math.floor(r() * 3);
     if (!big && !f.special && !f.school) f.size *= [.84, 1, 1.14][f.depth];
+    if (f.phoenix) f.steady = true;                                    // the phoenix and monk fly level
     if (f.name === 'Nile serpent dragon') f.size *= .8;                // still the longest thing on the table
     f.v0 = f.v = f.speed * (FREE.has(k) ? 1.25 : 1.1); f.turn = 0; f.swim = r() * 10; f.w1 = .35 + r() * .4; f.w2 = r() * TAU;
     if (FREE.has(k)) {
@@ -39,7 +40,7 @@
       f.way.push({ x: far ? W + R * 3 : -R * 3, y: H * (.15 + r() * .7), out: true });
       if (!inside) f.h = Math.atan2(f.way[0].y - f.y, f.way[0].x - f.x);
       f.maxTurn = big ? .5 : f.size > 70 ? .75 : 1.15;
-    } else { f.baseY = f.y = big ? H * (.36 + r() * .26) : 140 + r() * 430; f.h = f.dir > 0 ? 0 : Math.PI; f.amp = Math.min(big ? 62 : 34 + r() * 46, .42 * f.v0 / f.w1); }   // never steeper than a gentle climb
+    } else { f.baseY = f.y = big ? H * (.36 + r() * .26) : 140 + r() * 430; f.h = f.dir > 0 ? 0 : Math.PI; f.amp = Math.min(big ? 62 : 34 + r() * 46, .42 * f.v0 / f.w1);  if (f.steady) f.amp *= .3; }   // never steeper than a gentle climb
     f.dir = Math.cos(f.h) >= 0 ? 1 : -1;
   }
   function move(f, dt, t) {
@@ -83,13 +84,14 @@
     for (let i = 0; i < n; i++) { a = -.12 + .62 * swing + (s * (i + .5) / n) * 2.5 * late; x += Math.sin(a) * s / n; y += Math.cos(a) * s / n; }
     const lift = 1 - .1 * (.5 + .5 * Math.cos(w)), wx = .6 + x + c * Math.cos(a * .8), wy = mid + side * (.07 + y * lift - c * Math.sin(a * .8) * .75);
     const tail = ss(.44, .04, u) * (1 - on);
-    out[0] = u + (wx - u) * on - tail * .02 * Math.cos(w * .8 - u * 6);
-    out[1] = v + (wy - v) * on + tail * .07 * Math.sin(w * .8 + u * 9) + .01 * Math.sin(w * .5) * ss(.82, 1, u);
+    // body, head and tail stay straight; the tail only fans open and shut a little with the beat
+    out[0] = u + (wx - u) * on;
+    out[1] = v + (wy - v) * on + tail * (v - .5) * .07 * Math.sin(w);
   }
   const NX = 24, NY = 10, sx = new Float32Array(NX), sy = new Float32Array(NX), sc = new Float32Array(NX), sn = new Float32Array(NX), sz = new Float32Array(NX);
   /** rest: the mesh's rest points; out: where to write; w,h: frame size; L: body length in the frame; f: the character; k: screen scale. */
   function bend(rest, out, w, h, L, f, k) {
-    if (f.kind === 'bird') { const o = [0, 0], lag = cl(-(f.turn || 0) * .55, -.5, .5); for (let i = 0; i < rest.length; i += 2) { wing(rest[i] / w, rest[i + 1] / h, f.swim, o); const b = cl(.5 - o[0], 0, .6); out[i] = o[0] * w; out[i + 1] = (o[1] - lag * b * b * 1.6) * h; } return; }
+    if (f.kind === 'bird') { const o = [0, 0], lag = cl(-(f.turn || 0) * .25, -.2, .2); for (let i = 0; i < rest.length; i += 2) { wing(rest[i] / w, rest[i + 1] / h, f.swim, o); const b = cl(.5 - o[0], 0, .6); out[i] = o[0] * w; out[i + 1] = (o[1] - lag * b * b * 1.6) * h; } return; }
     const t = f.swim, kind = f.kind, size = f.size, free = FREE.has(kind), dragon = kind === 'dragon';
     if (dragon || kind === 'bird') L = w * .95;                       // these fill the whole frame
     const fast = kind === 'top' || kind === 'side' ? cl(9.5 - size * .045, 4.2, 9) : dragon ? 3.4 : kind === 'topray' || kind === 'ray' ? 3 : kind === 'bird' ? 3.4 : 3.6;

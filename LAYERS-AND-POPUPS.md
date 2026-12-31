@@ -94,3 +94,5 @@ Slots and Fortune Ways include cabinet palettes, opt-in original MP3 playback an
 
 - The rainbow fire phoenix tows the lucky monk's koi on two burning gold ropes. Wings sweep from swept back to curled forward (swim.js wing), with two fire glows and embers. The Golden phoenix uses the same wings and fire.
 - vendor/boss3d.js (source tools/boss3d-src.mjs) draws Meshy models as animated 3D bosses. To add one: node tools/make-boss-models.mjs in.glb assets/models/<name>.glb, then add the character's name to assets/models/index.json. File names are in BOSSES in the source. A boss that is not listed keeps the flat art.
+
+- The phoenix and monk fly level as one piece: only the wings, the fire and the koi's tail move. On the CashWorld table the moving water light is drawn under the bosses, so it no longer ripples over them.
