@@ -190,7 +190,7 @@
       if (!who) { fundsStatus('Enter the name or handle you paid from.'); input.focus(); return; }
       paid.disabled = true; fundsStatus('Sending…');
       try {
-        await api('/api/cashier/load', { method: 'POST', body: JSON.stringify({ amount: fundsAmount, method: o.key, senderHandle: who }) });
+        await api('/api/cashier/load', { method: 'POST', body: JSON.stringify({ amount: fundsAmount, method: o.key, senderHandle: who, game: 'golden-slots' }) });
         $('cwFundsBody').innerHTML = '';
         $('cwFundsSub').textContent = 'Request sent. Your ' + money(fundsAmount) + ' is added as soon as it is approved.';
         fundsStatus('');
