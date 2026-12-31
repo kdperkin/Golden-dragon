@@ -96,6 +96,9 @@ function build(){
  tex.ring=canvasTex(256,256,(g,w)=>{g.strokeStyle='rgba(255,255,255,1)';g.lineWidth=10;g.shadowColor='#fff';g.shadowBlur=18;g.beginPath();g.arc(w/2,w/2,w/2-20,0,Math.PI*2);g.stroke();});
  causTop=new P.TilingSprite({texture:ct,width:W,height:H});causTop.tileScale.set(1.9);causTop.alpha=.08;causTop.blendMode='add';
  causTop.alpha=.06;L.lights=new P.Container({label:'L4-top-water-light'});stage.addChildAt(L.lights,root.GDSwim&&opt.swim?stage.getChildIndex(L.fish):stage.getChildIndex(L.cannons));L.lights.addChild(causTop);
+ if(root.GDSwim&&opt.swim){// Fish go behind the scenery: this group only shows where the floor and open water are (tools/make-scenery-mask.py)
+  L.behind=new P.Container({label:'L3-behind-scenery'});stage.addChildAt(L.behind,stage.getChildIndex(L.under));L.behind.addChild(L.under,L.lights,L.fish);
+  L.near=new P.Container({label:'L3b-near-fish'});L.near.sortableChildren=true;stage.addChildAt(L.near,stage.getChildIndex(L.legend));}
  flash=new P.Sprite(P.Texture.WHITE);flash.width=W;flash.height=H;flash.blendMode='add';flash.tint=0xffe2a0;flash.alpha=0;L.fx.addChild(flash);
  // layer 5 pieces: cannons, shots, laser
  beamG=new P.Graphics();beamG.blendMode='add';L.shots.addChild(beamG);
@@ -222,7 +225,7 @@ function fishView(f){let v=fishViews.get(f.id);if(v)return v;
   const pts=[];for(let i=0;i<=6;i++){const a=i*Math.PI/3;pts.push(Math.cos(a)*s*1.18,Math.sin(a)*s*1.18)}t.ring.poly(pts).stroke({width:2.5,color:0xffa6f1,alpha:.7});
   t.ring2=new P.Sprite(tex.ring);t.ring2.anchor.set(.5);t.ring2.blendMode='add';t.ring2.tint=0xff59de;t.ring2.width=t.ring2.height=s*2.7;t.ring.blendMode='add';}
  if(t.eaura)t.under.addChild(t.eaura);if(t.swim)t.shadow.visible=false;t.under.addChild(t.shadow,t.glow);if(t.swim)t.root.addChild(t.cast);if(t.ring)t.under.addChild(t.ring2,t.ring);t.root.addChild(t.body);if(t.tw)t.root.addChild(t.tw.hot);if(!t.mesh||t.swim)t.root.addChild(t.flash);if(t.zap)t.root.addChild(t.zap);if(t.phx)t.root.addChild(t.phx.reins,t.phx.g);
- L.under.addChild(t.under);(t.legend?L.legend:L.fish).addChild(t.root);fishViews.set(f.id,t);return t;}
+ L.under.addChild(t.under);(t.legend?L.legend:L.near&&f.near?L.near:L.fish).addChild(t.root);fishViews.set(f.id,t);return t;}
 
 function drawFish(game,dt){const seen=new Set();
  for(const f of game.fish){const key=opt.fishArt[f.name],lp=lookProfile(f),p=lp||opt.profiles[key],fr=lp?[texOf(opt.art[f.look])]:key&&frames(key);// Late atlases must not leave an invisible target in the arena.
@@ -350,11 +353,12 @@ function drawBeams(game,x){beamG.clear();for(const e of game.effects){if(e.kind!
   trace(paths.core,26,0x7d29d6,.25);trace(paths.core,12,0x9541ef,.55);trace(paths.core,5,0xe6a6ff,1);trace(paths.core,2,0xfff5ff,1);for(const b of paths.branches)trace(b,1.5,0xb29bff,.7);
   beamG.circle(sx,sy,10).fill({color:0xffffff,alpha:.8*fade});beamG.circle(ex,ey,16).fill({color:0xeed2ff,alpha:.6*fade});
   if(Math.random()<.35)lightAt(ex,ey,0xb070ff,260,.18);if(Math.random()<.2)lightAt((sx+ex)/2,(sy+ey)/2,0x9a5cff,360,.15);}}
-let lastT=0;
+let lastT=0,floorMask=null;const stageOf=()=>app.stage;
 function render(game,x={}){if(!GDPixi.active)return;const now=performance.now()/1000,raw=lastT?now-lastT:.016,dt=Math.min(.05,raw);lastT=now;if(document.visibilityState==='visible')trackQuality(raw*1000);const frozen=game.time<game.freezeUntil;
  // Layer 1
  const bt=texOf(opt.art.temple);if(bt&&bgSprite.texture!==bt){bgSprite.texture=bt;edgeSprite.texture=bt;}
  const br=1.015+.008*Math.sin(now*.25);const bh=Math.max(H,W*9/16)*br;bgSprite.width=W*br;bgSprite.height=bh;edgeSprite.width=W*br;edgeSprite.height=bh;
+ if(L.behind){const ft=floorMask?null:texOf(opt.art.templeFloor);if(ft&&!floorMask){floorMask=new P.Sprite(ft);floorMask.anchor.set(.5);floorMask.position.set(W/2,H/2);stageOf().addChild(floorMask);L.behind.mask=floorMask;}if(floorMask){floorMask.width=W*br;floorMask.height=bh;}}
  tint.clear().rect(0,0,W,H).fill({color:[0x240c28,0x421075,0x724c12][game.room]??0x240c28,alpha:[.15,.26,.19][game.room]??.15});
  // Layer 2
  edgeDisp.x=(now*14)%512;edgeDisp.y=Math.sin(now*.6)*30;

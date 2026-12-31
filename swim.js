@@ -29,6 +29,9 @@
   let next = null;
   const lookReady = k => typeof root.GDArtReady === 'function' && root.GDArtReady(k);
 
+  // Places on the temple picture (1600 x 900) where something stands to swim behind.
+  const HIDE = [[555, 185], [1090, 185], [380, 170], [1270, 170], [685, 165], [965, 165], [120, 190], [1510, 210], [60, 330], [1555, 390], [70, 570], [1540, 610], [230, 800], [1340, 780], [420, 800]];
+
   // ---------- 1. Steering ----------
   function enter(f, W, H, r, inside) {
     const L0 = next && next.type === f.type ? next : null; next = null; if (L0) { f.look = L0.look; f.size = L0.size; }
@@ -37,6 +40,7 @@
     if (!big && !f.special && !f.school) f.size *= [.84, 1, 1.14][f.depth];
     if (f.phoenix) f.steady = true;                                    // the phoenix and monk fly level
     if (f.name === 'Nile serpent dragon') f.size *= .8;                // still the longest thing on the table
+    f.near = !big && f.depth === 2 && r() < .45;                       // a few swim in front of the scenery; the rest pass behind it
     f.v0 = f.v = f.speed * (FREE.has(k) ? 1.25 : 1.1); f.turn = 0; f.swim = r() * 10; f.w1 = .35 + r() * .4; f.w2 = r() * TAU;
     if (FREE.has(k)) {
       const m = R, side = big ? Math.floor(r() * 2) : r() < .56 ? Math.floor(r() * 2) : 2 + Math.floor(r() * 2), span = .2 + r() * .6;
@@ -45,6 +49,7 @@
       else if (side === 2) { f.x = W * span; f.y = -m; } else { f.x = W * span; f.y = H + m; }
       // two or three turning points on the table, then out on the far side
       f.way = Array.from({ length: 2 + Math.floor(r() * 2) }, () => ({ x: W * (.16 + r() * .68), y: H * (.2 + r() * .58) }));
+      if (!big && !f.near && r() < .75) { const s = pick(HIDE, r); f.way[Math.floor(r() * f.way.length)] = { x: s[0] / 1600 * W, y: cl(s[1] / 900 * (W * 9 / 16) - (W * 9 / 16 - H) / 2, 40, H - 40) }; }
       const far = inside ? Math.floor(r() * 2) : side < 2 ? 1 - side : Math.floor(r() * 2);
       f.way.push({ x: far ? W + R * 3 : -R * 3, y: H * (.15 + r() * .7), out: true });
       if (!inside) f.h = Math.atan2(f.way[0].y - f.y, f.way[0].x - f.x);
