@@ -135,8 +135,7 @@
     return best || near();
   }
 
-  // A hit that did not catch: the character flashes. There is no health bar; the server counts the hits, and every
-  // character goes down within its hit limit (cashworld-backend src/galaxy/health.js).
+  // A hit that did not catch: the character flashes. There is no health bar; the server decides every catch.
   function wound(f) {
     f.cwHits = (f.cwHits || 0) + 1;
     f.health = Math.max(0.5, f.health - 0.01);                      // makes the character flash (drawing only)
@@ -160,15 +159,22 @@
     drawValues(g);
   }
 
-  // What a character pays at the current bet (its value x the bet, up to the $500 catch limit): on the bigger ones, and on
-  // whichever one is being shot. Changes with the bet.
+  // What a character really pays right now at the current bet (server rules.js aimedCatch): its value x the bet, up to the
+  // $500 catch limit, x its share, x the pace for the bigger ones. Shown on the bigger ones and on whichever one is being shot.
+  function prizeNow(name) {
+    const v = CW.targets[name], share = CW.shares && CW.shares[name] ? CW.shares[name][bet()] ?? 1 : 1;
+    return Math.max(1, Math.round(Math.min(500, v * bet()) * share * (v > 10 ? CW.payScale ?? 1 : 1)));
+  }
+  async function refreshPay() {
+    try { const c = await api('/api/dragon/config'); if (c.shares) CW.shares = c.shares; if (c.payScale > 0) CW.payScale = c.payScale; } catch {}
+  }
   function drawValues(g) {
     if (!CW.targets) return;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const f of game.fish) {
       const v = CW.targets[f.name];
       if (!v || f.cwClaimed || (v < 25 && !f.cwHits)) continue;
-      const text = money(Math.min(500, v * bet())), big = v >= 25, px = big ? 26 : 18;
+      const text = money(prizeNow(f.name)), big = v >= 25, px = big ? 26 : 18;
       const y = Math.min(700, f.y + f.size * 0.75 + 12), beat = 1 + 0.05 * Math.sin(game.time * 4 + (f.phase || 0));
       g.save(); g.translate(f.x, y); g.scale(beat, beat); g.font = '900 ' + px + 'px system-ui';
       g.lineWidth = px / 4; g.lineJoin = 'round'; g.strokeStyle = '#3a1200'; g.strokeText(text, 0, 0);
@@ -187,6 +193,7 @@
     api('/api/dragon/shot', { method: 'POST', body: JSON.stringify(targetName ? { bet: cost, shotId, target: targetName } : { bet: cost, shotId }) })
       .then(r => {
         CW.inflight--;
+        if (r.payScale > 0) CW.payScale = r.payScale;
         if (CW.inflight === 0) CW.balance = r.balance;
         else CW.balance = Math.min(CW.balance + (r.points || 0) + (r.jackpots || []).reduce((a, w) => a + w.amount, 0), r.balance);
         const targeted = !!targetName && r.targetId === targetName;
@@ -216,7 +223,7 @@
         CW.inflight--;
         CW.balance += cost; CW.spent -= cost;        // not charged
         if (e.code === 'INSUFFICIENT_POINTS') { refreshBalance(); openFunds(true); }
-        else if (e.code === 'LIMIT_REACHED') { pendingTap = 0; held = false; if (auto) { auto = false; toggle('auto', false); } say(e.message); }
+        else if (e.code === 'PLAYER_LIMIT' || e.code === 'PAYOUTS_FULL') { pendingTap = 0; held = false; if (auto) { auto = false; toggle('auto', false); } say(e.message); }
         else if (e.code !== 'RATE_LIMIT' && e.code !== 'SIGNED_OUT') say(e.message);
       });
   }
@@ -365,6 +372,7 @@
     let again = null; try { again = sessionStorage.getItem('gdEnter'); sessionStorage.removeItem('gdEnter'); } catch {}
     if (again !== null && [0, 1, 2].includes(Number(again))) GDShell.enter(Number(again));   // the phone was turned mid-game (mobile.js)
     else GDShell.lobby();
+    refreshPay(); setInterval(refreshPay, 30000);
     setInterval(refreshBalance, 15000);   // fallback; the live stream below updates the balance at once
     window.CWLive && CWLive.open(API, token, b => { if (CW.inflight === 0) CW.balance = b; });
   }
