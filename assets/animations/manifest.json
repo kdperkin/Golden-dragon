@@ -143,7 +143,7 @@
     "kind": "swim"
   },
   "cat": {
-    "file": "cat.png",
+    "file": "cat_walk.png",
     "columns": 4,
     "rows": 8,
     "frames": 32,

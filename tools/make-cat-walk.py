@@ -1,4 +1,4 @@
-# The temple cat's 32-frame walk, posed from her one picture (assets/source/v11/cat.png). Out: assets/animations/cat.png, same size and layout as before.
+# The temple cat's 32-frame walk, posed from her one picture (assets/source/v11/cat.png). Out: assets/animations/cat_walk.png, same size and layout as before.
 # Then run tools/make-webp.py.
 import cv2, numpy as np, math
 from PIL import Image
@@ -81,4 +81,4 @@ if __name__ == '__main__':
     for i in range(32):
         c = A[i//4*H:i//4*H+H, i%4*W:i%4*W+W]; n, lab, st, _ = cv2.connectedComponentsWithStats((c[..., 3] > 20).astype(np.uint8)); big = 1+int(np.argmax(st[1:, 4])); near = cv2.dilate((lab == big).astype(np.uint8), np.ones((3,3), np.uint8)); c[..., 3] = np.where(near > 0, c[..., 3], 0)
     sheet = Image.fromarray(A)
-    sheet.save('assets/animations/cat.png', optimize=True)
+    sheet.save('assets/animations/cat_walk.png', optimize=True)
