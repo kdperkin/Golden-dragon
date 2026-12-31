@@ -132,7 +132,7 @@
     }
     view.win = function (result) {
       if (!result.points || document.getElementById('cwJackpot')) return;
-      root.SlotShow?.win(result.points, result.points);
+      const pictured = root.SlotShow?.win(result.points, result.points, result.label);
       const accent = P.Color.shared.setValue(theme.accent).toNumber(), rows = [...new Set(result.matches.map(m => m[1]))];
       winners = result.matches.map(([c, r]) => reels[c].items[r]);
       for (const row of rows) { const cells = result.matches.filter(m => m[1] === row), a = centre(0, row), b = centre(cells.length - 1, row); const line = winBox.addChild(new P.Graphics().moveTo(a[0], a[1] + 62).lineTo(b[0], b[1] + 62).stroke({ color: accent, width: 10, cap: 'round' })); line.blendMode = 'add'; }
@@ -142,7 +142,7 @@
       if (result.points >= 25) { const chest = sprite(chestArt, W / 2, RY + CH * 2.45, winBox, {}); fit(chest, 190, 170); }
       for (const h of heroes) { const flare = sprite(burstArt, h.x, h.y, winBox, { blendMode: 'add', alpha: .45 }); fit(flare, 200, 200); spinners.push(flare); }
       if (!reduce) burst(W / 2, RY + CH * 2.2, coin, result.points >= 25 ? 90 : 30, { size: .65, gravity: 700, lift: 330, tint: 0xffffff, blend: 'normal' });
-      banner.text = result.label || ((result.points >= 60 ? 'MEGA WIN ' : result.points >= 25 ? 'BIG WIN ' : 'MATCH ') + '+' + result.points); banner.visible = true; bannerAt = 0; banner.scale.set(1); banner.fitScale=Math.min(1,860/banner.width);
+      banner.text = result.label || ((result.points >= 60 ? 'MEGA WIN ' : result.points >= 25 ? 'BIG WIN ' : 'MATCH ') + '+' + result.points); banner.visible = !pictured; bannerAt = 0; banner.scale.set(1); banner.fitScale=Math.min(1,860/banner.width);
     };
 
     const back = t => { const k = 1.1; t -= 1; return 1 + (k + 1) * t * t * t + k * t * t; };
