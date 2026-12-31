@@ -178,7 +178,7 @@
     try { const c = await api('/api/dragon/config'); if (c.shares) CW.shares = c.shares; if (c.payScale > 0) CW.payScale = c.payScale; } catch {}
   }
   function drawValues(g) {
-    if (!CW.targets) return;
+    if (!CW.targets || game.room === 0) return;     // no prices on the fish at the Cleopatra's Mummy table
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const f of game.fish) {
       const v = CW.targets[f.name];
