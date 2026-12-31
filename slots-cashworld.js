@@ -169,11 +169,11 @@
     const body = $('cwFundsBody'); body.innerHTML = '';
     fundsStatus('Loading…');
     let opts = [];
-    try { opts = (await api('/api/cashier/load-options')).options.filter(o => o.available); } catch (e) { fundsStatus(e.message); return; }
+    try { opts = (await api('/api/cashier/load-options?checkout=1')).options.filter(o => o.available); } catch (e) { fundsStatus(e.message); return; }
     fundsStatus(opts.length ? '' : 'No payment methods are set up yet. Please try again later.');
     for (const o of opts) {
-      const b = el('button', BTN + ';display:block;width:100%;text-align:left', o.name + (o.handle ? '  ·  ' + o.handle : ''));
-      b.onclick = () => stepPaid(o);
+      const b = el('button', BTN + ';display:block;width:100%;text-align:left', o.name + (o.handle && o.mode !== 'checkout' ? '  ·  ' + o.handle : ''));
+      b.onclick = () => CWPay.handles(o) ? CWPay.start({ api, option: o, amount: fundsAmount, money, game: 'golden-slots', sub: $('cwFundsSub'), body: $('cwFundsBody'), status: fundsStatus, BTN, back: stepMethod, close: closeFunds }) : stepPaid(o);
       body.appendChild(b);
     }
     const back = el('button', BTN + ';border-color:#8a6a8e;min-width:0', 'Back'); back.onclick = stepAmount; body.appendChild(back);
