@@ -88,7 +88,7 @@ Slots and Fortune Ways include cabinet palettes, opt-in original MP3 playback an
 - swim.js steers and bends every character on the CashWorld table: bodies follow the curve of the path, tails, wings, flippers and tentacles move, and each casts its own moving shadow. Three depths pass over and under each other. Shared practice rooms keep the server's straight paths.
 - Face-down characters are the majority and come in from every side.
 - jackpot-scene.js plays when the server reports a jackpot for this player: clouds, lucky monk, dragons, a counter that ends on the paid amount, then the banner. Used by the fish table and both slots.
-- Health bars are gone. The server counts hits (cashworld-backend src/galaxy/health.js) and every character goes down within its limit. A shot refused for a money cap (LIMIT_REACHED) is not charged and stops Auto.
+- Health bars are gone. The server decides every catch. A shot refused for a limit (PLAYER_LIMIT, PAYOUTS_FULL) is not charged and stops Auto.
 
 ## Fire phoenix and 3D bosses
 
