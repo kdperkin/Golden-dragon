@@ -44,7 +44,10 @@ async function init(o){
  o.field.style.position='relative';o.field.parentNode.insertBefore(cv,o.field);
  try{app=new P.Application();await app.init({canvas:cv,width:W,height:H,background:'#140726',antialias:true,resolution:Math.min(2,root.devicePixelRatio||1),autoDensity:false,preference:'webgl',autoStart:false,sharedTicker:false});}
  catch(e){cv.remove();app=null;return false}
- build();GDPixi.active=true;return true;
+ // No WebGL (no graphics chip, or it is switched off): Pixi falls back to a drawing mode that cannot do our bodies. Use the classic picture.
+ if(!app.renderer.gl){try{app.destroy()}catch{}cv.remove();app=null;return false}
+ try{build()}catch(e){console.warn('WebGL layers off:',e);cv.remove();app=null;return false}
+ GDPixi.active=true;return true;
 }
 
 function build(){
@@ -427,6 +430,6 @@ GDPixi.touch=(f,x,y)=>{const v=fishViews.get(f.id);
  if(!v.body||!v.body.__rest)return Math.max(0,Math.hypot((f.x-x)/1.15,(f.y-y)/.75)-f.size);let d=meshDistance(v.body,f.x+v.body.x,f.y+v.body.y,x,y);if(v.phx)d=Math.min(d,meshDistance(v.phx.mesh,f.x+v.phx.g.x,f.y+v.phx.g.y,x,y));return d;};
 // True when a is drawn over b (their real order in the scene).
 GDPixi.over=(a,b)=>{const path=f=>{const p=[];let o=fishViews.get(f.id)?.root;while(o&&o.parent){p.unshift(o.parent.getChildIndex(o));o=o.parent;}return p;},p=path(a),q=path(b);for(let i=0;i<p.length&&i<q.length;i++)if(p[i]!==q[i])return p[i]>q[i];return p.length>q.length;};
-GDPixi.init=init;GDPixi.setQuality=q=>{qualityLocked=true;setQuality(q)};GDPixi.render=render;GDPixi.counts=()=>({fish:fishViews.size,sparks:sparks.length,rings:rings.length,coins:coins.length,dying:dying.length,fortune:GDPixi.fortuneState,stack:app?app.stage.children.map(c=>c.label).filter(Boolean):[]});
+GDPixi.init=init;GDPixi.setQuality=q=>{qualityLocked=true;setQuality(q)};let failed=0;GDPixi.render=(...a)=>{try{const v=render(...a);failed=0;return v}catch(e){if(++failed>=5){console.warn('WebGL layers off:',e);GDPixi.active=false;document.getElementById('pixiField')?.remove();}}};GDPixi.counts=()=>({fish:fishViews.size,sparks:sparks.length,rings:rings.length,coins:coins.length,dying:dying.length,fortune:GDPixi.fortuneState,stack:app?app.stage.children.map(c=>c.label).filter(Boolean):[]});
 root.GDPixi=GDPixi;
 })(typeof window!=='undefined'?window:globalThis);
