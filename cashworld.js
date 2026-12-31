@@ -117,6 +117,13 @@
     const pool = game.fish.filter(canTarget);
     if (!pool.length) return null;
     const near = () => pool.reduce((a, f) => !a || Math.hypot(f.x - aim.x, f.y - aim.y) < Math.hypot(a.x - aim.x, a.y - aim.y) ? f : a, null);
+    // Touched: the shot is at the character the player sees under the finger, judged by its drawn shape (bent body, wings
+    // and tail). Two at the same spot: the one drawn on top. Just off a body: the closest body.
+    if (window.GDPixi && GDPixi.active && GDPixi.touch) {
+      const hits = pool.map(f => ({ f, d: GDPixi.touch(f, aim.x, aim.y) })), on = hits.filter(h => h.d === 0);
+      if (on.length) return on.reduce((a, h) => GDPixi.over(h.f, a.f) ? h : a).f;
+      const close = hits.reduce((a, h) => h.d < a.d ? h : a); if (close.d < 70 || useLaser) return close.f;
+    }
     if (useLaser) return near();
     // Tapped right on a character: the shot is at that one. A small one wins over a giant it is swimming across.
     const under = pool.filter(f => Math.hypot(f.x - aim.x, f.y - aim.y) < Math.max(34, f.size * 0.6));
@@ -134,6 +141,8 @@
     }
     return best || near();
   }
+
+  CW.touched = aim => aimedFish(aim, true);      // lock-on uses the same rule as a tap
 
   // A hit that did not catch: the character flashes. There is no health bar; the server decides every catch.
   function wound(f) {
@@ -184,7 +193,7 @@
   }
 
   const PAID_SHOT_MS = 500;
-  let shotSeq = 0, lastPaid = 0;
+  let shotSeq = 0, lastPaid = 0, tapped = null;
   function sendShot(aim, cost, tf) {
     const shotId = Date.now().toString(36) + '-' + (++shotSeq).toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     const targetName = tf ? tf.name : null;
@@ -245,14 +254,21 @@
         if (tap) openFunds(false);
         return false;
       }
+      if (tap) tapped = { f: lock ? null : aimedFish(aim, laser), at: { x: aim.x, y: aim.y }, until: performance.now() + 900 };
       if (performance.now() - lastPaid < PAID_SHOT_MS) { if (tap) pendingTap = Math.min(pendingTap + 1, 1); return false; }   // money lasts: 2 paid shots a second
       if (CW.inflight >= 6) { if (tap) pendingTap = Math.min(pendingTap + 1, 3); return false; }
-      const t = target();
-      const tf = aimedFish(t, laser);          // before firing: the character this shot is going to
-      const ok = game.fire(2, t.x, t.y, laser) !== false;
+      // Before firing: the character this shot is going to. Locked: that one. Tapped: the one that was under the finger,
+      // even if the shot had to wait its turn and it has swum on. Otherwise whatever is at the aim point now.
+      const t = target(), locked = lock && t !== aim && canTarget(t) ? t : null;
+      const kept = !locked && tapped && performance.now() < tapped.until && tapped.f && canTarget(tapped.f) ? tapped.f : null;
+      const tf = locked || kept || aimedFish(aim, laser);
+      // The beam ends where the finger is on the body; if the finger is just off it, on the body's middle.
+      const on = tf && !locked && window.GDPixi && GDPixi.active && GDPixi.touch && GDPixi.touch(tf, aim.x, aim.y) <= 16;
+      const end = !tf ? t : on ? aim : tf;
+      const ok = game.fire(2, end.x, end.y, laser, laser ? tf : null) !== false;
       if (!ok) { if (tap) pendingTap = Math.min(pendingTap + 1, 3); return false; }
-      lastPaid = performance.now();
-      sendShot({ x: t.x, y: t.y }, cost, tf);
+      lastPaid = performance.now(); tapped = null;
+      sendShot({ x: end.x, y: end.y }, cost, tf);
       return true;
     };
 

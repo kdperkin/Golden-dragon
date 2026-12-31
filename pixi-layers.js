@@ -121,7 +121,7 @@ function resetBubble(b,anywhere){b.x=Math.random()*W;b.y=anywhere?Math.random()*
 // ---- Lucky Monk boss: the owner's monk-on-golden-carp art, mesh-warped so it moves like a 3D character ----
 // Art faces right (head at u≈1). Regions in texture space (u,v 0..1): tail u<.30, fins v>.82, rider v<.55, waving hand near (.33,.08).
 function monkMesh(){const t=texOf(opt.art.monkCarp);if(!t||!P.MeshPlane)return null;const m=new P.MeshPlane({texture:t,verticesX:26,verticesY:26});
- const buf=m.geometry.getBuffer?m.geometry.getBuffer('aPosition'):m.geometry.attributes.aPosition.buffer;m.__buf=buf;m.__rest=Float32Array.from(buf.data);m.__w=t.width;m.__h=t.height;m.pivot.set(t.width/2,t.height/2);return m;}
+ const buf=m.geometry.getBuffer?m.geometry.getBuffer('aPosition'):m.geometry.attributes.aPosition.buffer;m.__buf=buf;m.__rest=Float32Array.from(buf.data);m.__w=t.width;m.__h=t.height;m.__tx=t;m.__nx=m.__ny=n;m.pivot.set(t.width/2,t.height/2);return m;}
 const clamp01=x=>x<0?0:x>1?1:x,bump=(x,a,b)=>clamp01(Math.min((x-a)/((b-a)*.3),(b-x)/((b-a)*.3)));
 function animateMonk(m,t,style,steady){const R=m.__rest,D=m.__buf.data,W0=m.__w,H0=m.__h,ex=.34*W0,ey=.32*H0,wave=style==='wave',hx=wave?.33:.30,hy=wave?.08:.10,hr=wave?.18:.2,ha=wave?.24:.12,hf=wave?6:4.5,bounce=wave?.022:.012,bf=wave?3.2:2.4;
  for(let i=0;i<R.length;i+=2){const x0=R[i],y0=R[i+1],u=x0/W0,v=y0/H0;let x=x0,y=y0;
@@ -135,7 +135,7 @@ function animateMonk(m,t,style,steady){const R=m.__rest,D=m.__buf.data,W0=m.__w,
 // ---- Phoenix that leads the Lucky Monk jackpot: flapping mesh + fire halo, sunburst, aura and flame trail ----
 // Art faces right. Body line v≈.48; upper wing v<.44, lower wing v>.56 (u .30–.86); tail u<.42; head u>.82.
 function meshFrom(img,n){const t=texOf(img);if(!t||!P.MeshPlane)return null;const m=new P.MeshPlane({texture:t,verticesX:n,verticesY:n});
- const buf=m.geometry.getBuffer?m.geometry.getBuffer('aPosition'):m.geometry.attributes.aPosition.buffer;m.__buf=buf;m.__rest=Float32Array.from(buf.data);m.__w=t.width;m.__h=t.height;m.pivot.set(t.width/2,t.height/2);return m;}
+ const buf=m.geometry.getBuffer?m.geometry.getBuffer('aPosition'):m.geometry.attributes.aPosition.buffer;m.__buf=buf;m.__rest=Float32Array.from(buf.data);m.__w=t.width;m.__h=t.height;m.__tx=t;m.__nx=m.__ny=n;m.pivot.set(t.width/2,t.height/2);return m;}
 // Wing beat seen from above (swim.js wing): the wings sweep from swept back, through straight, to curled forward.
 const quietBird=root.matchMedia?.('(prefers-reduced-motion: reduce)');
 const wingPose=(u,v,t,out)=>root.GDSwim?root.GDSwim.wing(u,v,t,out):(out[0]=u,out[1]=v);
@@ -225,7 +225,7 @@ function fishView(f){let v=fishViews.get(f.id);if(v)return v;
   const pts=[];for(let i=0;i<=6;i++){const a=i*Math.PI/3;pts.push(Math.cos(a)*s*1.18,Math.sin(a)*s*1.18)}t.ring.poly(pts).stroke({width:2.5,color:0xffa6f1,alpha:.7});
   t.ring2=new P.Sprite(tex.ring);t.ring2.anchor.set(.5);t.ring2.blendMode='add';t.ring2.tint=0xff59de;t.ring2.width=t.ring2.height=s*2.7;t.ring.blendMode='add';}
  if(t.eaura)t.under.addChild(t.eaura);if(t.swim)t.shadow.visible=false;t.under.addChild(t.shadow,t.glow);if(t.swim)t.root.addChild(t.cast);if(t.ring)t.under.addChild(t.ring2,t.ring);t.root.addChild(t.body);if(t.tw)t.root.addChild(t.tw.hot);if(!t.mesh||t.swim)t.root.addChild(t.flash);if(t.zap)t.root.addChild(t.zap);if(t.phx)t.root.addChild(t.phx.reins,t.phx.g);
- L.under.addChild(t.under);(t.legend?L.legend:L.near&&f.near?L.near:L.fish).addChild(t.root);fishViews.set(f.id,t);return t;}
+ L.under.addChild(t.under);(t.legend?L.legend:L.near&&f.near?L.near:L.fish).addChild(t.root);fishViews.set(f.id,t);if(t.body.__tx)alphaOf(t.body);if(t.phx)alphaOf(t.phx.mesh);return t;}
 
 function drawFish(game,dt){const seen=new Set();
  for(const f of game.fish){const key=opt.fishArt[f.name],lp=lookProfile(f),p=lp||opt.profiles[key],fr=lp?[texOf(opt.art[f.look])]:key&&frames(key);// Late atlases must not leave an invisible target in the arena.
@@ -295,10 +295,10 @@ function litFish(m,texture,normal,f){if(!normal||!P.Shader||!P.UniformGroup||!li
  const u=new P.UniformGroup({uTime:{value:0,type:'f32'},uFlash:{value:0,type:'f32'},uRoll:{value:0,type:'f32'},uDeep:{value:[.75,.3,0][f.depth]||0,type:'f32'},uSize:{value:[texture.width,texture.height],type:'vec2<f32>'},uRim:{value:RIMS[f.look]||[.5,.8,1],type:'vec3<f32>'}});
  litProgram=litProgram||P.GlProgram.from({vertex:LIT_V,fragment:LIT_F,name:'lit-fish'});const x=new P.Mesh({geometry:m.geometry,shader:new P.Shader({glProgram:litProgram,resources:{lit:u,uTexture:texture.source,uNormal:normal.source}})});x.pivot.copyFrom(m.pivot);x.__u=u;return x;}catch(e){console.warn('lit fish',e);return null;}}
 function swimMesh(t,texture,p,f){if(!P.MeshPlane||!P.Mesh)return;const S=root.GDSwim,m=new P.MeshPlane({texture,verticesX:S.NX,verticesY:S.NY});
- const buf=m.geometry.getBuffer?m.geometry.getBuffer('aPosition'):m.geometry.attributes.aPosition.buffer;m.__buf=buf;m.__rest=Float32Array.from(buf.data);m.__w=texture.width;m.__h=texture.height;m.pivot.set(texture.width/2,texture.height/2);
+ const buf=m.geometry.getBuffer?m.geometry.getBuffer('aPosition'):m.geometry.attributes.aPosition.buffer;m.__buf=buf;m.__rest=Float32Array.from(buf.data);m.__w=texture.width;m.__h=texture.height;m.__tx=texture;m.__nx=S.NX;m.__ny=S.NY;m.pivot.set(texture.width/2,texture.height/2);
  const twin=()=>{const x=new P.Mesh({geometry:m.geometry,texture});x.pivot.copyFrom(m.pivot);return x;};
  t.body.destroy();t.flash.destroy();t.body=m;t.flash=twin();t.flash.blendMode='add';t.flash.alpha=0;t.cast=twin();t.cast.tint=0x05000f;t.cast.alpha=f.giant?.36:.3;t.mesh=true;t.swim=true;if(f.kind==='bird'){t.tw=fireTwins(m);t.root.addChild(t.tw.outer,t.tw.inner);t.bird={mesh:m,g:{x:0,y:0},free:true,emission:0};}
- if(f.look){const lit=litFish(m,texture,texOf(opt.art[f.look+'N']),f);if(lit){t.body=lit;lit.__buf=buf;lit.__rest=m.__rest;lit.__w=m.__w;lit.__h=m.__h;}else m.tint=f.depth===0?0xd6deff:0xffffff;}
+ if(f.look){const lit=litFish(m,texture,texOf(opt.art[f.look+'N']),f);if(lit){t.body=lit;lit.__buf=buf;lit.__rest=m.__rest;lit.__w=m.__w;lit.__h=m.__h;lit.__tx=texture;lit.__nx=m.__nx;lit.__ny=m.__ny;}else m.tint=f.depth===0?0xd6deff:0xffffff;}
  else if(f.depth===0)m.tint=0xa9b6ea;else if(f.depth===1)m.tint=0xe2e6ff;}
 function swimDraw(v,f,p,s,game,dt){const S=root.GDSwim,k=s*2.45/p.baseWidth,free=S.FREE.has(f.kind),m=v.body;
  S.bend(m.__rest,m.__buf.data,m.__w,m.__h,p.baseWidth,f,k);m.__buf.update();
@@ -347,7 +347,7 @@ function drawCannons(game,x){const me=x.me;for(let i=0;i<game.cannons.length;i++
 function drawShots(game){const shots=game.shots;while(shotPool.length<shots.length){const g=new P.Container(),trail=new P.Sprite(tex.glow),orb=new P.Sprite(tex.glow),core=new P.Sprite(tex.spark);for(const s of [trail,orb,core]){s.anchor.set(.5);s.blendMode='add';}
   trail.tint=0xa259ff;orb.tint=0xf1ceff;trail.width=46;trail.height=18;orb.width=orb.height=34;core.width=core.height=14;g.addChild(trail,orb,core);g.trail=trail;L.shots.addChild(g);shotPool.push(g);}
  shotPool.forEach((g,i)=>{const s=shots[i];g.visible=!!s;if(!s)return;g.position.set(s.x,s.y);const ang=Math.atan2(s.vy,s.vx);g.trail.rotation=ang;g.trail.x=-Math.cos(ang)*16;g.trail.y=-Math.sin(ang)*16;g.trail.alpha=.7;});}
-function drawBeams(game,x){beamG.clear();for(const e of game.effects){if(e.kind!=='beam')continue;const a=game.cannons[e.owner],t=game.fish.find(f=>f.id===e.targetId),ex=t?t.x:e.ex,ey=t?t.y:e.ey,dx=ex-a.x,dy=ey-a.y,len=Math.hypot(dx,dy)||1,
+function drawBeams(game,x){beamG.clear();for(const e of game.effects){if(e.kind!=='beam')continue;const a=game.cannons[e.owner],t=game.fish.find(f=>f.id===e.targetId),ex=t?t.x+(e.ox||0):e.ex,ey=t?t.y+(e.oy||0):e.ey,dx=ex-a.x,dy=ey-a.y,len=Math.hypot(dx,dy)||1,
   muzzle=46-x.recoil(game.time-a.last,a.power),sx=a.x+dx/len*muzzle,sy=a.y+dy/len*muzzle,paths=x.lightning(sx,sy,ex,ey,game.time,e.owner),fade=Math.min(1,(e.life/e.max)*2);
   const trace=(pts,width,color,alpha)=>{beamG.moveTo(pts[0][0],pts[0][1]);for(let j=1;j<pts.length;j++)beamG.lineTo(pts[j][0],pts[j][1]);beamG.stroke({width,color,alpha:alpha*fade,cap:'round',join:'round'});};
   trace(paths.core,26,0x7d29d6,.25);trace(paths.core,12,0x9541ef,.55);trace(paths.core,5,0xe6a6ff,1);trace(paths.core,2,0xfff5ff,1);for(const b of paths.branches)trace(b,1.5,0xb29bff,.7);
@@ -374,13 +374,32 @@ function render(game,x={}){if(!GDPixi.active)return;const now=performance.now()/
  waterFilter.scale.x=frozen?2:9;waterFilter.scale.y=frozen?1.5:7;vignette.tint=ice?0xbfe6ff:0xffffff;
  // Layer 4
  drawFish(game,dt);
- if(x.clock!==undefined){const sc=x.scene||{};walker('mummy',sc.x??-999,sc.y??470,142,false,sc.mummyAlpha||0,x.clock,0x65bd66);walker('cat',W+100-(x.clock*60)%(W+220),470,145,true,1,x.clock,0xbba452);}
+ if(x.clock!==undefined){const sc=x.scene||{};walker('mummy',sc.x??-999,sc.y??470,142,false,sc.mummyAlpha||0,x.clock,0x65bd66);walker('cat',W+100-(x.clock*71)%(W+220),478,190,true,1,x.clock,0xbba452);}
  // Layer 5
  if(x.recoil){drawShots(game);drawCannons(game,x);drawBeams(game,x);}
  effects(game,dt);stepCoins(dt);stepFortune(game,dt,now);
  flash.alpha*=Math.pow(.02,dt);for(let i=pointLights.length-1;i>=0;i--){const l=pointLights[i];l.life-=dt;if(l.life<=0){l.destroy();pointLights.splice(i,1);continue}l.alpha=.8*l.life/l.max;}
  app.render();}
 
+// ---- What is under the finger: distance from a table point to the character as drawn, bends and all. 0 = on it. ----
+const A=128,alphas=new Map();
+// Read off the main thread, small, as soon as a character is made: never a pause when the player shoots. Until it is ready the whole piece counts.
+function alphaOf(m){const k=m.__tx;let s=alphas.get(k);if(s)return s;s=new Uint8Array(A*A).fill(255);alphas.set(k,s);
+ const read=b=>{const c=document.createElement('canvas');c.width=c.height=A;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0,A,A);b.close?.();const d=g.getImageData(0,0,A,A).data;for(let i=0;i<s.length;i++)s[i]=d[i*4+3];};
+ try{const fr=k.frame;createImageBitmap(k.source.resource,fr.x,fr.y,fr.width,fr.height,{resizeWidth:A,resizeHeight:A}).then(read).catch(()=>{});}catch{}return s;}
+function meshDistance(m,ox,oy,x,y){const D=(m.__buf||m.geometry.attributes.aPosition.buffer).data,R=m.__rest,al=alphaOf(m),c=Math.cos(m.rotation),n=Math.sin(m.rotation),kx=m.scale.x,ky=m.scale.y,nx=m.__nx,ny=m.__ny;
+ const at=(X,Y)=>al[Math.min(A-1,Math.max(0,Y/m.__h*A|0))*A+Math.min(A-1,Math.max(0,X/m.__w*A|0))];
+ // the finger in the mesh's own space, then the piece of the picture it falls on
+ const dx=x-ox,dy=y-oy,px=(dx*c+dy*n)/kx+m.pivot.x,py=(-dx*n+dy*c)/ky+m.pivot.y;let best=1e9;
+ const tri=(a,b,q)=>{const ax=D[a*2],ay=D[a*2+1],bx=D[b*2]-ax,by=D[b*2+1]-ay,qx=D[q*2]-ax,qy=D[q*2+1]-ay,det=bx*qy-qx*by;if(!det)return false;const u=((px-ax)*qy-qx*(py-ay))/det,v=(bx*(py-ay)-(px-ax)*by)/det;if(u<0||v<0||u+v>1)return false;
+  return at(R[a*2]+u*(R[b*2]-R[a*2])+v*(R[q*2]-R[a*2]),R[a*2+1]+u*(R[b*2+1]-R[a*2+1])+v*(R[q*2+1]-R[a*2+1]))>90;};
+ for(let r=0;r<ny;r++)for(let q=0;q<nx;q++){const i=r*nx+q;if(q<nx-1&&r<ny-1&&(tri(i,i+1,i+nx)||tri(i+1,i+nx+1,i+nx)))return 0;
+  if(at(R[i*2],R[i*2+1])>110){const u=(D[i*2]-px)*kx,v=(D[i*2+1]-py)*ky,d=u*u+v*v;if(d<best)best=d;}}
+ return Math.max(1,Math.sqrt(best));}
+GDPixi.touch=(f,x,y)=>{const v=fishViews.get(f.id);if(!v)return Math.max(0,Math.hypot(f.x-x,f.y-y)-f.size*.8);
+ if(!v.body||!v.body.__rest)return Math.max(0,Math.hypot((f.x-x)/1.15,(f.y-y)/.75)-f.size);let d=meshDistance(v.body,f.x+v.body.x,f.y+v.body.y,x,y);if(v.phx)d=Math.min(d,meshDistance(v.phx.mesh,f.x+v.phx.g.x,f.y+v.phx.g.y,x,y));return d;};
+// True when a is drawn over b (their real order in the scene).
+GDPixi.over=(a,b)=>{const path=f=>{const p=[];let o=fishViews.get(f.id)?.root;while(o&&o.parent){p.unshift(o.parent.getChildIndex(o));o=o.parent;}return p;},p=path(a),q=path(b);for(let i=0;i<p.length&&i<q.length;i++)if(p[i]!==q[i])return p[i]>q[i];return p.length>q.length;};
 GDPixi.init=init;GDPixi.setQuality=q=>{qualityLocked=true;setQuality(q)};GDPixi.render=render;GDPixi.counts=()=>({fish:fishViews.size,sparks:sparks.length,rings:rings.length,coins:coins.length,dying:dying.length,fortune:GDPixi.fortuneState,stack:app?app.stage.children.map(c=>c.label).filter(Boolean):[]});
 root.GDPixi=GDPixi;
 })(typeof window!=='undefined'?window:globalThis);

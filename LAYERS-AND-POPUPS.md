@@ -110,4 +110,5 @@ Slots and Fortune Ways include cabinet palettes, opt-in original MP3 playback an
 - Most face-down fish get a path that takes them behind something (HIDE in swim.js). About 45% of the nearest fish (f.near) and all bosses stay in front.
 - Change the background and the outline must be made again.
 
-- The temple cat runs on 16 real poses (tools/make-cat-run.py poses her one picture: legs, paws, tail, body, head). She crosses twice as fast to match.
+- The temple cat walks on 32 real poses (tools/make-cat-walk.py): each paw plants and moves back with the ground, and she travels 71 px a second to match her stride, so her feet do not slide.
+- Taps: a shot goes to the character under the finger by its drawn, bent shape (GDPixi.touch), not by the distance to its centre.

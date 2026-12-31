@@ -1,4 +1,4 @@
-# The temple cat's 16-frame run, posed from her one picture (assets/source/v11/cat.png). Out: assets/animations/cat.png, same size and layout as before.
+# The temple cat's 32-frame walk, posed from her one picture (assets/source/v11/cat.png). Out: assets/animations/cat.png, same size and layout as before.
 # Then run tools/make-webp.py.
 import cv2, numpy as np, math
 from PIL import Image
@@ -40,30 +40,45 @@ def curl(o, c, turn, extra):                                  # the tail bends m
     x0, y0 = c[0]+PX, c[1]+PY; dx, dy = xx-x0, yy-y0; d = np.hypot(dx, dy); w = np.clip(d/420, 0, 1); t = -np.radians(turn+extra*w)*np.clip(d/60, 0, 1); C, S = np.cos(t), np.sin(t)
     q = o.copy(); q[..., :3] *= q[..., 3:]; return cv2.remap(q, (x0+C*dx-S*dy).astype(np.float32), (y0+S*dx+C*dy).astype(np.float32), cv2.INTER_CUBIC, borderValue=(0,0,0,0)).clip(0, 1)
 SH_N, WR_N, SH_F, WR_F, HIP, HOCK = (650,700), (722,925), (1015,745), (1118,832), (400,500), (285,672)
-def swing(ph, lo, hi):                                        # planted while it pushes back, folded while it swings forward
-    k = (1-math.cos(ph))/2; lift = max(0, -math.sin(ph)); return lo+(hi-lo)*k, lift
-def frame(i, n=16):
-    w = 2*math.pi*i/n; o = np.zeros((CH, CW, 4), np.float32)
-    fn, ln = swing(w, -12, 74); ff, lf = swing(w-.75, -8, 92); hn, kn = swing(w+math.pi*.95, -48, 34); hf, kf = swing(w+math.pi*.95-.7, -52, 30)
-    over(o, curl(tail, (352,392), 9*math.sin(w+.4), 26*math.sin(w-.9)))
-    shift = np.array([[1,0,70],[0,1,-14],[0,0,1.]]); A = shift@rot(HIP, hf); over(o, warp(h_lo, A@rot(HOCK, 58*kf)), .62, .02); over(o, warp(h_up, A), .62, .02)      # far hind leg: the near one, further back and in shade
-    A = rot(SH_F, ff); over(o, warp(ff_lo, A@rot(WR_F, 66*lf)), .9); over(o, warp(ff_up, A), .9)
+# The art shows her leaping, back legs tucked up. To walk they must reach the ground, so the near front leg (same fur, same
+# gold cuff) is also used as the lower back leg, coming out from under her own haunch.
+HIPJ = (392,622)
+LEN = 1.0                                                     # leg length is shared, so all four paws meet one ground line
+DUTY = .64                                                    # share of the step each paw stays on the ground
+def step(t):                                                  # t 0..1. Returns swing (-1 forward .. 1 back) and paw fold
+    t %= 1
+    if t < DUTY: return -1+2*t/DUTY, 0.0                       # planted: moves back at a steady speed, like the ground does
+    u = (t-DUTY)/(1-DUTY); return math.cos(math.pi*u), math.sin(math.pi*u)**.8
+def place(frm, to, k=1.0): return np.array([[k,0,(to[0]+PX)-k*(frm[0]+PX)],[0,k,(to[1]+PY)-k*(frm[1]+PY)],[0,0,1.]])
+GROUND = 1232
+def frame(i, n=32):
+    t = i/n; o = np.zeros((CH, CW, 4), np.float32); R2 = 20.5
+    def front_near(T, base, dark=1.0, blue=0.0, tt=0.0, fold=52):
+        sw, fl = step(tt); th = 25+sw*R2; bend = fold*fl; A = T@rot(SH_N, th)
+        over(o, warp(fn_lo, A@rot(WR_N, bend-8*(1-fl)*0)), dark, blue); over(o, warp(fn_up, A), dark, blue)
+    hop = 7*math.cos(4*math.pi*(t-.05)); w = 2*math.pi*t
+    over(o, curl(tail, (352,392), 8*math.sin(w), 24*math.sin(w-1.0)))
+    front_near(place(SH_N, (HIPJ[0]+74, HIPJ[1]+6), 1.13), 0, .56, .02, t+.5)                         # far back leg
+    front_near(place(SH_N, (SH_F[0]-28, SH_F[1]-22), .96), 0, .6, .02, t+.75)                          # far front leg
     over(o, warp(under, np.eye(3))); over(o, warp(body, np.eye(3)))
-    A = rot(HIP, hn); over(o, warp(h_lo, A@rot(HOCK, 58*kn))); over(o, warp(h_up, A))
-    A = rot(SH_N, fn); over(o, warp(fn_lo, A@rot(WR_N, 62*ln))); over(o, warp(fn_up, A)); over(o, warp(front, np.eye(3)))
-    # the whole body: gathers and stretches, rocks, and the head stays steadier than the shoulders
-    g = math.cos(w); bob = -26*math.sin(2*w+.6)-10; pitch = math.radians(3.6*math.sin(w+.5)); cx, cy = 700+PX, 640+PY; X, Y = xx-cx, yy-cy; sx = 1+.03*g; hd = np.clip((xx-(640+PX))/260, 0, 1)*np.clip(((650+PY)-yy)/220, 0, 1); hd = hd*hd*(3-2*hd)
-    Cc, Ss = math.cos(-pitch), math.sin(-pitch); U = (Cc*X-Ss*(Y-bob))/sx+cx; V = Ss*X+Cc*(Y-bob)+cy-hd*(9*math.sin(2*w-.3))
+    front_near(place(SH_N, HIPJ, 1.13), 0, 1, 0, t)                                                   # near back leg, then her haunch over its top
+    over(o, warp(h_up2, rot(HIP, -5+5*step(t)[0])))
+    front_near(np.eye(3), 0, 1, 0, t+.25); over(o, warp(front, np.eye(3)))
+    # shoulders and hips rise and fall in turn, the head nods against them
+    pitch = math.radians(1.3*math.sin(2*w+.6)); cx, cy = 640+PX, 640+PY; X, Y = xx-cx, yy-cy; hd = np.clip((xx-(640+PX))/260, 0, 1)*np.clip(((650+PY)-yy)/220, 0, 1); hd = hd*hd*(3-2*hd); low = np.clip(((GROUND+PY)-yy)/520, 0, 1)   # paws stay put, the body moves
+    Cc, Ss = math.cos(-pitch), math.sin(-pitch); U = Cc*X-Ss*Y+cx; V = Ss*X+Cc*Y+cy-hop*low-hd*8*math.sin(2*w-.7)
+    U = xx+(U-xx)*low; V = yy+(V-yy)*low
     return cv2.remap(o, U.astype(np.float32), V.astype(np.float32), cv2.INTER_CUBIC, borderValue=(0,0,0,0)).clip(0, 1)
+h_up2 = h_up.copy(); h_up2[..., 3] *= mask([(296,430),(345,370),(420,345),(480,400),(505,500),(488,610),(445,672),(372,690),(305,672),(278,600),(282,520)], 5)
 # collar, sash and pendant stay in front of the near shoulder
 front = cut([(640,455),(690,500),(760,560),(850,630),(1000,622),(1062,650),(1050,740),(1005,790),(915,895),(815,820),(800,765),(720,700),(660,610),(640,540)], 1.5)
 if __name__ == '__main__':
-    W, H = 396, 316; sheet = Image.new('RGBA', (W*4, H*4))
-    for i in range(16):
+    W, H = 396, 316; sheet = Image.new('RGBA', (W*4, H*8))
+    for i in range(32):
         f = cv2.resize(frame(i), (W, H), interpolation=cv2.INTER_AREA); al = f[..., 3:]; rgb = np.where(al > .003, f[..., :3]/np.maximum(al, .003), 0).clip(0, 1); sheet.paste(Image.fromarray((np.dstack([rgb, al])*255).round().astype(np.uint8)), (i%4*W, i//4*H))
     # drop specks that are not joined to the cat
     A = np.array(sheet); 
-    for i in range(16):
+    for i in range(32):
         c = A[i//4*H:i//4*H+H, i%4*W:i%4*W+W]; n, lab, st, _ = cv2.connectedComponentsWithStats((c[..., 3] > 20).astype(np.uint8)); big = 1+int(np.argmax(st[1:, 4])); near = cv2.dilate((lab == big).astype(np.uint8), np.ones((3,3), np.uint8)); c[..., 3] = np.where(near > 0, c[..., 3], 0)
     sheet = Image.fromarray(A)
     sheet.save('assets/animations/cat.png', optimize=True)

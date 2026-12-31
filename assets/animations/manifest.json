@@ -145,11 +145,11 @@
   "cat": {
     "file": "cat.png",
     "columns": 4,
-    "rows": 4,
-    "frames": 16,
+    "rows": 8,
+    "frames": 32,
     "width": 396,
     "height": 316,
-    "cyclesPerSecond": 1.5,
+    "cyclesPerSecond": 0.95,
     "baseWidth": 330,
     "kind": "walk"
   },
