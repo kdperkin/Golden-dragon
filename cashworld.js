@@ -129,11 +129,10 @@
     return best || near();
   }
 
-  // A hit that did not catch: the health bar drops to the share of shots this character usually survives.
+  // A hit that did not catch: the character flashes. There is no health bar; the server counts the hits, and every
+  // character goes down within its hit limit (cashworld-backend src/galaxy/health.js).
   function wound(f) {
-    const p = Math.min(0.9, 0.97 / CW.targets[f.name]);
     f.cwHits = (f.cwHits || 0) + 1;
-    f.cwHp = Math.max(0.07, Math.pow(1 - p, f.cwHits));
     f.health = Math.max(0.5, f.health - 0.01);                      // makes the character flash (drawing only)
   }
 
@@ -153,14 +152,6 @@
     g.clearRect(0, 0, TW, 720);
     if (!CW.active || (window.GDFront && GDFront.active)) return;
     drawValues(g);
-    for (const f of game.fish) {
-      if (!(f.cwHp < 1) || f.cwClaimed) continue;
-      const w = Math.max(36, Math.min(130, f.size * 1.1)), h = 7, x = f.x - w / 2, y = f.y - f.size * 0.72 - 14;
-      g.fillStyle = 'rgba(10,6,20,.78)'; g.fillRect(x - 2, y - 2, w + 4, h + 4);
-      g.fillStyle = f.cwHp > 0.5 ? '#48e06a' : f.cwHp > 0.25 ? '#ffc93a' : '#ff4b3a';
-      g.fillRect(x, y, w * f.cwHp, h);
-      g.strokeStyle = 'rgba(255,230,150,.9)'; g.lineWidth = 1; g.strokeRect(x - 1.5, y - 1.5, w + 3, h + 3);
-    }
   }
 
   // What a character pays at the current bet (its value x the bet, up to the $500 catch limit): on the bigger ones, and on
@@ -170,7 +161,7 @@
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const f of game.fish) {
       const v = CW.targets[f.name];
-      if (!v || f.cwClaimed || (v < 12 && !(f.cwHp < 1))) continue;
+      if (!v || f.cwClaimed || (v < 25 && !f.cwHits)) continue;
       const text = money(Math.min(500, v * bet())), big = v >= 25, px = big ? 26 : 18;
       const y = Math.min(700, f.y + f.size * 0.75 + 12), beat = 1 + 0.05 * Math.sin(game.time * 4 + (f.phase || 0));
       g.save(); g.translate(f.x, y); g.scale(beat, beat); g.font = '900 ' + px + 'px system-ui';
@@ -218,6 +209,7 @@
         CW.inflight--;
         CW.balance += cost; CW.spent -= cost;        // not charged
         if (e.code === 'INSUFFICIENT_POINTS') { refreshBalance(); openFunds(true); }
+        else if (e.code === 'LIMIT_REACHED') { pendingTap = 0; held = false; if (auto) { auto = false; toggle('auto', false); } say(e.message); }
         else if (e.code !== 'RATE_LIMIT' && e.code !== 'SIGNED_OUT') say(e.message);
       });
   }

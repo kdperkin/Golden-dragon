@@ -82,3 +82,10 @@ Slots and Fortune Ways include cabinet palettes, opt-in original MP3 playback an
 - Result cards for server catches show the true multiplier: what the shot paid divided by the bet.
 - Characters worth 12x or more, and the one being shot, show what they pay at the current bet.
 - Health bars follow the wide table. test-cw-hud.js and test-coin-burst.js now run with npm test.
+
+## Swimming, jackpot scene and beatable characters
+
+- swim.js steers and bends every character on the CashWorld table: bodies follow the curve of the path, tails, wings, flippers and tentacles move, and each casts its own moving shadow. Three depths pass over and under each other. Shared practice rooms keep the server's straight paths.
+- Face-down characters are the majority and come in from every side.
+- jackpot-scene.js plays when the server reports a jackpot for this player: clouds, lucky monk, dragons, a counter that ends on the paid amount, then the banner. Used by the fish table and both slots.
+- Health bars are gone. The server counts hits (cashworld-backend src/galaxy/health.js) and every character goes down within its limit. A shot refused for a money cap (LIMIT_REACHED) is not charged and stops Auto.

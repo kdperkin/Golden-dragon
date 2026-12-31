@@ -79,13 +79,18 @@
   /** The player's own jackpot, from the result of their bet. */
   function celebrate(wins) {
     if (!wins || !wins.length) return;
-    css(); ownUntil = Date.now() + 5000;
+    css(); var show = window.JackpotScene ? JackpotScene.seconds * 1000 : 5000; ownUntil = Date.now() + show;
     var old = document.getElementById('cwJackpot'); if (old) old.remove();
     var el = document.createElement('div'); el.id = 'cwJackpot'; el.setAttribute('role', 'status');
     if (host() === document.body) el.style.position = 'fixed';
     var total = wins.reduce(function (a, w) { return a + w.amount; }, 0);
     el.innerHTML = '<div><small>' + wins.map(function (w) { return w.tier.toUpperCase(); }).join(' + ') + ' JACKPOT</small><b>' + whole(total) + '</b><small>PAID TO YOUR BALANCE</small></div>';
-    if (window.GDJackpotArt && document.getElementById('field')) {
+    if (window.JackpotScene) {
+      el.firstElementChild.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;padding:0;border:0;opacity:0';      // read aloud; the scene draws it
+      el.style.cssText += ';overflow:hidden;background:none;display:block';
+      host().appendChild(el);
+      JackpotScene.play(el, { title: wins.map(function (w) { return w.tier.toUpperCase(); }).join(' + ') + ' JACKPOT', amount: total });
+    } else if (window.GDJackpotArt && document.getElementById('field')) {
       el.style.cssText += ';overflow:hidden;container-type:size;background:radial-gradient(ellipse,#632403ed,#10051afb)';
       el.firstElementChild.style.cssText = 'position:relative;top:29%;padding:1.1cqh 4cqw;border-width:0.45cqh;max-width:94%;box-sizing:border-box';
       el.querySelector('b').style.fontSize='min(8cqh,10cqw)';
@@ -93,8 +98,8 @@
       window.GDJackpotArt(el);
     }
     el.onclick = function () { el.remove(); };
-    host().appendChild(el); setTimeout(function () { el.remove(); }, 5000);
-    try { window.SlotShow?.jackpot(el); } catch { /* keep the credited amount visible */ }
+    if (!el.isConnected) host().appendChild(el); setTimeout(function () { el.remove(); }, show);
+    try { if (!window.JackpotScene) window.SlotShow?.jackpot(el); } catch { /* keep the credited amount visible */ }
   }
   function note(wins) {
     css(); var old = document.getElementById('cwNote'); if (old) old.remove();

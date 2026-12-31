@@ -15,7 +15,7 @@ console.log('Layer checks passed: WebGL stage order + HTML HUD, cannons/shots/la
 // Verify actual stage order as well as creation order. Lighting goes below the cannons.
 assert(src.includes('stage.addChild(world,L.water,L.under,L.fish,L.legend,L.cannons,L.shots,L.fx)'));
 assert(src.includes('stage.addChildAt(L.lights,stage.getChildIndex(L.cannons))'));
-assert(src.includes('f.giant||f.monk?5:f.special?3:2'));
+assert(src.includes('f.giant||f.monk?5:f.kind?(f.special?3.5:1+(f.depth||0)):f.special?3:2'));
 
 // Exercise the foreground with deterministic time and inert controls. No network or wallet.
 const vm=require('node:vm');
