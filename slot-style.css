@@ -44,4 +44,4 @@ body #cwJackpot.slotPrize b{font-size:clamp(26px,min(9vw,12vh),86px);color:#ffe1
 }
 @media(prefers-reduced-motion:reduce){#cwJackpot.slotPrize,#cwJackpot.slotPrize:before,#cwJackpot.slotPrize .prizeHero,body #cwJackpot.slotPrize>div{animation:none}}
 /* sideways phones: the sound buttons get a row of their own and everything still fits */
-@media(orientation:landscape) and (max-height:560px){main header .tag{display:none!important}.soundRack button{padding:5px 8px}}
+@media(orientation:landscape) and (max-height:560px){main header .tag{display:none!important}.soundRack button{padding:5px 7px;font-size:10px;white-space:nowrap}}
