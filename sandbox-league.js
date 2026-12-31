@@ -8,7 +8,7 @@
 (function (root) {
   'use strict';
   const START = 100, PAYBACK = 1.12, EVERY = 75;                 // points a day, average payback (real games are below 1), seconds between shots
-  const NAMES = ['Koi Bot', 'Ruby Bot', 'Nova Bot', 'Jade Bot', 'Ankh Bot', 'Comet Bot', 'Scarab Bot', 'Pearl Bot', 'Blaze Bot', 'Lotus Bot'];
+  const NAMES = ['Koi', 'Ruby', 'Nova', 'Jade', 'Ankh', 'Comet', 'Scarab', 'Pearl', 'Blaze', 'Lotus'];
   const PAYS = [2, 2, 2, 3, 3, 5, 5, 8, 12, 15, 25, 30, 40, 50];
   function clock(now) {
     const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(now).map(x => [x.type, x.value]));
