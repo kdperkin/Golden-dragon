@@ -54,7 +54,7 @@ for(const f of ['cw-live.js','cw-hud.js'])vm.runInContext(source(f),ctx);
  const poll=h.refresh();
  events.jackpots({data:JSON.stringify({...pots,minor:15.02})});
  h.won({points:30,cost:5,playerWonToday:36});await poll;tick();
- assert.equal($('hudWonToday').textContent,'$36');assert.equal($('hudPop').textContent,'+$30  ×6');
+ assert.equal($('hudWonToday').textContent,'$36');assert.equal($('hudPop').textContent,'');   // no dollar pop after a catch
  assert.equal(minor(),'$15.02');
  quiet=true;l.setPots({...pots,minor:1});assert.equal(minor(),'$1.00');
  l.setPots(null);assert.equal(railPots,null);

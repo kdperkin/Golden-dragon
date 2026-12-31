@@ -48,7 +48,7 @@ for(const width of [1280,1560]){
  assert(!labels.includes('BIG CATCH'));
  run('game.award(dragon,2,450,5)');
  frame(750);frame(1500);
- assert(labels.includes('BIG CATCH')&&labels.includes('$450'));
+ assert(labels.includes('BIG CATCH')&&!labels.some(l=>String(l).includes('$')));   // owner, Dec 31: no dollar amount after a catch on a real-money table
  assert(!labels.includes('BIG WIN'));
  run('game.award(game.spawn(5,380),2,460,4)');
  frame(1600);frame(2200);
@@ -65,7 +65,7 @@ for(const width of [1280,1560]){
  assert(labels.includes('FORTUNE ARRIVAL')&&!labels.includes('ELECTRIC BLUE DRAGON'));
  run('game.award(dragon,2,300,3)');
  frame(12000);frame(12900);
- assert(labels.includes('$300'));
+ assert(labels.includes('BIG CATCH')&&!labels.some(l=>String(l).includes('$')));
  assert.equal(run('game.score[2]'),score+300);
  frame(16500);
  assert(!run('treasureShow||giantWarn'));
@@ -81,7 +81,7 @@ for(const width of [1280,1560]){
    assert(labels.includes('FORTUNE ARRIVAL'));
    run('game.award(dragon,2,450,5)');
    frame(at+750);frame(at+1500);
-   assert(labels.includes('BIG CATCH')&&labels.includes('$450'),key);
+   assert(labels.includes('BIG CATCH')&&!labels.some(l=>String(l).includes('$')),key);
    if(idx!=='15'&&idx!=='27')assert.equal(run('treasureShow.bossKey'),key);
    frame(at+7500);
    run('window.CW={active:false};game.fish=[];game.effects=[];dragon=game.spawn('+idx+',360);dragon.y=320;');
