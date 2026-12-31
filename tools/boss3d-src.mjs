@@ -9,10 +9,11 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 // yaw turns the model so its head points right. kind picks the movement. w: width on the table, in character sizes.
+// flip: a model made to be seen from the front (monks, toad). Heading left it is mirrored, never turned to show its back.
 const BOSSES = {
-  'Lucky monk': { file: 'lucky-monk', yaw: 0, kind: 0, w: 2.45, h: 1 }, 'Golden lucky monk': { file: 'golden-monk', yaw: 0, kind: 0, w: 2.7, h: 1 },
+  'Lucky monk': { file: 'lucky-monk', yaw: 0, kind: 0, w: 2.45, h: 1, flip: true }, 'Golden lucky monk': { file: 'golden-monk', yaw: 0, kind: 0, w: 2.7, h: 1, flip: true },
   'Golden phoenix': { file: 'golden-phoenix', yaw: 90, kind: 1, w: 3.6, h: 1.05 }, 'Nile serpent dragon': { file: 'nile-serpent', yaw: 90, kind: 2, w: 5.4, h: .62 },
-  'Electric blue dragon': { file: 'electric-dragon', yaw: 90, kind: 2, w: 4.6, h: .8 }, 'Golden toad': { file: 'golden-toad', yaw: 0, kind: 3, w: 2.4, h: 1.05 },
+  'Electric blue dragon': { file: 'electric-dragon', yaw: 90, kind: 2, w: 4.6, h: .8 }, 'Golden toad': { file: 'golden-toad', yaw: 0, kind: 3, w: 2.4, h: 1.05, flip: true },
 };
 const HEAD = `uniform float uT,uKind,uLag;
 mat2 rr(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
@@ -35,6 +36,8 @@ function setup() {
     scene = new THREE.Scene(); env = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), .03).texture; scene.environment = env; scene.environmentIntensity = 1.05;
     key = new THREE.DirectionalLight(0xfff0cf, 2.6); key.position.set(-1.2, 2.4, 2.6); rim = new THREE.DirectionalLight(0x7fb6ff, 2.2); rim.position.set(1.5, .6, -2.4); scene.add(key, rim);
     cam = new THREE.PerspectiveCamera(24, 1, .1, 20); c.addEventListener('webglcontextlost', e => { e.preventDefault(); off = true; });
+    // a phone that puts the game in the background takes the 3D picture away; take it back when it returns
+    c.addEventListener('webglcontextrestored', () => { off = false; });
     return true;
   } catch (e) { off = true; return false; }
 }
@@ -64,8 +67,11 @@ function frame(name, id, o) {
   if (!v) { const c = document.createElement('canvas'); c.width = c.height = S; v = { c, g: c.getContext('2d'), face: o.dir }; live.set(id, v); }
   v.used = ++tick; v.face += (o.dir - v.face) * .12;                                         // turns around in 3D instead of flipping
   b.uni.uT.value = o.t; b.uni.uLag.value = o.lag || 0; const hop = o.hop || { up: 0, sq: 0 };
-  b.root.rotation.set(.08 + .05 * Math.sin(o.t * .9), (1 - v.face) * Math.PI / 2 + .2 * Math.sin(o.t * .7) + (v.face > 0 ? -.16 : .16), 0); b.root.scale.set(1 + .13 * hop.sq, 1 - .15 * hop.sq, 1 + .13 * hop.sq);
+  const flip = !!b.d.flip;
+  b.root.rotation.set(.08 + .05 * Math.sin(o.t * .9), flip ? .16 * Math.sin(o.t * .7) : (1 - v.face) * Math.PI / 2 + .2 * Math.sin(o.t * .7) + (v.face > 0 ? -.16 : .16), 0); b.root.scale.set(1 + .13 * hop.sq, 1 - .15 * hop.sq, 1 + .13 * hop.sq);
   for (const n in ready) if (ready[n]) ready[n].root.visible = n === name; key.intensity = 2.6 + (o.flash || 0) * 9;
-  cam.position.set(0, 0, 1.42 / 2 / Math.tan(12 * Math.PI / 180)); cam.lookAt(0, 0, 0); R.render(scene, cam); v.g.clearRect(0, 0, S, S); v.g.drawImage(R.domElement, 0, 0); return v.c;
+  cam.position.set(0, 0, 1.42 / 2 / Math.tan(12 * Math.PI / 180)); cam.lookAt(0, 0, 0); R.render(scene, cam); v.g.setTransform(1, 0, 0, 1, 0, 0); v.g.clearRect(0, 0, S, S);
+  if (flip) { const k = Math.sign(v.face || 1) * Math.max(.06, Math.abs(v.face)); v.g.setTransform(k, 0, 0, 1, S / 2 * (1 - k), 0); }
+  v.g.drawImage(R.domElement, 0, 0); return v.c;
 }
-window.GDBoss3D = { BOSSES, load: fetchBoss, frame, has: n => !!ready[n] && !off, drop: id => live.delete(id), size: n => BOSSES[n].w * 1.42, stop: () => { off = true; }, get off() { return off; } };
+window.GDBoss3D = { BOSSES, load: fetchBoss, frame, has: n => !!ready[n] && !off, drop: id => live.delete(id), size: n => BOSSES[n].w * 1.42, box: n => ({ w: 1 / 1.42, h: (ready[n] ? ready[n].hw : .5) / 1.42 }), stop: () => { off = true; }, get off() { return off; } };
