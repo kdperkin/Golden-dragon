@@ -18,12 +18,20 @@
   // Fish chosen by type number (engine.js): mostly face-down ones.
   const TOPS = [17, 17, 18, 18, 19, 19, 20, 20, 21, 23, 24, 24, 25, 25], SIDES = [0, 1, 2, 3, 4, 7, 8, 9, 10, 11, 22, 29];
   const pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r() * a.length))];
-  const nextFish = r => r() < .88 ? pick(TOPS, r) : pick(SIDES, r);
-  const COUNT = 25;
+  const nextFish = r => { if (r() < .42) { const l = pick(LOOKS, r); if (lookReady(l.look)) { next = l; return l.type; } } return plain(r); };
+  const plain = r => r() < .88 ? pick(TOPS, r) : pick(SIDES, r);
+  const COUNT = 27;
+  // The owner's reef fish (2026-12-30): extra looks for characters the server already knows, so values and odds are theirs.
+  // look: art key. type: number in engine.js. size: drawn size.
+  const LOOKS = [{ look: 'reefMandarin', type: 4, size: 66, kind: 'top' }, { look: 'reefTang', type: 2, size: 60, kind: 'top' }, { look: 'reefTrigger', type: 25, size: 70, kind: 'top' },
+    { look: 'reefIdol', type: 11, size: 70, kind: 'top' }, { look: 'reefStriped', type: 29, size: 38, kind: 'top' }, { look: 'reefOctopus', type: 10, size: 54, kind: 'topocto' }];
+  let next = null;
+  const lookReady = k => typeof root.GDArtReady === 'function' && root.GDArtReady(k);
 
   // ---------- 1. Steering ----------
   function enter(f, W, H, r, inside) {
-    const k = f.kind = kindOf(f.name), big = f.giant || f.monk, R = f.size * (f.monk ? 4.2 : f.giant ? 2.8 : 1.7);
+    const L0 = next && next.type === f.type ? next : null; next = null; if (L0) { f.look = L0.look; f.size = L0.size; }
+    const k = f.kind = L0 ? L0.kind : kindOf(f.name), big = f.giant || f.monk, R = f.size * (f.monk ? 4.2 : f.giant ? 2.8 : 1.7);
     f.depth = big ? 3 : f.special ? 2 : f.school ? 0 : Math.floor(r() * 3);
     if (!big && !f.special && !f.school) f.size *= [.84, 1, 1.14][f.depth];
     if (f.phoenix) f.steady = true;                                    // the phoenix and monk fly level
@@ -139,6 +147,6 @@
       out[i] = X; out[i + 1] = Y;
     }
   }
-  root.GDSwim = { enter, move, gone, bend, wing, BEAT, kindOf, nextFish, hop, FREE, UPRIGHT, COUNT, NX, NY };
+  root.GDSwim = { enter, move, gone, bend, wing, BEAT, kindOf, nextFish, LOOKS, hop, FREE, UPRIGHT, COUNT, NX, NY };
   if (typeof module !== 'undefined') module.exports = root.GDSwim;
 })(typeof window !== 'undefined' ? window : globalThis);

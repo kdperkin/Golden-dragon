@@ -96,3 +96,8 @@ Slots and Fortune Ways include cabinet palettes, opt-in original MP3 playback an
 - vendor/boss3d.js (source tools/boss3d-src.mjs) draws Meshy models as animated 3D bosses. To add one: node tools/make-boss-models.mjs in.glb assets/models/<name>.glb, then add the character's name to assets/models/index.json. File names are in BOSSES in the source. A boss that is not listed keeps the flat art.
 
 - The phoenix and monk fly level as one piece: only the wings, the fire and the koi's tail move. On the CashWorld table the moving water light is drawn under the bosses, so it no longer ripples over them.
+
+## Reef fish
+
+- Six face-down fish from the owner's art: mandarin, yellow tang, Picasso trigger, Moorish idol, orange striped fish and octopus (assets/sprites/reef_*.png, LOOKS in swim.js). They are extra looks for characters the server already knows, so values and catch odds are those characters': mandarin, trigger, idol and octopus 5x, tang 3x, striped 2x.
+- The striped fish and octopus come from a small GIF. Larger originals would look sharper.

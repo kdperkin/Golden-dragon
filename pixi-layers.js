@@ -216,16 +216,16 @@ function fishView(f){let v=fishViews.get(f.id);if(v)return v;
  for(const s of [t.shadow,t.glow,t.body,t.flash])s.anchor.set(.5);t.flash.blendMode='add';t.flash.alpha=0;
  t.glow.blendMode='add';t.glow.tint=/toad/i.test(f.name)?0xffb020:hexColor(f.color);
  if(f.monk){const m=meshFrom(f.phoenix?opt.art.monkCarp:opt.art.monkGold,26);if(m){t.body.destroy();t.body=m;t.mesh=true;t.style=f.phoenix?'recline':'wave';if(f.phoenix)t.phx=phoenixRig();}}
- else if(opt.swim&&f.kind){const fr=frames(opt.fishArt[f.name]),p=opt.profiles[opt.fishArt[f.name]],own=f.kind==='bird'&&texOf(opt.art.phoenix);if(own||fr)swimMesh(t,own||fr[0],p,f);}
+ else if(opt.swim&&f.kind){const own=f.look?texOf(opt.art[f.look]):f.kind==='bird'&&texOf(opt.art.phoenix),fr=own?null:frames(opt.fishArt[f.name]),p=lookProfile(f)||opt.profiles[opt.fishArt[f.name]];if(own||fr)swimMesh(t,own||fr[0],p,f);}
  if(/electric/i.test(f.name)){t.zap=new P.Graphics();t.zap.blendMode='add';t.zapAt=0;t.eaura=new P.Sprite(tex.glow);t.eaura.anchor.set(.5);t.eaura.blendMode='add';t.eaura.tint=0x3fa8ff;}
  if(f.special&&!f.giant&&!f.monk){t.ring=new P.Graphics();const s=f.size;t.ring.circle(0,0,s*1.02).stroke({width:3,color:0xff7be7,alpha:.75}).circle(0,0,s*1.18).stroke({width:3,color:0xff7be7,alpha:.75});
   const pts=[];for(let i=0;i<=6;i++){const a=i*Math.PI/3;pts.push(Math.cos(a)*s*1.18,Math.sin(a)*s*1.18)}t.ring.poly(pts).stroke({width:2.5,color:0xffa6f1,alpha:.7});
   t.ring2=new P.Sprite(tex.ring);t.ring2.anchor.set(.5);t.ring2.blendMode='add';t.ring2.tint=0xff59de;t.ring2.width=t.ring2.height=s*2.7;t.ring.blendMode='add';}
- if(t.eaura)t.under.addChild(t.eaura);if(t.swim)t.shadow.visible=false;t.under.addChild(t.shadow,t.glow);if(t.swim)t.root.addChild(t.cast);if(t.ring)t.under.addChild(t.ring2,t.ring);t.root.addChild(t.body);if(t.tw)t.root.addChild(t.tw.hot);if(!t.mesh||t.swim)t.root.addChild(t.flash);if(t.zap)t.root.addChild(t.zap);if(t.phx)t.root.addChild(t.phx.reins,t.phx.g);
+ if(t.eaura)t.under.addChild(t.eaura);if(t.swim)t.shadow.visible=false;t.under.addChild(t.shadow,t.glow);if(t.swim)t.root.addChild(t.cast);if(t.ring)t.under.addChild(t.ring2,t.ring);t.root.addChild(t.body);if(t.tw)t.root.addChild(t.tw.hot);if(t.sheen)t.root.addChild(t.sheen);if(!t.mesh||t.swim)t.root.addChild(t.flash);if(t.zap)t.root.addChild(t.zap);if(t.phx)t.root.addChild(t.phx.reins,t.phx.g);
  L.under.addChild(t.under);(t.legend?L.legend:L.fish).addChild(t.root);fishViews.set(f.id,t);return t;}
 
 function drawFish(game,dt){const seen=new Set();
- for(const f of game.fish){const key=opt.fishArt[f.name],p=opt.profiles[key],fr=key&&frames(key);// Late atlases must not leave an invisible target in the arena.
+ for(const f of game.fish){const key=opt.fishArt[f.name],lp=lookProfile(f),p=lp||opt.profiles[key],fr=lp?[texOf(opt.art[f.look])]:key&&frames(key);// Late atlases must not leave an invisible target in the arena.
   const still=fr?null:texOf(opt.art[key]);
   if(!fr&&!still&&!(P.MeshPlane&&f.monk&&ready(f.phoenix?opt.art.monkCarp:opt.art.monkGold)))continue;
   // A placeholder can arrive before the reclining monk artwork.
@@ -263,16 +263,18 @@ function drawFish(game,dt){const seen=new Set();
  defeats(dt);}
 
 // ---- Bending characters (swim.js): body, white hit flash and cast shadow share one moving mesh ----
+const lookProfile=f=>{const t=f.look&&texOf(opt.art[f.look]);return t?{baseWidth:t.width,width:t.width,height:t.height,frames:1,fps:1}:null;};
 function swimMesh(t,texture,p,f){if(!P.MeshPlane||!P.Mesh)return;const S=root.GDSwim,m=new P.MeshPlane({texture,verticesX:S.NX,verticesY:S.NY});
  const buf=m.geometry.getBuffer?m.geometry.getBuffer('aPosition'):m.geometry.attributes.aPosition.buffer;m.__buf=buf;m.__rest=Float32Array.from(buf.data);m.__w=texture.width;m.__h=texture.height;m.pivot.set(texture.width/2,texture.height/2);
  const twin=()=>{const x=new P.Mesh({geometry:m.geometry,texture});x.pivot.copyFrom(m.pivot);return x;};
  t.body.destroy();t.flash.destroy();t.body=m;t.flash=twin();t.flash.blendMode='add';t.flash.alpha=0;t.cast=twin();t.cast.tint=0x05000f;t.cast.alpha=f.giant?.36:.3;t.mesh=true;t.swim=true;if(f.kind==='bird'){t.tw=fireTwins(m);t.root.addChild(t.tw.outer,t.tw.inner);t.bird={mesh:m,g:{x:0,y:0},free:true,emission:0};}
- if(f.depth===0)m.tint=0xa9b6ea;else if(f.depth===1)m.tint=0xe2e6ff;}
+ if(f.look){m.tint=f.depth===0?0xd6deff:0xffffff;t.sheen=new P.Mesh({geometry:m.geometry,texture});t.sheen.pivot.copyFrom(m.pivot);t.sheen.blendMode='add';t.sheen.alpha=f.depth===0?.1:.26;}
+ else if(f.depth===0)m.tint=0xa9b6ea;else if(f.depth===1)m.tint=0xe2e6ff;}
 function swimDraw(v,f,p,s,game,dt){const S=root.GDSwim,k=s*2.45/p.baseWidth,free=S.FREE.has(f.kind),m=v.body;
  S.bend(m.__rest,m.__buf.data,m.__w,m.__h,p.baseWidth,f,k);m.__buf.update();
  v.rot=free?f.h:S.UPRIGHT.has(f.kind)?f.dir*(f.pitch||0)*.18:f.dir*(f.pitch||0);
  const hit=1+v.flashT*.5,kx=(free?1:f.dir)*k*hit;m.scale.set(kx,k*hit);v.flash.scale.set(kx,k*hit);v.cast.scale.set(kx*1.01,k*1.01);
- m.rotation=v.rot;if(v.tw){fireDraw(v.tw,m,f.swim,quality==='low');v.bird.t=f.swim;v.bird.rot=v.rot;if(!quietBird?.matches)flames(f,v.bird,game,dt*.8);}
+ m.rotation=v.rot;if(v.sheen){v.sheen.scale.copyFrom(m.scale);v.sheen.rotation=v.rot;}if(v.tw){fireDraw(v.tw,m,f.swim,quality==='low');v.bird.t=f.swim;v.bird.rot=v.rot;if(!quietBird?.matches)flames(f,v.bird,game,dt*.8);}
  const up=8+(f.depth||0)*9+(f.giant?14:0);v.cast.position.set(up*.6,up+s*.1);}
 
 function trail(f,game){// gold sparkles shed by the Lucky Monk as he crosses
