@@ -13,7 +13,7 @@ const SHOT_COST=10,START_CENTS=1000,ledger={balance:START_CENTS,spent:0,won:0,la
 function ledgerShot(power){const cost=SHOT_COST*(power||1);const used=Math.min(cost,ledger.balance);ledger.balance-=used;ledger.spent+=used;}
 function canShoot(tap){if(ledger.balance>=SHOT_COST*game.cannons[currentSeat()].power)return true;pendingTap=0;held=false;if(auto){auto=false;toggle('auto',false);}say('Load balance to keep playing');if(tap){purchaseStatus('');$('purchaseMenu').hidden=false;}return false}
 function ledgerReward(points){const now=performance.now();ledger.last=now-ledger.lastAt<80?ledger.last+points:points;ledger.lastAt=now;ledger.won+=points;}
-const live=()=>!!window.CW?.active,amt=n=>(live()?'$':'')+Math.round(n).toLocaleString('en-US');
+const live=()=>!!window.CW?.active,amt=n=>{if(!live())return Math.round(n).toLocaleString('en-US');const v=Math.round(n*100)/100,c=v%1?2:0;return '$'+v.toLocaleString('en-US',{minimumFractionDigits:c,maximumFractionDigits:c})};
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 const usd=cents=>'$'+(cents/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const jackpotFish={minor:['Lucky monk','Golden lucky monk'],major:['Golden phoenix'],grand:['Nile serpent dragon'],mini:['Electric blue dragon']};

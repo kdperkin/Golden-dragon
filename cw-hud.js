@@ -7,7 +7,7 @@
 // ============================================================
 (function () {
   const $ = id => document.getElementById(id);
-  const whole = n => '$' + Math.round(n || 0).toLocaleString('en-US');
+  const whole = n => { const v = Math.round((n || 0) * 100) / 100, c = v % 1 ? 2 : 0; return '$' + v.toLocaleString('en-US', { minimumFractionDigits: c, maximumFractionDigits: c }); };   // cents only when there are any
   const W = 1672, H = 941;                                   // size of the lobby art
   let rail = null;
   let CW, live = { pots: null, winners: [], biggestToday: 0, me: { wonToday: null, betToday: 0 } };
@@ -246,7 +246,7 @@ html.cw #front{container-type:size}
   function drawBars() {
     const p = CWLive.pots;
     if (p) { bar('tBar1', 'MEGA JACKPOT', CWLive.usd(p.mega)); bar('tBar2', 'GRAND', CWLive.usd(p.grand)); bar('tPlate', 'MAJOR', CWLive.usd(p.major)); }
-    else { bar('tBar1', 'YOUR BALANCE', whole(CW.balance)); bar('tBar2', 'TOP WIN TODAY', whole(live.biggestToday)); bar('tPlate', 'BETS FROM', '$1'); }
+    else { bar('tBar1', 'YOUR BALANCE', whole(CW.balance)); bar('tBar2', 'TOP WIN TODAY', whole(live.biggestToday)); bar('tPlate', 'BETS FROM', '25¢'); }
     put('themeBal', whole(CW.balance)); put('themeName', CW.username); put('tWon', live.me.wonToday == null ? '—' : whole(live.me.wonToday));
   }
   let resultVersion=0, request=0;
