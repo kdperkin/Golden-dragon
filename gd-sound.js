@@ -10,20 +10,20 @@
 // ============================================================
 (function (root) {
   const DIR = 'assets/audio/';
-  const SONGS = [['01', '60s Pop Rock Soul'], ['02', 'Gazing R&B'], ['03', 'Soulful Afternoon'], ['04', 'My Obsession'], ['05', 'Suite Room'], ['06', 'Lofi Chill'], ['07', 'Chill Soul'], ['08', 'Funtey'], ['09', 'Neo Soul'], ['10', 'Guitar Melody'], ['11', 'Soulfully']];
+  const SONGS = [['12', 'Jade Lantern'], ['13', 'Dragon Market'], ['14', 'Moon Teahouse']];   // Chinese lo-fi hip hop, tools/compose_music.py
   // The song each place opens with. After it, the list plays on.
-  const SCENES = { lobby: 2, table: 0, ways: 1, dragon: 3, monk: 8, mummy: 6, phoenix: 7, lion: 4, serpent: 10, ocean: 5 };
+  const SCENES = { lobby: 0, table: 1, ways: 0, dragon: 1, monk: 2, mummy: 1, phoenix: 1, lion: 0, serpent: 2, ocean: 2 };
   // loudness of each effect in the mix, and the shortest gap between two of the same (seconds)
   const FX = {
     click: [.75, .04], lever: [.8, .2], reels: [.3, .3], stop: [.4, .05], coin: [.6, .12], pickup: [.5, .1], tray: [.5, .4], shower: [.7, 1],
     burst: [.5, .5], jingle: [.5, 2], bigwin: [.8, 1], shot: [.3, .12], laser: [.3, .16], freeze: [.45, 1], enter: [.5, .3],
   };
-  const LINES = ['Welcome', 'Boss_Approaching', 'Big_Win', 'Mega_Win', 'Jackpot_Minor', 'Jackpot_Major', 'Jackpot_Grand', 'Jackpot_Mega'];
+  const LINES = ['Welcome', 'Boss_Approaching', 'Big_Win', 'Mega_Win', 'Jackpot_Minor', 'Jackpot_Major', 'Jackpot_Grand', 'Jackpot_Mega', 'Great_Shot', 'Shoot_Again', 'Thats_Great', 'Nice_One'];       // the woman's voice: tools/make-voice.py
   const MUSIC = .5;                                   // music sits under the effects
 
   const store = (() => { try { return JSON.parse(localStorage.getItem('gdSound')) || {}; } catch { return {}; } })();
   const session = (() => { try { return JSON.parse(sessionStorage.getItem('gdSong')) || {}; } catch { return {}; } })();
-  const st = { music: store.music !== false, fx: store.fx !== false, song: SONGS[session.song] ? session.song : 2, picked: !!session.picked, scene: null, vol: { music: 1, effects: 1 } };
+  const st = { music: store.music !== false, fx: store.fx !== false, song: SONGS[session.song] ? session.song : 0, picked: !!session.picked, scene: null, vol: { music: 1, effects: 1 } };
   const save = () => { try { localStorage.setItem('gdSound', JSON.stringify({ music: st.music, fx: st.fx })); } catch {} };
   const mark = () => { try { sessionStorage.setItem('gdSong', JSON.stringify({ song: st.song, at: tape ? tape.currentTime : 0, picked: st.picked, on: st.music && live })); } catch {} };
 
@@ -33,7 +33,7 @@
   const now = () => performance.now() / 1000;
 
   // ---------- files ----------
-  const path = n => DIR + (LINES.includes(n) ? 'voice/' : 'fx/') + n + '.mp3';
+  const path = n => DIR + (LINES.includes(n) ? 'voice/' : 'fx/') + n + '.mp3' + (LINES.includes(n) ? '?v=2' : '');
   function get(n) { return files[n] || (files[n] = fetch(path(n)).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { delete files[n]; return null; })); }
   function buffer(n) {
     return buffers[n] || (buffers[n] = get(n).then(b => b && new Promise((y, no) => ac.decodeAudioData(b.slice(0), y, no))).then(b => { if (b) buffers[n].ready = b; else delete buffers[n]; return b; }).catch(() => { delete buffers[n]; return null; }));
@@ -118,12 +118,20 @@
     return true;
   }
 
+  // ---------- praise for smaller wins: now and then, never for a win that only returns the bet or less ----------
+  let praised = -99, turn = 0;
+  function praise(lines) {
+    if (now() - praised < 9) return;
+    if (say(lines[turn % lines.length], .25)) { praised = now(); turn++; }
+  }
+  const SHOT = ['Great_Shot', 'Shoot_Again', 'Thats_Great'], REEL = ['Nice_One', 'Thats_Great'];
+
   // ---------- wins, by how many times the bet came back ----------
   function win(times, o = {}) {
     if (!(times > 0)) return;
     if (times < 1) play('coin', { gain: .5 });                  // less than the bet came back: no celebration
-    else if (times < 10) play(o.fish ? 'pickup' : 'coin');
-    else if (times < 25) { play('tray'); }
+    else if (times < 10) { play(o.fish ? 'pickup' : 'coin'); if (times > 1) praise(o.fish ? SHOT : REEL); }
+    else if (times < 25) { play('tray'); praise(o.fish ? SHOT : REEL); }
     else if (times < 60) { play('tray'); play('burst'); if (!o.fish) play('bigwin'); say('Big_Win', .35); }
     else { play('shower'); play('burst'); if (!o.fish) play('jingle'); say('Mega_Win', .35, true); }
   }
@@ -142,7 +150,7 @@
     if (kind === 'shot') return play('shot', { gain: g, rate: .96 + Math.random() * .08 }), true;
     if (kind === 'laser') return play('laser', { gain: g, rate: .97 + Math.random() * .06 }), true;
     if (kind === 'freeze') return play('freeze'), true;
-    if (kind === 'reward') { if (!(root.CW && root.CW.active)) play('pickup', { gain: g }); return true; }     // real-money catches: win(), with the paid amount
+    if (kind === 'reward') { if (!(root.CW && root.CW.active)) { play('pickup', { gain: g }); if (g === 1) praise(SHOT); } return true; }     // real-money catches: win(), with the paid amount
     return false;                                                                    // hits, arrivals: the game's own soft sounds
   }
 
@@ -161,7 +169,7 @@
   }
   document.addEventListener('click', ev => {
     if (!ev.isTrusted) return;                              // one press, one sound: buttons that press another button stay quiet
-    const e = ev.target.closest && ev.target.closest('button,a[href],summary,[role=button],input[type=submit]');
+    const e = ev.target.closest && ev.target.closest('button,a[href],summary,label,select,[role=button],input[type=submit],input[type=button],input[type=checkbox],input[type=radio]');
     if (e && !e.disabled) press(e);
   }, true);
 
