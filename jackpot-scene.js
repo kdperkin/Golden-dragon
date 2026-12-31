@@ -185,7 +185,7 @@
   var clear = function () { return !document.getElementById('cwJackpot') && !document.hidden; }, table = function () { return document.getElementById('game'); };
   window.GDEvents = {
     // a boss swims in, or a school does
-    look: function (fish) { var t = performance.now(), i, f; for (i = 0; i < fish.length; i++) { f = fish[i]; if (!BOSS[f.name] || seen[f.id]) continue; seen[f.id] = 1; if (f.age > 3 || t < quiet || !clear()) continue; quiet = t + 9000; event(table(), f.god ? { star: f.god, words: GOD[f.god], small: true, long: true } : { star: BOSS[f.name][0], words: BOSS[f.name][1] }); music('event-boss', .34); return; } },
+    look: function (fish) { var t = performance.now(), i, f; for (i = 0; i < fish.length; i++) { f = fish[i]; if (!BOSS[f.name] || seen[f.id]) continue; seen[f.id] = 1; if (f.age > 3 || t < quiet || !clear()) continue; quiet = t + 9000; event(table(), f.god ? { star: f.god, words: GOD[f.god], small: true, long: true } : { star: BOSS[f.name][0], words: BOSS[f.name][1] }); music('event-boss', .34); if (window.GDSound) GDSound.say('Boss_Approaching', .7); return; } },
     school: function () { var t = performance.now(); if (t < quiet || !clear()) return; quiet = t + 9000; event(table(), { star: 'falcon', small: true, words: pick(['SCHOOL RUSH!', 'HERE THEY COME!', 'FEAST OF FISH!']) }); },
     // a paid catch: boss, or worth 15 bets or more. The amount is what the server paid.
     win: function (r) {

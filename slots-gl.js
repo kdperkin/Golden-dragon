@@ -84,12 +84,12 @@
       app.canvas.setAttribute('aria-label', next.name + ' reels');
     };
     view.spin = function (current, final) {
-      clearWin(); app.canvas.setAttribute('aria-label', 'Reels spinning');
+      clearWin(); app.canvas.setAttribute('aria-label', 'Reels spinning'); root.GDSound?.spin();
       return Promise.all(reels.map((reel, c) => new Promise(done => {
         const filler = Array.from({ length: reduce ? 0 : 14 + c * 4 }, () => Math.floor(Math.random() * S.SYMBOLS));
         fill(reel, [...final[c], ...filler, ...current[c]]);
         const from = RY - (reel.items.length - 3) * CH; reel.box.y = from;
-        reel.anim = { from, t: 0, length: reduce ? .05 : 1 + c * .24, done: () => { fill(reel, final[c]); done(); } };
+        reel.anim = { from, t: 0, length: reduce ? .05 : 1 + c * .24, done: () => { fill(reel, final[c]); root.GDSound?.stop(c, c === reels.length - 1); done(); } };
       })));
     };
     function burst(x, y, texture, n, props) {
@@ -97,7 +97,7 @@
     }
     view.win = function (result) {
       if (!result.points || document.getElementById('cwJackpot')) return;
-      root.SlotShow?.win(result.points);
+      root.SlotShow?.win(result.points, result.points);
       const accent = P.Color.shared.setValue(theme.accent).toNumber(), rows = [...new Set(result.matches.map(m => m[1]))];
       winners = result.matches.map(([c, r]) => reels[c].items[r]);
       for (const row of rows) { const cells = result.matches.filter(m => m[1] === row), a = centre(0, row), b = centre(cells.length - 1, row); const line = winBox.addChild(new P.Graphics().moveTo(a[0], a[1] + 62).lineTo(b[0], b[1] + 62).stroke({ color: accent, width: 10, cap: 'round' })); line.blendMode = 'add'; }

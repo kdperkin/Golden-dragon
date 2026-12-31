@@ -59,7 +59,7 @@ dialog img.sym{width:48px;height:48px;object-fit:contain;vertical-align:middle}
 <table id="pays"></table><button id="close" class="secondary" style="margin-top:10px">CLOSE</button></dialog>
 <script src="cw-gate.js"></script>
 <script src="fortune-ways-engine.js"></script>
-<script src="slot-show.js"></script><script src="jackpot-scene.js"></script><script src="cw-live.js"></script><script src="cw-pay.js"></script><script src="fortune-cashworld.js"></script>
+<script src="gd-sound.js"></script><script src="slot-show.js"></script><script src="jackpot-scene.js"></script><script src="cw-live.js"></script><script src="cw-pay.js"></script><script src="fortune-cashworld.js"></script>
 <script>
 'use strict';
 const F=window.FortuneWays,$=id=>document.getElementById(id);
@@ -79,22 +79,22 @@ const cwOn=()=>window.GDFortuneCW&&GDFortuneCW.mode==='cashworld';
 async function spinCW(){if(busy)return;busy=true;$('spin').disabled=true;clearWins();$('last').textContent='$0';
  const r=await GDFortuneCW.request();
  if(!r){busy=false;$('spin').disabled=false;auto=false;$('auto').classList.remove('on');$('auto').setAttribute('aria-pressed','false');return;}
- $('result').textContent='Reels spinning…';const timer=setInterval(()=>show(shuffle()),90);
+ $('result').textContent='Reels spinning…';window.GDSound?.spin();const timer=setInterval(()=>show(shuffle()),90);
  for(let c=0;c<5;c++){await sleep(c?170:550);}
- clearInterval(timer);grid=r.grid;show(grid);GDFortuneCW.settle(r);
- if(r.jackpots?.length)stopAuto();else if(r.win)window.SlotShow?.win(r.win);
+ clearInterval(timer);grid=r.grid;show(grid);window.GDSound?.stop(2,true);GDFortuneCW.settle(r);
+ if(r.jackpots?.length)stopAuto();else if(r.win)window.SlotShow?.win(r.win,r.win/(r.bet||r.cost||1));
  $('last').textContent='$'+r.win;
  if(r.win){markWins({cells:r.cells});$('result').textContent=(r.limitClamped?'Daily win limit reached. Paid ':'Match! +')+'$'+r.win+' · '+r.wins.map(w=>NAMES[w.symbol]+' ×'+w.ways+' ways').join(' · ');}
  else $('result').textContent='No winning ways this spin.';
  if(r.playerWonToday>=r.playerDailyCap)$('result').textContent+=' Daily win limit reached; it resets at midnight Eastern.';
  busy=false;$('spin').disabled=false;if(auto)setTimeout(()=>{if(auto&&!busy)spin();},900);}
 async function spin(){if(busy)return;if(cwOn())return spinCW();busy=true;$('spin').disabled=true;clearWins();$('result').textContent='Reels spinning…';$('last').textContent='0';
- const final=F.roll();const timer=setInterval(()=>show(shuffle()),90);try{
+ const final=F.roll();window.GDSound?.spin();const timer=setInterval(()=>show(shuffle()),90);try{
  for(let c=0;c<5;c++){await sleep(c?170:550);}
- clearInterval(timer);grid=final;show(grid);const win=F.score(grid);total+=win.points;$("total").textContent=total;$("last").textContent=win.points;
+ clearInterval(timer);grid=final;show(grid);window.GDSound?.stop(2,true);const win=F.score(grid);total+=win.points;$("total").textContent=total;$("last").textContent=win.points;
  if(win.points){window.SlotShow?.win(win.points);markWins(win);$('result').textContent='+'+win.points+' practice points · '+win.wins.map(w=>NAMES[w.symbol]+' ×'+w.ways+' ways').join(' · ');}
  else $('result').textContent='No winning ways this spin.';
- }catch(err){clearInterval(timer);$('result').textContent='Spin reset. Try again.';console.error(err);}
+ }catch(err){clearInterval(timer);window.GDSound?.hush();$('result').textContent='Spin reset. Try again.';console.error(err);}
  busy=false;$('spin').disabled=false;if(auto)setTimeout(()=>{if(auto&&!busy)spin();},900);}
 $('spin').onclick=spin;
 $('auto').onclick=()=>{auto=!auto;$('auto').classList.toggle('on',auto);$('auto').setAttribute('aria-pressed',String(auto));if(auto&&!busy)spin();};

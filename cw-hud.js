@@ -194,13 +194,15 @@ html.cw #front{container-type:size}
   async function toggleSound(b) { try { await sound.enable(!sound.enabled); } catch {} b.querySelector('b').textContent = sound.enabled ? 'ON' : 'OFF'; }
   function menu() {
     const inGame = !window.GDFront.active, full = document.fullscreenEnabled || document.webkitFullscreenEnabled;
-    const s = row('Sound', sound.enabled ? 'ON' : 'OFF', () => toggleSound(s));
-    const music=row('Music',sound.styleName,async()=>{
+    const S = window.GDSound, onOff = v => v ? 'ON' : 'OFF';
+    const s = row(S ? 'Sound effects' : 'Sound', onOff(S ? S.fx : sound.enabled), () => toggleSound(s));
+    const songRow = S ? row('Next song', S.songName, () => { S.next(); songRow.querySelector('b').textContent = S.songName; music.querySelector('b').textContent = 'ON'; }) : null;
+    const music=S?row('Music',onOff(S.music),()=>{S.setMusic(!S.music);music.querySelector('b').textContent=onOff(S.music)}):row('Music',sound.styleName,async()=>{
       if(sound.enabled)sound.nextStyle();
       else {if(sound.style===3)sound.nextStyle();await toggleSound(s)}
       music.querySelector('b').textContent=sound.styleName;
     },'Tap to cycle tracks or turn music off');
-    panel('Menu', inGame ? row('Game lobby', null, () => { close(); GDShell.lobby(); }) : null, row('Add funds', whole(CW.balance), funds), s, music,
+    panel('Menu', inGame ? row('Game lobby', null, () => { close(); GDShell.lobby(); }) : null, row('Add funds', whole(CW.balance), funds), s, music, songRow,
       full ? row('Full screen', null, () => { close(); $('fullscreenButton').onclick?.(); }) : null, row('Need help?', null, help), row('CashWorld Arcade', null, go(ARCADE)), inGame ? null : row('Sign out', null, () => CWAuth.signOut()));
   }
   const funds = () => { stopFiring(); close(); CW.openFunds(false); };
@@ -246,6 +248,7 @@ html.cw #front{container-type:size}
       p.textContent = '+' + whole(r.points) + multiple; p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
     if(r.jackpots?.length) stopFiring();
     CWLive.celebrate(r.jackpots);
+    if (window.GDSound && !r.jackpots?.length && r.cost > 0) GDSound.win(r.points / r.cost, { fish: true });
     if (window.GDEvents) GDEvents.win(r);
   }
 
