@@ -136,9 +136,19 @@ html.cw #front{container-type:size}
     const list = GAMES.filter(g => !onlyFav || fav.has(g.id));
     panel(onlyFav ? 'Your favorites' : 'All games', ...(list.length ? list.map(g => row(g.name, 'PLAY', () => { close(); g.play(); }, g.kind)) : [el('p', {}, 'No favorites yet. Tap the heart under a game to add it.')]));
   }
+  // Demo rows for the winners panel. Always labelled as examples and kept apart from real wins; a new set each day (Eastern time).
+  function demoWins(day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })) {
+    let seed = [...day].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
+    const next = n => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return Math.floor(seed / 4294967296 * n); };
+    const games = ['Cleopatra’s Mummy', 'Kung Fu Meow', 'Golden Dynasty', 'Golden Slots'];
+    return [0, 1, 2, 3, 4].map(() => ({ name: 'Demo Player ' + (100 + next(900)), game: games[next(games.length)], amount: 20 + next(47) * 5 }))
+      .sort((a, b) => b.amount - a.amount);
+  }
   async function winners() {
     const box = panel('Top wins this week'); await pull();
     box.append(...(live.winners.length ? live.winners.map((w, i) => row((i + 1) + '. ' + w.name, whole(w.amount), null, w.game + ' · ' + new Date(w.at).toLocaleDateString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }))) : [el('p', {}, 'No wins yet this week.')]));
+    box.append(el('h2', { style: 'margin-top:16px' }, 'Demo examples'), el('p', {}, 'Made-up examples. Not real players and not real wins. They change daily.'),
+      ...demoWins().map(d => row(d.name, whole(d.amount) + ' demo', null, d.game + ' · DEMO, not a real win')));
   }
   const LABEL = { GAME_LOSS: 'Bet', GAME_WIN: 'Win', PURCHASE: 'Funds added', REDEMPTION: 'Redeemed' };
   async function history() {
