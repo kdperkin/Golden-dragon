@@ -130,7 +130,7 @@ html.cw #front{container-type:size}
   }
   const close = () => document.querySelector('.cwpanel')?.remove();
   const row = (label, value, onclick, sub, up) => el(onclick ? 'button' : 'div', { class: 'row', onclick }, el('span', {}, label, sub ? el('small', {}, sub) : null), value != null ? el('b', { class: up ? 'up' : null }, value) : null);
-  const go = url => () => { location.href = url; };
+  const go = url => () => { setTimeout(() => { location.href = url; }, 160); };   // the button's click is heard first
   const ARCADE = 'https://www.cashworldarcade.com';
 
   const GAMES = [

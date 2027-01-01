@@ -10,9 +10,8 @@
 // ============================================================
 (function (root) {
   const DIR = 'assets/audio/';
-  const SONGS = [['12', 'Jade Lantern'], ['13', 'Dragon Market'], ['14', 'Moon Teahouse']];   // Chinese lo-fi hip hop, tools/compose_music.py
-  // The song each place opens with. After it, the list plays on.
-  const SCENES = { lobby: 0, table: 1, ways: 0, dragon: 1, monk: 2, mummy: 1, phoenix: 1, lion: 0, serpent: 2, ocean: 2 };
+  const SONGS = [['12', 'Jade Lantern'], ['13', 'Dragon Market'], ['14', 'Moon Teahouse'], ['15', 'Golden Koi'], ['16', 'Jade Temple'], ['17', 'Red Envelope']];   // Chinese lo-fi hip hop, tools/compose_music.py
+  // Songs rotate: every visit to Golden Dragon starts on the next song, and moving between the lobby, the table and the slots moves on one more.
   // loudness of each effect in the mix, and the shortest gap between two of the same (seconds)
   const FX = {
     click: [.75, .04], lever: [.8, .2], reels: [.3, .3], stop: [.4, .05], coin: [.6, .12], pickup: [.5, .1], tray: [.5, .4], shower: [.7, 1],
@@ -23,8 +22,9 @@
 
   const store = (() => { try { return JSON.parse(localStorage.getItem('gdSound')) || {}; } catch { return {}; } })();
   const session = (() => { try { return JSON.parse(sessionStorage.getItem('gdSong')) || {}; } catch { return {}; } })();
-  const st = { music: store.music !== false, fx: store.fx !== false, song: SONGS[session.song] ? session.song : 0, picked: !!session.picked, scene: null, vol: { music: 1, effects: 1 } };
-  const save = () => { try { localStorage.setItem('gdSound', JSON.stringify({ music: st.music, fx: st.fx })); } catch {} };
+  const visit = SONGS[session.song] ? session.song : ((store.last ?? -1) + 1) % SONGS.length;
+  const st = { music: store.music !== false, fx: store.fx !== false, song: visit, picked: !!session.picked, scene: null, vol: { music: 1, effects: 1 } };
+  const save = () => { try { localStorage.setItem('gdSound', JSON.stringify({ music: st.music, fx: st.fx, last: st.song })); } catch {} };
   const mark = () => { try { sessionStorage.setItem('gdSong', JSON.stringify({ song: st.song, at: tape ? tape.currentTime : 0, picked: st.picked, on: st.music && live })); } catch {} };
 
   let ac = null, fxBus, voiceBus, musicBus, tape = null, live = false, hold = 0, duckers = 0, speaking = null, speakFree = 0, first = null;
@@ -80,11 +80,11 @@
     }
     tape.play().then(() => mix(.6), () => {});
   }
-  function song(i, by) { st.song = (i + SONGS.length) % SONGS.length; if (by) st.picked = true; if (tape) { tape.pause(); roll(0); } mark(); tell(); }
+  function song(i, by) { st.song = (i + SONGS.length) % SONGS.length; if (by) st.picked = true; if (tape) { tape.pause(); roll(0); } mark(); save(); tell(); }
   function scene(name) {
     if (st.scene === name) return; const first = st.scene === null; st.scene = name;
-    if (st.picked || !(name in SCENES) || first && session.song === SCENES[name]) return;      // the player's own pick is kept
-    if (st.song !== SCENES[name]) song(SCENES[name]);
+    if (first || st.picked) return;                           // the visit's song keeps playing; the player's own pick is kept
+    song(st.song + 1);
   }
   function setMusic(on) { st.music = !!on; save(); if (on) { wake(); roll(); } else if (tape) { mix(.05); tape.pause(); } mark(); tell(); }
   function setFx(on) { st.fx = !!on; save(); if (on) wake(); else { hush(); if (speaking) try { speaking.stop(); } catch {} } tell(); }
@@ -171,6 +171,9 @@
     if (!ev.isTrusted) return;                              // one press, one sound: buttons that press another button stay quiet
     const e = ev.target.closest && ev.target.closest('button,a[href],summary,label,select,[role=button],input[type=submit],input[type=button],input[type=checkbox],input[type=radio]');
     if (e && !e.disabled) press(e);
+    // a link to another page: wait a moment so its click is heard before the page changes
+    if (e && e.matches('a[href]') && !e.target?.startsWith?.('_') && !e.hasAttribute('download') && !/^(#|javascript:|mailto:|tel:)/i.test(e.getAttribute('href')) && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && ev.button === 0 && st.fx && live)
+      root.addEventListener('click', late => { if (late === ev && !ev.defaultPrevented) { ev.preventDefault(); mark(); setTimeout(() => { location.href = e.href; }, 160); } }, { once: true });
   }, true);
 
   ['pointerup', 'touchend', 'keydown', 'click'].forEach(n => root.addEventListener(n, () => { if (!live || ac.state !== 'running') wake(); }, { passive: true, capture: true }));
@@ -188,6 +191,7 @@
     get music() { return st.music; }, get fx() { return st.fx; }, get songName() { return SONGS[st.song][1]; }, get live() { return live; },
     state: () => ({ live, song: st.song, scene: st.scene, playing: !!tape && !tape.paused, at: tape ? tape.currentTime : 0, level: musicBus ? musicBus.gain.value : 0, ready: Object.keys(buffers).filter(k => buffers[k].ready) }),
   };
+  if (!SONGS[session.song]) save();
   root.GDSound = api; root.GDDuck = duck; root.GDSoundOff = !st.fx;
   Object.keys(FX).forEach(get);                             // fetched early, so the very first tap is heard
   if (session.on) wake();                                   // coming from another Golden Dragon page: keep playing if the browser allows
