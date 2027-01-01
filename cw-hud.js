@@ -177,12 +177,14 @@ html.cw #front{container-type:size}
       box.append(...(list.length ? list.map(t => { const up = t.balanceAfter >= t.balanceBefore; return row(t.note || LABEL[t.type] || 'Balance change', (up ? '+' : '−') + whole(t.amount), null, new Date(t.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · balance ' + whole(t.balanceAfter), up); }) : [el('p', {}, 'Nothing here yet.')]));
     } catch (e) { wait.textContent = e.message; }
   }
+  // the level badge shows a real number or stays on LV 1 (never "undefined" when the server answer is missing or late)
+  const lv = p => { const n = Number(p && p.level); put('tLevel', 'LV ' + (Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1)); };
   async function level() {
     const box = panel(CW.username), wait = el('p', {}, 'Loading…'); box.append(wait);
     try {
-      const p = await CW.api('/api/player/progress'); wait.remove(); put('tLevel', 'LV ' + p.level);
-      const bar = el('div', { class: 'bar' }, el('i')); bar.firstChild.style.width = Math.round(p.xpIntoLevel / p.xpPerLevel * 100) + '%';
-      box.append(row('Level ' + p.level, p.xpIntoLevel + ' / ' + p.xpPerLevel + ' XP'), bar, row('Missions done', p.missionsDone + ' / ' + p.missionsTotal), row('Bet today', whole(live.me.betToday)), row('Won today', whole(live.me.wonToday)));
+      const p = await CW.api('/api/player/progress'); wait.remove(); lv(p);
+      const bar = el('div', { class: 'bar' }, el('i')); bar.firstChild.style.width = Math.round((p.xpIntoLevel || 0) / (p.xpPerLevel || 1) * 100) + '%';
+      box.append(row('Level ' + (Number(p.level) || 1), (p.xpIntoLevel || 0) + ' / ' + (p.xpPerLevel || '—') + ' XP'), bar, row('Missions done', (p.missionsDone || 0) + ' / ' + (p.missionsTotal || 0)), row('Bet today', whole(live.me.betToday)), row('Won today', whole(live.me.wonToday)));
     } catch (e) { wait.textContent = e.message; }
     box.append(row('Sign out', null, () => CWAuth.signOut()));
   }
@@ -304,7 +306,7 @@ html.cw #front{container-type:size}
     buildHud(); buildLobby(); pull();
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFiring()});
     CWLive.onPots.push(p => { rail.set({ pots: p }); drawBars(); });
-    CW.api('/api/player/progress').then(p => put('tLevel', 'LV ' + p.level)).catch(() => {});
+    put('tLevel', 'LV 1'); CW.api('/api/player/progress').then(lv).catch(() => {});
     setInterval(() => { if (!document.hidden) pull(); }, 30000);
     setInterval(() => { if (window.GDFront.active) drawBars(); }, 250);
   }
