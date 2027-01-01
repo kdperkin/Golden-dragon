@@ -14,11 +14,11 @@
   // Songs rotate: every visit to Golden Dragon starts on the next song, and moving between the lobby, the table and the slots moves on one more.
   // loudness of each effect in the mix, and the shortest gap between two of the same (seconds)
   const FX = {
-    click: [.75, .04], lever: [.8, .2], reels: [.3, .3], stop: [.4, .05], coin: [.6, .12], pickup: [.5, .1], tray: [.5, .4], shower: [.7, 1],
-    burst: [.5, .5], jingle: [.5, 2], bigwin: [.8, 1], shot: [.3, .12], laser: [.3, .16], freeze: [.45, 1], enter: [.5, .3],
+    click: [1, .04], lever: [.8, .2], reels: [.3, .3], stop: [.4, .05], coin: [.8, .12], pickup: [.5, .1], tray: [.5, .4], shower: [.7, 1],
+    burst: [.5, .5], jingle: [.5, 2], bigwin: [.8, 1], shot: [.45, .12], laser: [.45, .16], freeze: [.45, 1], enter: [.5, .3],
   };
   const LINES = ['Welcome', 'Boss_Approaching', 'Big_Win', 'Mega_Win', 'Jackpot_Minor', 'Jackpot_Major', 'Jackpot_Grand', 'Jackpot_Mega', 'Great_Shot', 'Shoot_Again', 'Thats_Great', 'Nice_One'];       // the woman's voice: tools/make-voice.py
-  const MUSIC = .5;                                   // music sits under the effects
+  const MUSIC = .2;                                   // music sits well behind the effects and the voice (owner, Dec 31): about -32 LUFS against -24 to -31 for shots, clicks and coins
 
   const store = (() => { try { return JSON.parse(localStorage.getItem('gdSound')) || {}; } catch { return {}; } })();
   const session = (() => { try { return JSON.parse(sessionStorage.getItem('gdSong')) || {}; } catch { return {}; } })();
