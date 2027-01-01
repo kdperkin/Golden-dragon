@@ -63,6 +63,7 @@
       if (first && now() - first.t < .4) { const p = first; first = null; play(p.n, p.o); }
       let greeted = true; try { greeted = sessionStorage.getItem('gdHello'); sessionStorage.setItem('gdHello', '1'); } catch {}
       if (!greeted) say('Welcome', .9);
+      tell();
     }
     if (st.music && tape.paused) roll();
   }
@@ -176,7 +177,7 @@
       root.addEventListener('click', late => { if (late === ev && !ev.defaultPrevented) { ev.preventDefault(); mark(); setTimeout(() => { location.href = e.href; }, 160); } }, { once: true });
   }, true);
 
-  ['pointerup', 'touchend', 'keydown', 'click'].forEach(n => root.addEventListener(n, () => { if (!live || ac.state !== 'running') wake(); }, { passive: true, capture: true }));
+  ['pointerdown', 'mousedown', 'pointerup', 'touchend', 'keydown', 'click'].forEach(n => root.addEventListener(n, () => { if (!live || ac.state !== 'running') wake(); }, { passive: true, capture: true }));
   document.addEventListener('visibilitychange', () => {
     if (!ac) return;
     if (document.hidden) { mark(); hush(); tape.pause(); ac.suspend().catch(() => {}); } else ac.resume().then(() => { mix(.3); roll(); }, () => {});
@@ -194,5 +195,33 @@
   if (!SONGS[session.song]) save();
   root.GDSound = api; root.GDDuck = duck; root.GDSoundOff = !st.fx;
   Object.keys(FX).forEach(get);                             // fetched early, so the very first tap is heard
-  if (session.on) wake();                                   // coming from another Golden Dragon page: keep playing if the browser allows
+  // Music tries to start as soon as the page opens. Phones and most browsers refuse until the player's first touch;
+  // then it starts on that touch. Desktop browsers that know the site often allow it right away.
+  wake();
+
+  // ---------- the music button: always on screen where the page has none of its own ----------
+  function badge() {
+    if (document.getElementById('slotMusic') || document.getElementById('gdMute')) return;
+    const b = document.createElement('button');
+    b.id = 'gdMute'; b.type = 'button';
+    b.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 56px);right:calc(env(safe-area-inset-right,0px) + 10px);z-index:80;width:40px;height:40px;border-radius:50%;'
+      + 'border:2px solid #ffd76a;background:radial-gradient(circle at 35% 30%,#5b2a8a,#1d0b38);color:#ffe9a8;display:grid;place-items:center;padding:0;cursor:pointer;'
+      + 'box-shadow:0 0 10px #ffb84d88,inset 0 0 6px #0008;touch-action:manipulation;-webkit-tap-highlight-color:transparent';
+    const wave = '<path d="M15 9.5a4 4 0 0 1 0 5M17.5 7a7.5 7.5 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+    const off = '<path d="M15.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+    const draw = () => {
+      const on = st.music && live;
+      b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>' + (on ? wave : off) + '</svg>';
+      b.setAttribute('aria-label', on ? 'Mute music' : 'Play music'); b.title = on ? 'Mute music' : 'Play music';
+      b.setAttribute('aria-pressed', on ? 'false' : 'true');
+      b.style.animation = !live && st.music ? 'gdMutePulse 1.4s ease-in-out infinite' : 'none';
+    };
+    const css = document.createElement('style');
+    css.textContent = '@keyframes gdMutePulse{0%,100%{transform:scale(1);box-shadow:0 0 10px #ffb84d88}50%{transform:scale(1.12);box-shadow:0 0 18px #ffd76a}}';
+    document.head.append(css);
+    b.addEventListener('click', () => { if (!live) { wake(); setMusic(true); } else setMusic(!st.music); draw(); });
+    ears.push(draw); draw();
+    document.body.append(b);
+  }
+  if (document.body) badge(); else document.addEventListener('DOMContentLoaded', badge);
 })(window);
