@@ -196,7 +196,7 @@
 
   // ---------- What happens in the fish game (called from game.js and cw-hud.js). Only real events, only paid amounts. ----------
   var BOSS = { 'Nile serpent dragon': ['anubis', 'THE SERPENT RISES!'], 'Golden phoenix': ['falcon', 'PHOENIX FIRE!'], 'Lucky monk': ['cleopatra', 'LUCKY MONK!'], 'Golden lucky monk': ['cleopatra', 'GOLDEN MONK!'], 'Electric blue dragon': ['scarab', 'STORM DRAGON!'], 'Golden toad': ['scarab', 'TOAD OF GOLD!'] };
-  var GOD = { anubis: 'ANUBIS AWAKENS!', falcon: 'THE SUN GOD RISES!', cleopatra: 'QUEEN OF THE NILE!' };
+  var GOD = { anubis: 'ANUBIS AWAKENS!', falcon: 'THE SUN GOD RISES!', cleopatra: 'QUEEN OF THE NILE!', scarab: 'THE SCARAB KING!' };
   var quiet = 0, seen = {}, streak = [];
   var clear = function () { return !document.getElementById('cwJackpot') && !document.hidden; }, table = function () { return document.getElementById('game'); };
   window.GDEvents = {

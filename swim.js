@@ -25,8 +25,30 @@
   // (cashworld.js canTarget). A paid shot always goes to a character that can be won.
   const SCENERY = .35;
   // The gods: the owner's animated bosses, centre stage. Each carries the server's price and odds of a boss it already knows.
-  const GODS = [{ god: 'anubis', type: 13, art: ['godAnubis'], color: '#b03cff' }, { god: 'falcon', type: 14, art: ['godFalcon', 'godFalcon2'], color: '#ffc21f' }, { god: 'cleopatra', type: 27, art: ['godCleopatra'], color: '#19c7c0' }];
-  let godTurn = 0, nextG = null; const STAY = 17;
+  const GODS = [{ god: 'anubis', type: 13, art: ['godAnubis'], color: '#b03cff' }, { god: 'falcon', type: 14, art: ['godFalcon', 'godFalcon2'], color: '#ffc21f' }, { god: 'cleopatra', type: 27, art: ['godCleopatra'], color: '#19c7c0' }, { god: 'scarab', type: 28, art: ['godScarab'], color: '#38e06a' }];
+  let godTurn = 0, nextG = null; const STAY = 23.4;
+  // Their visit (owner, 2027-01-02: in more often, walking and doing things): walk in from one side, stop and do the action,
+  // walk on, stop and do it again, walk off the far side. The steps follow the ground covered, so planted feet do not slide.
+  const LOOP = 1.12, ACT = LOOP * 3, LEG = (STAY - ACT * 2) / 3, STRIDE = 21;
+  const glide = u => u < .12 ? u * u / .2112 : u > .88 ? 1 - (1 - u) * (1 - u) / .2112 : (u - .06) / .88;   // gets going, steady, comes to rest
+  function visit(f, a) {
+    const W = W0(), P = [-190, W * .3, W * .69, W + 190]; let x, act = -1, i = 0;
+    for (; i < 3; i++) { if (a < LEG || i === 2) { x = P[i] + (P[i + 1] - P[i]) * glide(cl(a / LEG, 0, 1)); break; } a -= LEG; if (a < ACT) { x = P[i + 1]; act = a; break; } a -= ACT; }
+    return { x: f.dir > 0 ? x : W - x, act, beat: i };
+  }
+  // Which picture of the 24-frame action: all of it while acting, only its quiet part while walking.
+  const QUIET = [20, 21, 22, 23, 0, 1, 2, 3, 2, 1, 0, 23, 22, 21];
+  const godFrame = (f, n) => f.act >= 0 ? (f.beat % Math.max(1, n / 24)) * 24 + Math.min(71, Math.floor(f.act / LOOP * 24)) % 24 : f.god === 'cleopatra' ? Math.floor(f.age / 1.5 * 24) % 24 : QUIET[Math.floor(f.age * 11) % QUIET.length];   // her own picture already struts
+  const SPLIT = { cleopatra: .506, scarab: .5, anubis: .497, falcon: .503 };
+  // The walking body (u, v: 0..1 across and down the picture; out: shift in picture pixels). One foot stays planted while the
+  // other lifts and swings through; the hips roll over the standing leg, the shoulders turn against them.
+  function godPose(f, u, v, out) {
+    const k = f.walk || 0, ph = f.step || 0; if (k < .001) { out[0] = out[1] = 0; return; }
+    const c = SPLIT[f.god] || .5, gown = f.god === 'cleopatra' ? .22 : 1, R = ss(-.115, .115, u - c), leg = ss(.66, .91, v) * gown, up = 1 - ss(.2, .66, v), foot = q => { q -= Math.floor(q); return q < .5 ? [1 - 4 * q, 0] : [-1 + 2 * ss(.5, 1, q), Math.sin((q - .5) * TAU)]; };
+    const A = foot(ph), B = foot(ph + .5), w = Math.cos(ph * TAU), lift = Math.abs(Math.sin(ph * TAU));
+    out[0] = k * (leg * STRIDE * (A[0] * (1 - R) + B[0] * R) + (1 - leg) * (Math.sin(ph * TAU) * 5 + up * (6 + w * (u - c) * 26)));
+    out[1] = k * (-leg * 21 * (A[1] * (1 - R) + B[1] * R) + (1 - leg) * (-lift * 8 + (u - c) * Math.sin(ph * TAU) * 16));
+  }
   const nextGod = () => { for (let i = 0; i < GODS.length; i++) { const g = GODS[(godTurn + i) % GODS.length]; if (g.art.every(lookReady)) { godTurn += i + 1; nextG = g; return g.type; } } return -1; };
   // The owner's reef fish (2026-12-30): extra looks for characters the server already knows, so values and odds are theirs.
   // look: art key. type: number in engine.js. size: drawn size.
@@ -112,8 +134,8 @@
   // ---------- 1. Steering ----------
   function enter(f, W, H, r, inside) {
     if (nextG && nextG.type === f.type) {
-      const g = nextG; nextG = null; Object.assign(f, { god: g.god, godArt: g.art, color: g.color, giant: true, special: true, monk: false, phoenix: false, size: 152, kind: 'god', depth: 3, dir: 1, turn: 0, swim: 0, pitch: 0, show: 0, h: 0, v: 0, v0: 0, cx: W / 2, side: r() < .5 ? -1 : 1 });
-      f.x = f.cx; f.y = 335; return;
+      const g = nextG; nextG = null; Object.assign(f, { god: g.god, godArt: g.art, color: g.color, giant: true, special: true, monk: false, phoenix: false, size: 152, kind: 'god', depth: 3, dir: r() < .5 ? -1 : 1, turn: 0, swim: 0, pitch: 0, show: 1, h: 0, v: 0, v0: 0, walk: 1, step: 0, act: -1, beat: 0, floor: 318 + r() * 50 });
+      f.x = visit(f, 0).x; f.y = f.floor; return;
     }
     const L0 = next && next.type === f.type ? next : null; next = null; if (L0) { f.look = L0.look; f.size = L0.size; }
     const k = f.kind = L0 ? L0.kind : kindOf(f.name), big = f.giant || f.monk, R = f.size * (f.monk ? 4.2 : f.giant ? 2.8 : 1.7);
@@ -141,9 +163,9 @@
   }
   function move(f, dt, t) {
     if (f.path) return moveShow(f, dt);
-    if (f.god) {                                                       // rises in the middle, paces the floor, strikes a pose, goes
-      const a = f.age, on = ss(0, .55, a) * (1 - ss(STAY - .5, STAY, a)), w = ss(.8, 3, a), x0 = f.x; f.show = on * (1 + .18 * Math.sin(Math.min(1, a / .55) * Math.PI));
-      f.x = f.cx + f.side * Math.sin((a - .8) * .5) * W0() * .17 * w; f.y = 335 + Math.sin(a * 1.0) * 22 * w - Math.abs(Math.sin(a * 2.8)) * 9 * w; f.pitch = cl((f.x - x0) / Math.max(1e-4, dt) / 900, -.12, .12) + Math.sin(a * 2.8) * .035; f.swim += dt; return;
+    if (f.god) {
+      const q = visit(f, f.age), dx = Math.abs(q.x - f.x), v = dx / Math.max(1e-4, dt); f.x = q.x; f.act = q.act; f.beat = q.beat; f.swim += dt;
+      f.step += dx / (STRIDE * 4 * f.size * 2.45 / 384); f.walk = Math.min(1, v / 70); f.y = f.floor; f.pitch = 0; f.show = 1; return;
     }
     const x0 = f.x, y0 = f.y;
     if (f.way) {
@@ -246,6 +268,6 @@
       out[i] = X; out[i + 1] = Y;
     }
   }
-  root.GDSwim = { ROUTES, bendShow, rearUp, ROAR, SHOW_NX: 72, SHOW_NY: 8, GODS, STAY, nextGod, enter, move, gone, bend, wing, BEAT, kindOf, nextFish, LOOKS, hop, FREE, UPRIGHT, COUNT, NX, NY };
+  root.GDSwim = { ROUTES, bendShow, rearUp, ROAR, SHOW_NX: 72, SHOW_NY: 8, GODS, STAY, LOOP, nextGod, godFrame, godPose, enter, move, gone, bend, wing, BEAT, kindOf, nextFish, LOOKS, hop, FREE, UPRIGHT, COUNT, NX, NY };
   if (typeof module !== 'undefined') module.exports = root.GDSwim;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -302,11 +302,16 @@ function whiteOf(t){let w=whites.get(t);if(w)return w;try{if(!whiteFx){whiteFx=n
 function whiteHot(v){const F=v.flashT/.12;if(F<=0){if(v.white)for(const w of v.white)w.visible=false;return;}
  const bodies=[v.body];if(v.phx)bodies.push(v.phx.mesh);
  if(!v.white)v.white=bodies.map(b=>{const t=b.__tx||b.texture,w=b.__buf?new P.Mesh({geometry:b.geometry,texture:whiteOf(t)}):new P.Sprite(whiteOf(t));if(!b.__buf)w.anchor.set(.5);w.blendMode='add';b.parent.addChildAt(w,b.parent.getChildIndex(b)+1);return w;});
- v.white.forEach((w,i)=>{const b=bodies[i];w.visible=b.visible;if(b.__buf)w.pivot.copyFrom(b.pivot);else{const t=b.texture;w.texture=whiteOf(t);}w.position.copyFrom(b.position);w.rotation=b.rotation;w.alpha=F*F*(v.god?.42:v.legend?.8:.75);
+ v.white.forEach((w,i)=>{const b=bodies[i];w.visible=b.visible;if(b.__buf)w.pivot.copyFrom(b.pivot);else{const t=b.texture;w.texture=whiteOf(t);}w.position.copyFrom(b.position);w.rotation=b.rotation;if(b.__live)w.texture=whiteOf(b.texture);w.alpha=F*F*(v.god?.2:v.legend?.8:.75);
   if(b.__buf)w.scale.copyFrom(b.scale);else w.scale.set(b.scale.x*b.texture.width/w.texture.width,b.scale.y*b.texture.height/w.texture.height);});}
 // ---- The gods (owner's animated bosses, assets/jackpots/*-boss.png): 6 x 4 frames of 384 px, one action every 1.12 s ----
 const GODP={baseWidth:384,width:300,height:330},godSheets=new Map();
 function godFrames(f){let g=godSheets.get(f.god);if(g)return g;g=[];for(const k of f.godArt){const t=texOf(opt.art[k]);if(!t)return null;const u=t.source.width/6;for(let i=0;i<24;i++)g.push(new P.Texture({source:t.source,frame:new P.Rectangle(i%6*u,Math.floor(i/6)*u,u,u)}));}godSheets.set(f.god,g);return g;}
+// The body is a mesh so the legs can walk (swim.js godPose); every frame of the action plays on the same mesh.
+function godMesh(t,tx){if(!P.MeshPlane||!P.Mesh)return;const N=25,m=new P.MeshPlane({texture:tx,verticesX:N,verticesY:N}),buf=m.geometry.getBuffer?m.geometry.getBuffer('aPosition'):m.geometry.attributes.aPosition.buffer;
+ const twin=()=>{const x=new P.Mesh({geometry:m.geometry,texture:tx});x.pivot.set(tx.width/2,tx.height/2);return x;};
+ const at=t.body.parent,i=at.getChildIndex(t.body),b=twin(),fl=twin();t.body.destroy();t.flash.destroy();b.__buf=buf;b.__rest=Float32Array.from(buf.data);b.__w=tx.width;b.__h=tx.height;b.__live=true;b.__plane=m;fl.blendMode='add';fl.alpha=0;at.addChildAt(b,i);at.addChildAt(fl,i+1);t.body=b;t.flash=fl;}
+function godWalk(m,f){const R=m.__rest,D=m.__buf.data,o=[0,0];for(let i=0;i<R.length;i+=2){root.GDSwim.godPose(f,R[i]/m.__w,R[i+1]/m.__h,o);D[i]=R[i]+o[0]*m.__w/384;D[i+1]=R[i+1]+o[1]*m.__h/384;}m.__buf.update();}
 // the height of the action: a ring and a glow in the god's colour from the floor
 function godPower(f){const c=hexColor(f.color);for(let i=0;i<2;i++){const r=new P.Sprite(tex.ring);r.anchor.set(.5);r.blendMode='add';r.tint=i?0xffe28a:c;r.x=f.x;r.y=f.y+f.size*.55;r.life=r.max=.6+i*.2;r.grow=420+i*160;r.flat=.36;L.under.addChild(r);rings.push(r);}lightAt(f.x,f.y,c,560,.6);}
 function fishView(f){let v=fishViews.get(f.id);if(v)return v;
@@ -315,12 +320,12 @@ function fishView(f){let v=fishViews.get(f.id);if(v)return v;
  t.glow.blendMode='add';t.glow.tint=/toad/i.test(f.name)?0xffb020:hexColor(f.color);
  if(f.monk){const m=meshFrom(f.phoenix?opt.art.monkCarp:opt.art.monkGold,26);if(m){t.body.destroy();t.body=m;t.mesh=true;t.style=f.phoenix?'recline':'wave';if(f.phoenix)t.phx=phoenixRig();}}
  else if(opt.swim&&f.kind&&!f.god){const own=f.look?texOf(opt.art[f.look]):f.kind==='bird'&&texOf(opt.art.phoenix),fr=own?null:frames(opt.fishArt[f.name]),p=lookProfile(f)||opt.profiles[opt.fishArt[f.name]];if(own||fr)swimMesh(t,own||fr[0],p,f);}
- if(/electric/i.test(f.name)){t.zap=new P.Graphics();t.zap.blendMode='add';t.zapAt=0;t.eaura=new P.Sprite(tex.glow);t.eaura.anchor.set(.5);t.eaura.blendMode='add';t.eaura.tint=0x3fa8ff;}
+ if(/electric/i.test(f.name)&&!f.god){t.zap=new P.Graphics();t.zap.blendMode='add';t.zapAt=0;t.eaura=new P.Sprite(tex.glow);t.eaura.anchor.set(.5);t.eaura.blendMode='add';t.eaura.tint=0x3fa8ff;}
  if(f.special&&!f.giant&&!f.monk){t.ring=new P.Graphics();const s=f.size;t.ring.circle(0,0,s*1.02).stroke({width:3,color:0xff7be7,alpha:.75}).circle(0,0,s*1.18).stroke({width:3,color:0xff7be7,alpha:.75});
   const pts=[];for(let i=0;i<=6;i++){const a=i*Math.PI/3;pts.push(Math.cos(a)*s*1.18,Math.sin(a)*s*1.18)}t.ring.poly(pts).stroke({width:2.5,color:0xffa6f1,alpha:.7});
   t.ring2=new P.Sprite(tex.ring);t.ring2.anchor.set(.5);t.ring2.blendMode='add';t.ring2.tint=0xff59de;t.ring2.width=t.ring2.height=s*2.7;t.ring.blendMode='add';}
  if(t.eaura)t.under.addChild(t.eaura);if(t.swim)t.shadow.visible=false;t.under.addChild(t.shadow,t.glow);if(t.swim)t.root.addChild(t.cast);if(t.ring)t.under.addChild(t.ring2,t.ring);t.root.addChild(t.body);if(t.tw)t.root.addChild(t.tw.hot);if(!t.mesh||t.swim)t.root.addChild(t.flash);if(t.zap)t.root.addChild(t.zap);if(t.phx)t.root.addChild(t.phx.reins,t.phx.g);
- L.under.addChild(t.under);(f.giant||f.monk?L.boss:t.legend?L.legend:L.near&&f.near?L.near:L.fish).addChild(t.root);fishViews.set(f.id,t);if(f.god){const g=godFrames(f);if(g){alphaOf({__tx:g[0]});alphaOf({__tx:g[12]});}}if(t.body.__tx)alphaOf(t.body);if(t.phx)alphaOf(t.phx.mesh);return t;}
+ L.under.addChild(t.under);(f.giant||f.monk?L.boss:t.legend?L.legend:L.near&&f.near?L.near:L.fish).addChild(t.root);fishViews.set(f.id,t);if(f.god){const g=godFrames(f);if(g){alphaOf({__tx:g[0]});alphaOf({__tx:g[12]});godMesh(t,g[0]);}}if(t.body.__tx)alphaOf(t.body);if(t.phx)alphaOf(t.phx.mesh);return t;}
 
 function drawFish(game,dt){const seen=new Set();
  for(const f of game.fish){const key=opt.fishArt[f.name],gd=f.god?godFrames(f):null,lp=gd?GODP:lookProfile(f),p=lp||opt.profiles[key],fr=gd||(lp?[texOf(opt.art[f.look])]:key&&frames(key));// Late atlases must not leave an invisible target in the arena.
@@ -345,15 +350,16 @@ function drawFish(game,dt){const seen=new Set();
     if(ph.cloak){const c=ph.cloak,u=c.__fire.resources.fire.uniforms,big=app.stage.scale.x||1;c.scale.copyFrom(ph.mesh.scale);c.rotation=ph.rot;u.uTime=tt;u.uDir=f.dir;u.uPower=pw*.36*big*(1+.12*beat);c.visible=!quietBird?.matches;}
     ph.aura.width=pw*1.9;ph.aura.height=pw*1.7;ph.aura.alpha=.55+.15*beat;ph.core.position.set(f.dir*pw*.1,0);ph.core.width=pw*.62;ph.core.height=pw*.3;ph.core.alpha=.5+.15*beat;
     reins(ph.reins,f.dir,s,px,py,pw,tt);if(!quietBird?.matches)flames(f,ph,game,dt);}}
-  else if(gd){const n=Math.floor(f.age/1.12*24),i=n%gd.length,k=scale*Math.max(.01,f.show),hit=1+v.flashT*.5;v.body.texture=v.flash.texture=gd[i];v.body.scale.set(k*hit);v.flash.scale.set(k*hit);
-   if(i%24===10&&v.beat!==n&&f.show>.9){v.beat=n;godPower(f);}}
+  else if(gd){const i=root.GDSwim.godFrame(f,gd.length),n=f.beat,k=scale*Math.max(.01,f.show),hit=1+v.flashT*.3;v.body.texture=v.flash.texture=gd[i];if(v.body.__live)godWalk(v.body,f);v.body.scale.set(f.dir*k*hit,k*hit);v.flash.scale.copyFrom(v.body.scale);
+   if(f.act>=0&&i%24===10){const c=n*10+Math.floor(f.act/root.GDSwim.LOOP);if(v.beat!==c){v.beat=c;godPower(f);}}}
   else{const frame=still||fr[opt.frameAt(f.age,f.phase,p)];v.body.texture=frame;v.body.scale.set(f.dir*scale,scale);v.flash.texture=frame;v.flash.scale.copyFrom(v.body.scale);
    if(/toad/i.test(f.name)){const br=1+.025*Math.sin(game.time*3+f.phase);v.body.scale.set(f.dir*scale*br,scale*br);v.flash.scale.copyFrom(v.body.scale);}}
-  bossModels();if(v.legend&&opt.swim&&!f.path)boss3D(v,f,s,game);
+  // The Egyptian characters borrow a boss's name for its price: never let that boss's 3D model cover them.
+  bossModels();if(v.legend&&opt.swim&&!f.path&&!f.god)boss3D(v,f,s,game);
   // The moment a shot lands: a white-hot flash in the character's own shape. Bosses burn brighter, longer, and shudder.
   if(f.health<v.hp||(f.struck||0)!==(v.struck||0))v.flashT=.12;v.hp=f.health;v.struck=f.struck;v.flashT=Math.max(0,v.flashT-dt*.12/(v.legend?.34:.2));
   const tilt=v.swim?v.rot:f.steady?0:f.kind?f.dir*(f.pitch||0)*.6:Math.atan2(f.vy??Math.sin(f.age*2+f.phase)*12,f.speed)*.75;{const q=v.legend&&!calmHit?.matches?v.flashT/.12*7:0;v.root.position.set(f.x+Math.sin(game.time*95)*q,f.y+Math.cos(game.time*83)*q*.6);}v.under.position.set(f.x,f.y);
-  v.body.rotation=tilt;v.flash.rotation=tilt;v.god=!!f.god;v.flash.alpha=v.flashT/.12*(f.god?.6:.85);whiteHot(v);if(v.cast)v.cast.rotation=tilt;v.glow.rotation=tilt;v.shadow.rotation=tilt;
+  v.body.rotation=tilt;v.flash.rotation=tilt;v.god=!!f.god;v.flash.alpha=v.flashT/.12*(f.god?.22:.85);whiteHot(v);if(v.cast)v.cast.rotation=tilt;v.glow.rotation=tilt;v.shadow.rotation=tilt;
   const bw=v.swim?p.baseWidth*scale*.95:v.mesh?v.body.__w*Math.abs(v.body.scale.y):(still||p).width*scale,bh=v.swim?p.height*scale*.7:v.mesh?v.body.__h*Math.abs(v.body.scale.y)*.8:(still||p).height*scale;v.shadow.position.set(s*.22,s*.34);v.shadow.width=bw*.9;v.shadow.height=bh*.55;v.shadow.alpha=f.giant?.28:.38;
   const pulse=.5+.5*Math.sin(game.time*3+f.phase);v.glow.width=bw*(f.special?1.35:1.12);v.glow.height=bh*(f.special?1.35:1.05);v.glow.alpha=(f.special?.30+.18*pulse:.12+.05*pulse)+(v.mesh?v.flashT*3:0);
   if(gd){v.shadow.position.set(0,s*1.02);v.shadow.width=s*1.7*f.show;v.shadow.height=s*.3;v.shadow.alpha=.55*f.show;v.glow.alpha*=1.5*f.show;}
@@ -552,7 +558,7 @@ function touch3D(v,f,x,y){const d=v.d3,c=Math.cos(-d.rotation),n=Math.sin(-d.rot
 GDPixi.is3D=f=>!!fishViews.get(f.id)?.d3on;
 GDPixi.touch=(f,x,y)=>{const v=fishViews.get(f.id);
  if(v&&v.d3on&&v.d3cv)return touch3D(v,f,x,y);
- if(v&&f.god){const g=godFrames(f),k=v.body.scale.x*g[0].width,u=(x-f.x)/k+.5,w=(y-f.y)/k+.5;if(u>0&&u<1&&w>0&&w<1){const i=(w*A|0)*A+(u*A|0);if(alphaOf({__tx:g[0]})[i]>90||alphaOf({__tx:g[12]})[i]>90)return 0;}return Math.max(1,Math.hypot((f.x-x)/.8,(f.y-y)/1.05)-f.size);}
+ if(v&&f.god){const g=godFrames(f),k=Math.abs(v.body.scale.y)*g[0].width,u=(x-f.x)*f.dir/k+.5,w=(y-f.y)/k+.5;if(u>0&&u<1&&w>0&&w<1){const i=(w*A|0)*A+(u*A|0);if(alphaOf({__tx:g[0]})[i]>90||alphaOf({__tx:g[12]})[i]>90)return 0;}return Math.max(1,Math.hypot((f.x-x)/.8,(f.y-y)/1.05)-f.size);}
  if(!v)return Math.max(0,Math.hypot(f.x-x,f.y-y)-f.size*.8);
  if(!v.body||!v.body.__rest)return Math.max(0,Math.hypot((f.x-x)/1.15,(f.y-y)/.75)-f.size);let d=meshDistance(v.body,f.x+v.body.x,f.y+v.body.y,x,y);if(v.phx)d=Math.min(d,meshDistance(v.phx.mesh,f.x+v.phx.g.x,f.y+v.phx.g.y,x,y));return d;};
 // True when a is drawn over b (their real order in the scene).
