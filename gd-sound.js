@@ -224,7 +224,7 @@
     document.body.append(b);
     // On the table it sits beside the History button; anywhere else, in the top right corner. It must never cover a jackpot.
     const place = () => {
-      const h = document.getElementById('hudHistory'), r = h && h.getBoundingClientRect(), on = r && r.width > 0;
+      const h = document.getElementById('hudHistory'), r = h && h.getBoundingClientRect(), on = r && r.width > 0 && !root.GDFront?.active;
       if (!on) { b.style.left = b.style.top = ''; b.style.right = b.dataset.r; b.style.top = b.dataset.t; return; }
       const turned = document.documentElement.classList.contains('rotate');
       b.style.right = 'auto';
