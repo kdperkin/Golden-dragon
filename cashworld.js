@@ -215,7 +215,7 @@
     });
   }
 
-  const PAID_SHOT_MS = 500;
+  const PAID_SHOT_MS = 1000;   // one paid shot a second (owner, 2027-01-02: visits were too short at two a second)
   let shotSeq = 0, lastPaid = 0, tapped = null;
   function sendShot(aim, cost, tf) {
     const shotId = Date.now().toString(36) + '-' + (++shotSeq).toString(36) + '-' + Math.random().toString(36).slice(2, 8);
@@ -279,7 +279,7 @@
         return false;
       }
       if (tap) tapped = { f: lock ? null : aimedFish(aim, laser), at: { x: aim.x, y: aim.y }, until: performance.now() + 900 };
-      if (performance.now() - lastPaid < PAID_SHOT_MS) { if (tap) pendingTap = Math.min(pendingTap + 1, 1); return false; }   // money lasts: 2 paid shots a second
+      if (performance.now() - lastPaid < PAID_SHOT_MS) { if (tap) pendingTap = Math.min(pendingTap + 1, 1); return false; }   // money lasts: 1 paid shot a second
       if (CW.inflight >= 6) { if (tap) pendingTap = Math.min(pendingTap + 1, 3); return false; }
       // Before firing: the character this shot is going to. Locked: that one. Tapped: the one that was under the finger,
       // even if the shot had to wait its turn and it has swum on. Otherwise whatever is at the aim point now.
