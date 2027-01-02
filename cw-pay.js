@@ -12,7 +12,7 @@
 #cwLoad{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:10px;background:rgba(2,6,13,.72);font:500 16px/1.4 system-ui,Arial,sans-serif;color:#F1F7FF;text-align:left;letter-spacing:normal;text-transform:none;text-shadow:none;touch-action:auto}
 #cwLoad *{box-sizing:border-box;text-shadow:none}
 #cwLoad .cwl-box{position:relative;width:min(560px,100%);max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:18px 20px 20px;border-radius:16px;border:1px solid rgba(56,217,232,.75);background:#050B15f5;box-shadow:0 0 34px rgba(50,205,228,.25)}
-#cwLoad h3{margin:0 40px 10px 0;font:600 22px system-ui,Arial,sans-serif;color:#F1F7FF}#cwLoad h3:before{content:"/";color:#E9B94E;font-weight:800;margin-right:8px}
+#cwLoad h3{margin:0 40px 10px 0;font:600 22px system-ui,Arial,sans-serif;color:#F1F7FF}
 #cwLoad h4{margin:14px 0 10px;font:700 17px system-ui,Arial,sans-serif;color:#F1F7FF}
 #cwLoad button,#cwLoad .cwl-gold{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;font:700 16px system-ui,Arial,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #cwLoad button:focus-visible,#cwLoad a:focus-visible,#cwLoad input:focus{outline:2px solid #32CDE4;outline-offset:2px}
