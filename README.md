@@ -19,7 +19,7 @@ Cloud profiles and favorite rooms use RLS. The server allocates at most four uni
 Original free-play browser prototype, upgraded directly from V4. Four seats with three simulated opponents, points only. No real-money wagering, purchases or withdrawals.
 
 ## Run
-Open `play.html` in a JavaScript-capable browser for the complete offline version. For development, serve the folder with `python -m http.server 8080` and open `index.html`. Tap AUDIO and Sound ON to hear effects; browser gesture restrictions mean audio defaults to off. Effects, ambience and music have independent volume controls. Import a licensed audio file and use Play / pause music. The imported file remains local to the browser session. No music is bundled.
+Run `python3 tools/build_offline.py` and open the `play.html` it makes in a JavaScript-capable browser for the complete offline version. For development, serve the folder with `python -m http.server 8080` and open `index.html`. Tap AUDIO and Sound ON to hear effects; browser gesture restrictions mean audio defaults to off. Effects, ambience and music have independent volume controls. Import a licensed audio file and use Play / pause music. The imported file remains local to the browser session. No music is bundled.
 
 ## New in V5
 - Procedurally synthesized non-musical sound effects: cannon shot, electrical attack, hit, coin/reward burst, special entrance, relic transformation, freeze and school entrance. Low-pass underwater ambience, separate volume controls, rate-limited events, and background-tab suspension. These are original prototype sound effects, not sampled recordings; audio quality has not been independently auditioned on physical devices.
@@ -35,7 +35,7 @@ Open `play.html` in a JavaScript-capable browser for the complete offline versio
 
 ## V6 — Entrance and lobby
 
-Open `play.html` (standalone) or serve `index.html` and its sibling files on a static web server. The flow is Splash → Practice profile → Lobby → Asset loading → Existing V5 game. Return to lobby from the table or sign out from the lobby. No backend, real password, mobile number, or monetary balance is requested. Remember profile stores only the nickname locally when browser storage permits. The game is paused on entrance screens; room selection resets the existing practice table as in V5.
+Run `python3 tools/build_offline.py` and open the `play.html` it makes (standalone) or serve `index.html` and its sibling files on a static web server. The flow is Splash → Practice profile → Lobby → Asset loading → Existing V5 game. Return to lobby from the table or sign out from the lobby. No backend, real password, mobile number, or monetary balance is requested. Remember profile stores only the nickname locally when browser storage permits. The game is paused on entrance screens; room selection resets the existing practice table as in V5.
 
 The splash uses the supplied square logo image; the login header uses a crop of the supplied rotated seasonal screenshot, with separately implemented controls. Confirm rights to supplied artwork before public distribution. The two later lobby/loading screenshots were not accessible in the file view; the lobby and loader are provisional designs based on the existing temple assets, not recreations of those unseen references. Three rooms are the existing practice table variants, not separate games. Music import and V5 audio behavior are unchanged.
 

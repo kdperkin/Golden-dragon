@@ -40,7 +40,7 @@
   var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
   var ok = function (i) { return i && i.complete && i.naturalWidth > 0; }, TAU = Math.PI * 2;
   var cl = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; }, ease = function (x) { x = cl(x); return x * x * (3 - 2 * x); };
-  var back = function (x) { x = cl(x) - 1; return 1 + 2.7 * x * x * x + 1.7 * x * x; }, usd = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
+  var back = function (x) { x = cl(x) - 1; return 1 + 2.7 * x * x * x + 1.7 * x * x; };
   var HITS = [1.5, 2.25, 3.0, 3.75, 4.5], SLAM = 5.25, END = 9.75, SHARE = [.1, .15, .2, .25, .3];
 
   var puff = null;

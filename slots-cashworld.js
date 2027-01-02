@@ -11,7 +11,7 @@
 (function () {
   const qs = new URLSearchParams(location.search);
   let token = qs.get('token');
-  const API = (qs.get('api') || 'https://cashworld-backend-production.up.railway.app').replace(/\/$/, '');
+  const API = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && qs.get('api') || 'https://cashworld-backend-production.up.railway.app').replace(/\/$/, '');   // ?api= only on a developer's own machine: a link must never choose where a player's sign-in is sent
   const ARCADE = 'https://www.cashworldarcade.com';
   try {
     if (token) { sessionStorage.setItem('cwToken', token); history.replaceState(null, '', location.pathname); }

@@ -84,7 +84,7 @@
 
     const winBox = fx.addChild(new P.Container()), spinners = [], particles = [];
     const banner = fx.addChild(new P.Text({ text: '', style: style(108) })); banner.anchor.set(.5); banner.position.set(W / 2, RY + CH * 1.5); banner.visible = false;
-    let theme, winners = [], bannerAt = 0, winAt = 0;
+    let theme, winners = [], bannerAt = 0;
     const centre = (c, r) => [RX + c * CW + CW / 2, RY + r * CH + CH / 2];
 
     function item(id) {
@@ -148,7 +148,7 @@
     const back = t => { const k = 1.1; t -= 1; return 1 + (k + 1) * t * t * t + k * t * t; };
     let time = 0;
     app.ticker.add(ticker => {
-      const dt = Math.min(.05, ticker.deltaMS / 1000); time += dt; winAt += dt;
+      const dt = Math.min(.05, ticker.deltaMS / 1000); time += dt;
       if (!reduce) {
         bg.x = W / 2 + Math.sin(time * .17) * 12; bg.y = H / 2 + Math.cos(time * .13) * 8;
         for (const b of bubbles) { b.y -= b.v * dt; b.x += Math.sin(time * 2 + b.v) * .3; if (b.y < -20) b.y = H + 20; }

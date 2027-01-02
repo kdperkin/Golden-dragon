@@ -178,3 +178,16 @@ function jackpot(host){
 }
 window.SlotShow={select,win,clear:()=>{clear();window.SlotWins?.clear()},jackpot,left:()=>window.SlotWins?.left()||0};
 })();
+
+// Amounts always fit their gold plates: a long balance gets smaller letters instead of being cut off.
+(function () {
+  function fit() {
+    document.querySelectorAll('.meter b').forEach(function (b) {
+      b.style.fontSize = ''; var m = b.parentElement, c = getComputedStyle(m), room = m.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), w = document.createRange(); w.selectNodeContents(b);
+      var need = w.getBoundingClientRect().width; if (need > room && room > 20) b.style.fontSize = Math.max(8, Math.floor(parseFloat(getComputedStyle(b).fontSize) * room / need * 10) / 10) + 'px';
+    });
+  }
+  var due = 0, soon = function () { if (!due) due = requestAnimationFrame(function () { due = 0; fit(); }); };
+  document.querySelectorAll('.meter b').forEach(function (b) { new MutationObserver(soon).observe(b, { childList: true, characterData: true, subtree: true }); });
+  addEventListener('resize', soon); soon();
+})();

@@ -222,6 +222,16 @@
     b.addEventListener('click', () => { if (!live) { wake(); setMusic(true); } else setMusic(!st.music); draw(); });
     ears.push(draw); draw();
     document.body.append(b);
+    // On the table it sits beside the History button; anywhere else, in the top right corner. It must never cover a jackpot.
+    const place = () => {
+      const h = document.getElementById('hudHistory'), r = h && h.getBoundingClientRect(), on = r && r.width > 0;
+      if (!on) { b.style.left = b.style.top = ''; b.style.right = b.dataset.r; b.style.top = b.dataset.t; return; }
+      const turned = document.documentElement.classList.contains('rotate');
+      b.style.right = 'auto';
+      b.style.left = (turned ? r.left + r.width / 2 - 20 : r.right + 8) + 'px'; b.style.top = (turned ? r.bottom + 8 : r.top + r.height / 2 - 20) + 'px';
+    };
+    b.dataset.r = b.style.right; b.dataset.t = b.style.top;
+    place(); setInterval(place, 400); root.addEventListener('resize', place);
   }
   if (document.body) badge(); else document.addEventListener('DOMContentLoaded', badge);
 })(window);

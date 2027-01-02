@@ -222,7 +222,7 @@
     const wt = t * fast, a0 = dragon ? .3 : .34;
     // How far the body still points along the old path: turn rate x the time the body takes to pass a point.
     const lag = cl(-(f.turn || 0) * L * k / Math.max(28, f.v || f.speed), -1.15, 1.15);
-    const flat = kind === 'side' || kind === 'turtle' || kind === 'ray', da = w / L / (NX - 1), aOf = i => .5 - (i / (NX - 1) - .5) * w / L;     // 0 = nose, 1 = tail
+    const aOf = i => .5 - (i / (NX - 1) - .5) * w / L;     // 0 = nose, 1 = tail
     let x = 0, y = 0, z = 0, i0 = Math.round((.5 - (a0 - .5) * L / w) * (NX - 1));
     const at = i => {
       const a = aOf(i), b = cl(a, 0, 1.15); let p = lag * (b - a0), yaw = 0;

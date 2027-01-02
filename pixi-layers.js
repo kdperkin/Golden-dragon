@@ -126,8 +126,6 @@ function resetBubble(b,anywhere){b.x=Math.random()*W;b.y=anywhere?Math.random()*
 
 // ---- Lucky Monk boss: the owner's monk-on-golden-carp art, mesh-warped so it moves like a 3D character ----
 // Art faces right (head at u≈1). Regions in texture space (u,v 0..1): tail u<.30, fins v>.82, rider v<.55, waving hand near (.33,.08).
-function monkMesh(){const t=texOf(opt.art.monkCarp);if(!t||!P.MeshPlane)return null;const m=new P.MeshPlane({texture:t,verticesX:26,verticesY:26});
- const buf=m.geometry.getBuffer?m.geometry.getBuffer('aPosition'):m.geometry.attributes.aPosition.buffer;m.__buf=buf;m.__rest=Float32Array.from(buf.data);m.__w=t.width;m.__h=t.height;m.__tx=t;m.__nx=m.__ny=n;m.pivot.set(t.width/2,t.height/2);return m;}
 const clamp01=x=>x<0?0:x>1?1:x,bump=(x,a,b)=>clamp01(Math.min((x-a)/((b-a)*.3),(b-x)/((b-a)*.3)));
 function animateMonk(m,t,style,steady){const R=m.__rest,D=m.__buf.data,W0=m.__w,H0=m.__h,ex=.34*W0,ey=.32*H0,wave=style==='wave',hx=wave?.33:.30,hy=wave?.08:.10,hr=wave?.18:.2,ha=wave?.24:.12,hf=wave?6:4.5,bounce=wave?.022:.012,bf=wave?3.2:2.4;
  for(let i=0;i<R.length;i+=2){const x0=R[i],y0=R[i+1],u=x0/W0,v=y0/H0;let x=x0,y=y0;
